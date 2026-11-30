@@ -74,31 +74,17 @@ from datetime import datetime
 
 from config import (
     GIA_DB_HOST, GIA_DB_PORT, GIA_DB_USER, GIA_DB_PASS, GIA_DB_NAME,
-    DB_HOST, DB_PORT, DB_USER, DB_PASS, DB_NAME,
 )
 
 
-def backfill_pid_from_old_db(case_ids):
-    """For case_ids (== old Instalment_ID) whose PID couldn't be found in
-    VoltaStoreDB, look it up in myvolta.info directly — same bridge key,
-    verified 100% recovery rate on the current dataset (see module
-    docstring). Returns {case_id: PID}."""
-    if not case_ids:
-        return {}
-    conn = pymysql.connect(
-        host=DB_HOST, port=DB_PORT, user=DB_USER, password=DB_PASS,
-        database=DB_NAME, connect_timeout=15,
-    )
-    cur = conn.cursor(pymysql.cursors.DictCursor)
-    fmt_ids = ",".join(str(c) for c in case_ids)
-    cur.execute(f"""
-        SELECT i.Instalment_ID, c.PID
-        FROM instalments i JOIN customers c ON i.Customer_ID = c.Customer_ID
-        WHERE i.Instalment_ID IN ({fmt_ids}) AND c.PID IS NOT NULL AND c.PID <> ''
-    """)
-    result = {r["Instalment_ID"]: r["PID"] for r in cur.fetchall()}
-    conn.close()
-    return result
+# VoltaStoreDB only (2026-10-02, myvolta.info is being switched off):
+# - PID = the customer account's id_number; else the PID the old myvolta.info backfill gave that case
+#   (frozen from the 2026-09-29 build: pid_by_case_frozen_2026-09-29.json — the old CRM's PID was staff-
+#   corrected, the applicant-typed one has single-digit typos on ~25 people); else the personal ID typed on
+#   the application (volta_application_data.personal_ID), which covers every sold order;
+# - case id = the old CRM's Instalment_ID where the order was migrated, else the new CRM's own order id —
+#   orders created after the old CRM stopped (from 2026-09-30) have no legacy id and were silently left out.
+FROZEN_PID_PATH = HERE / "pid_by_case_frozen_2026-09-29.json"
 
 
 def fetch_crm_sales_gia():
@@ -109,8 +95,9 @@ def fetch_crm_sales_gia():
     cur = conn.cursor(pymysql.cursors.DictCursor)
     cur.execute("""
         SELECT
-            o.my_volta_installment_id AS Instalment_ID,
-            ANY_VALUE(c1.id_number) AS PID,
+            COALESCE(o.my_volta_installment_id, o.id) AS Instalment_ID,
+            ANY_VALUE(NULLIF(TRIM(c1.id_number), '')) AS PID,
+            ANY_VALUE(ap.pid) AS App_PID,
             ANY_VALUE(COALESCE(
                 NULLIF(TRIM(CONCAT(c1.first_name, ' ', c1.last_name)), ''),
                 CONCAT(o.customer_first_name, ' ', o.customer_last_name)
@@ -123,9 +110,11 @@ def fetch_crm_sales_gia():
         LEFT JOIN customers c1 ON o.customer_id = c1.id
         LEFT JOIN crm_users cu ON o.crm_sales_manager_id = cu.id
         LEFT JOIN order_items oi ON oi.order_id = o.id
+        LEFT JOIN (SELECT order_id, MAX(NULLIF(TRIM(field_value), '')) AS pid
+                   FROM volta_application_data WHERE field_code = 'personal_ID' GROUP BY order_id) ap
+               ON ap.order_id = o.id
         WHERE o.crm_order_status = 5
           AND o.crm_order_date >= %s
-          AND o.my_volta_installment_id IS NOT NULL
         GROUP BY o.id
     """, (START,))
     rows = cur.fetchall()
@@ -136,22 +125,23 @@ def fetch_crm_sales_gia():
         r["Manager_Name"] = r["Manager_Name"] or "—"
         r["Product_Name"] = r["Product_Name"] or "—"
 
-    no_pid_ids = [r["Instalment_ID"] for r in rows if not r["PID"]]
-    recovered = backfill_pid_from_old_db(no_pid_ids)
-    recovered_count = 0
+    frozen = json.loads(FROZEN_PID_PATH.read_text(encoding="utf-8")) if FROZEN_PID_PATH.is_file() else {}
+    from_frozen = from_app = 0
     for r in rows:
-        if not r["PID"] and r["Instalment_ID"] in recovered:
-            r["PID"] = recovered[r["Instalment_ID"]]
-            recovered_count += 1
-    print(f"  PID backfilled from myvolta.info for {recovered_count}/{len(no_pid_ids)} "
-          f"orders with no PID in VoltaStoreDB", file=sys.stderr)
+        if not r["PID"] and str(r["Instalment_ID"]) in frozen:
+            r["PID"] = frozen[str(r["Instalment_ID"])]
+            from_frozen += 1
+        elif not r["PID"] and r["App_PID"]:
+            r["PID"] = r["App_PID"]
+            from_app += 1
+        del r["App_PID"]
+    print(f"  PID from the frozen old-DB map for {from_frozen} orders, from the application form for {from_app}",
+          file=sys.stderr)
 
-    # Whatever's still unresolved after the old-DB fallback (never existed
-    # in the old system either) can't be matched to a waybill at all —
-    # exclude, same as before.
+    # an order with no PID in any source can't be matched to a waybill at all — exclude, same as before
     still_missing = sum(1 for r in rows if not r["PID"])
     if still_missing:
-        print(f"  {still_missing} orders still have no PID after the fallback — excluded", file=sys.stderr)
+        print(f"  {still_missing} orders have no PID in VoltaStoreDB — excluded", file=sys.stderr)
     return [r for r in rows if r["PID"]]
 
 
@@ -187,7 +177,7 @@ def main():
     print(f"CRM sales (crm_order_status=5, PID resolvable): {len(crm_rows)}", file=sys.stderr)
 
     print(f"[{datetime.now()}] joining Oris <-> RS.ge waybills...", file=sys.stderr)
-    oris_wb = oris_reconciliation.build(raw_wb, raw_pur, OWN_TIN, START.strftime("%Y-%m-%d"))
+    oris_wb = oris_reconciliation.build(raw_wb, raw_pur, OWN_TIN, START.strftime("%Y-%m-%d"), inv_rows, binv_rows)
     print(f"  sell: RS {len(oris_wb['sell'])} rows, buy: RS {len(oris_wb['buy'])} rows "
           f"(fx rows sell/buy: {oris_wb['meta']['oris_fx_rows']})", file=sys.stderr)
 
@@ -229,7 +219,11 @@ def main():
                 # the user chose: "RS_New DB".
                 .replace("<title>ვოლტას ზედნადებები და ფაქტურები</title>", "<title>RS_New DB</title>")
                 .replace("ვოლტას სავაჭრო რეესტრები", "ვოლტას სავაჭრო რეესტრები (Gia's DB)")
-                .replace("Volta Trade Registers", "Volta Trade Registers (Gia's DB)"))
+                .replace("Volta Trade Registers", "Volta Trade Registers (Gia's DB)")
+                # Reconciliation footer: template.html names the old source (shared
+                # with the frozen RS_Old DB build); this build reads VoltaStoreDB only.
+                .replace("myvolta.info CRM (instalments, Order_Status=5)",
+                         "VoltaStoreDB CRM (orders, crm_order_status=5)"))
     out_path = HERE / "waybill_dashboard_gia.html"
     out_path.write_text(out_html, encoding="utf-8")
     print("wrote", out_path, f"({len(out_html)} bytes)", file=sys.stderr)

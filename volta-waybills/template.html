@@ -1199,6 +1199,7 @@ const T = {
   orisSideSell: {ka:"გაყიდვები (ჩვენი ზედნადებები)", en:"Sales (our waybills)"}, orisSideBuy: {ka:"შესყიდვები (მომწოდებლების ზედნადებები)", en:"Purchases (supplier waybills)"},
   orisStAll: {ka:"ყველა ზედნადები", en:"All waybills"}, orisStOk: {ka:"დაწყვილებული", en:"Matched"},
   orisStNoOris: {ka:"აკლია ორისში", en:"Missing in Oris"}, orisStNoRs: {ka:"აკლია RS-ზე", en:"Missing on RS.ge"}, orisStDiff: {ka:"თანხა განსხვავდება", en:"Amount differs"},
+  orisStNoWb: {ka:"ზედნადების ნომრის გარეშე (დაბრუნებები)", en:"Without waybill # (returns)"},
   orisFrom: {ka:"დან", en:"From"}, orisTo: {ka:"მდე", en:"To"}, orisSearchPh: {ka:"ძებნა: ნომერი, კონტრაგენტი, ს/კ", en:"Search: number, counterparty, TIN"},
   orisKpiCount: {ka:"რაოდენობა (ფილტრით)", en:"Count (filtered)"}, orisKpiRs: {ka:"თანხა RS.ge-ზე", en:"Amount on RS.ge"},
   orisKpiOris: {ka:"თანხა ორისში", en:"Amount in Oris"}, orisKpiDiff: {ka:"სხვაობა (RS − ორისი)", en:"Difference (RS − Oris)"},
@@ -2821,9 +2822,9 @@ function drawTrend(svg, buckets, keys){
   })();
   const gel = n => n===null||n===undefined ? "–" : fmtGel(n);
   const gelCell = n => n===null||n===undefined ? '<td class="n owb-zero">–</td>' : `<td class="n${n<0?" owb-neg":""}">${gel(n)}</td>`;
-  const stKey = r => r[4]===null ? "no_rs" : r[5]===null ? "no_oris" : Math.abs(r[4]-r[5])>0.05 ? "diff" : "ok";
-  const stLabel = k => t({ok:"orisStOk", no_oris:"orisStNoOris", no_rs:"orisStNoRs", diff:"orisStDiff", all:"orisStAll"}[k]);
-  const stCls = k => ({ok:"tag-completed", no_oris:"tag-cancelled", no_rs:"tag-active", diff:"tag-carrier"}[k] || "tag-other");
+  const stKey = r => r[8]==="NOWB" ? "no_wb" : r[4]===null ? "no_rs" : r[5]===null ? "no_oris" : Math.abs(r[4]-r[5])>0.05 ? "diff" : "ok";
+  const stLabel = k => t({ok:"orisStOk", no_oris:"orisStNoOris", no_rs:"orisStNoRs", diff:"orisStDiff", no_wb:"orisStNoWb", all:"orisStAll"}[k]);
+  const stCls = k => ({ok:"tag-completed", no_oris:"tag-cancelled", no_rs:"tag-active", diff:"tag-carrier", no_wb:"tag-cancelled"}[k] || "tag-other");
   function render(){
     const root = document.getElementById("orisRoot");
     if (!S.from){ S.from = ORIS_WB.meta.start; S.to = asof; }
@@ -2841,7 +2842,7 @@ function drawTrend(svg, buckets, keys){
       <div class="field"><label>${escapeHtml(t("orisFrom"))}</label><input type="date" id="orisFrom" value="${S.from}" min="${ORIS_WB.meta.start}"></div>
       <div class="field"><label>${escapeHtml(t("orisTo"))}</label><input type="date" id="orisTo" value="${S.to}"></div>
       <div class="field"><label>${escapeHtml(t("orisColStatus"))}</label><select id="orisStatus">
-        ${["all","ok","no_oris","no_rs","diff"].map(k=>`<option value="${k}" ${k===S.status?"selected":""}>${escapeHtml(stLabel(k))}</option>`).join("")}
+        ${["all","ok","no_oris","no_wb","no_rs","diff"].map(k=>`<option value="${k}" ${k===S.status?"selected":""}>${escapeHtml(stLabel(k))}</option>`).join("")}
       </select></div>
       <input class="search-input" id="orisSearchBox" placeholder="${escapeHtml(t("orisSearchPh"))}" value="${escapeHtml(S.q)}">
       <button class="btn-reset" id="orisReset">${escapeHtml(t("resetFilters"))}</button>
@@ -2853,30 +2854,30 @@ function drawTrend(svg, buckets, keys){
       <div class="kpi"><span class="kpi-label">${escapeHtml(t("orisKpiDiff"))}</span><span class="kpi-value num">${gel(rsA-orA)}</span><span class="kpi-sub">&nbsp;</span></div>
     </div>`;
     // status summary
-    const groups = {}; for (const k of ["ok","no_oris","no_rs","diff"]) groups[k] = {n:0,rs:0,or:0};
+    const groups = {}; for (const k of ["ok","no_oris","no_wb","no_rs","diff"]) groups[k] = {n:0,rs:0,or:0};
     for (const r of inPeriod){ const g = groups[stKey(r)]; g.n++; g.rs += r[4]||0; g.or += r[5]||0; }
     const totN = inPeriod.length || 1;
     h += `<div class="panel"><div class="panel-head"><span class="panel-title">${escapeHtml(t("orisByStatus"))}</span></div>
       <div class="owb-tablewrap"><table class="owb-t"><thead><tr><th>${escapeHtml(t("orisColStatus"))}</th><th class="n">${escapeHtml(t("orisColCount"))}</th><th class="n">${escapeHtml(t("orisColShare"))}</th><th class="n">${escapeHtml(t("orisColRs"))}</th><th class="n">${escapeHtml(t("orisColOris"))}</th><th class="n">${escapeHtml(t("orisColDiff"))}</th></tr></thead><tbody>`;
-    for (const k of ["ok","no_oris","no_rs","diff"]){ const g = groups[k];
+    for (const k of ["ok","no_oris","no_wb","no_rs","diff"]){ const g = groups[k];
       h += `<tr class="owb-status-row${S.status===k?" owb-cur":""}" data-st="${k}" style="cursor:pointer"><td><span class="owb-pill ${stCls(k)}">${escapeHtml(stLabel(k))}</span></td><td class="n">${fmtInt(g.n)}</td><td class="n">${(g.n/totN*100).toFixed(1)}%</td>${gelCell(g.rs)}${gelCell(g.or)}${gelCell(g.rs-g.or)}</tr>`; }
     h += `<tr class="owb-total owb-status-row${S.status==="all"?" owb-cur":""}" data-st="all" style="cursor:pointer"><td>${escapeHtml(t("orisStAll"))}</td><td class="n">${fmtInt(inPeriod.length)}</td><td class="n">100%</td>${gelCell(sum(inPeriod,r=>r[4]))}${gelCell(sum(inPeriod,r=>r[5]))}${gelCell(sum(inPeriod,r=>r[4])-sum(inPeriod,r=>r[5]))}</tr>`;
     h += `</tbody></table></div></div>`;
     // monthly
     const mon = new Map();
-    for (const r of inPeriod){ const m = r[1].slice(0,7); const g = mon.get(m) || {rsN:0,rs:0,orN:0,or:0,noO:0,noR:0,df:0}; mon.set(m,g);
+    for (const r of inPeriod){ const m = r[1].slice(0,7); const g = mon.get(m) || {rsN:0,rs:0,orN:0,or:0,noO:0,noW:0,noR:0,df:0}; mon.set(m,g);
       if (r[4]!==null){ g.rsN++; g.rs += r[4]; } if (r[5]!==null){ g.orN++; g.or += r[5]; }
-      const s = stKey(r); if (s==="no_oris") g.noO++; if (s==="no_rs") g.noR++; if (s==="diff") g.df++; }
+      const s = stKey(r); if (s==="no_oris") g.noO++; if (s==="no_wb") g.noW++; if (s==="no_rs") g.noR++; if (s==="diff") g.df++; }
     h += `<div class="panel"><div class="panel-head"><span class="panel-title">${escapeHtml(t("orisByMonth"))}</span></div>
-      <div class="owb-tablewrap"><table class="owb-t"><thead><tr><th>${escapeHtml(t("orisColMonth"))}</th><th class="n">RS.ge</th><th class="n">${escapeHtml(t("orisWordOris"))}</th><th class="n">${escapeHtml(t("orisStNoOris"))}</th><th class="n">${escapeHtml(t("orisStNoRs"))}</th><th class="n">${escapeHtml(t("orisStDiff"))}</th></tr></thead><tbody>`;
+      <div class="owb-tablewrap"><table class="owb-t"><thead><tr><th>${escapeHtml(t("orisColMonth"))}</th><th class="n">RS.ge</th><th class="n">${escapeHtml(t("orisWordOris"))}</th><th class="n">${escapeHtml(t("orisStNoOris"))}</th><th class="n">${escapeHtml(t("orisStNoWb"))}</th><th class="n">${escapeHtml(t("orisStNoRs"))}</th><th class="n">${escapeHtml(t("orisStDiff"))}</th></tr></thead><tbody>`;
     for (const [m,g] of [...mon.entries()].sort((a,b)=>a[0]<b[0]?1:-1))
-      h += `<tr><td>${m}</td><td class="n">${fmtInt(g.rsN)} &middot; ${fmtGelShort(g.rs)}</td><td class="n">${fmtInt(g.orN)} &middot; ${fmtGelShort(g.or)}</td><td class="n${g.noO?" owb-neg":" owb-zero"}">${fmtInt(g.noO)}</td><td class="n${g.noR?"":" owb-zero"}">${fmtInt(g.noR)}</td><td class="n${g.df?"":" owb-zero"}">${fmtInt(g.df)}</td></tr>`;
+      h += `<tr><td>${m}</td><td class="n">${fmtInt(g.rsN)} &middot; ${fmtGelShort(g.rs)}</td><td class="n">${fmtInt(g.orN)} &middot; ${fmtGelShort(g.or)}</td><td class="n${g.noO?" owb-neg":" owb-zero"}">${fmtInt(g.noO)}</td><td class="n${g.noW?" owb-neg":" owb-zero"}">${fmtInt(g.noW)}</td><td class="n${g.noR?"":" owb-zero"}">${fmtInt(g.noR)}</td><td class="n${g.df?"":" owb-zero"}">${fmtInt(g.df)}</td></tr>`;
     h += `</tbody></table></div></div>`;
     // rows
     h += `<div class="panel"><div class="table-toolbar"><span class="panel-title">${escapeHtml(t("orisTitle"))} (${fmtInt(rows.length)})</span></div>
       <div class="owb-tablewrap"><table class="owb-t"><thead><tr><th>${escapeHtml(t("orisColNum"))}</th><th>${escapeHtml(t("orisColDate"))}</th><th>${escapeHtml(t("orisColParty"))}</th><th>${escapeHtml(t("orisColTin"))}</th><th class="n">${escapeHtml(t("orisColRs"))}</th><th class="n">${escapeHtml(t("orisColOris"))}</th><th class="n">${escapeHtml(t("orisColDiff"))}</th><th>${escapeHtml(t("orisColStatus"))}</th></tr></thead><tbody>`;
     for (const r of rows.slice(0, S.n)){ const s = stKey(r); const late = s==="no_oris" && r[1] > asof;
-      h += `<tr><td>${escapeHtml(r[0])}</td><td>${r[1]}</td><td style="max-width:220px;white-space:normal">${escapeHtml(r[2])}</td><td style="color:var(--muted)">${escapeHtml(r[3]||"")}</td>${gelCell(r[4])}${gelCell(r[5])}${(r[4]===null||r[5]===null)?'<td class="n owb-zero">–</td>':gelCell(r[4]-r[5])}<td><span class="owb-pill ${stCls(s)}">${escapeHtml(stLabel(s))}</span>${late?` <span class="owb-pill tag-other">${escapeHtml(t("orisLate"))}</span>`:""}</td></tr>`; }
+      h += `<tr><td>${escapeHtml(r[0]||"–")}</td><td>${r[1]}</td><td style="max-width:220px;white-space:normal">${escapeHtml(r[2])}</td><td style="color:var(--muted)">${escapeHtml(r[3]||"")}</td>${gelCell(r[4])}${gelCell(r[5])}${(r[4]===null||r[5]===null)?'<td class="n owb-zero">–</td>':gelCell(r[4]-r[5])}<td><span class="owb-pill ${stCls(s)}">${escapeHtml(stLabel(s))}</span>${late?` <span class="owb-pill tag-other">${escapeHtml(t("orisLate"))}</span>`:""}</td></tr>`; }
     h += `<tr class="owb-total"><td colspan="4">${escapeHtml(t("orisTotal"))} (${fmtInt(rows.length)})</td>${gelCell(rsA)}${gelCell(orA)}${gelCell(rsA-orA)}<td></td></tr></tbody></table>`;
     if (rows.length > S.n) h += `<div class="owb-more" id="orisMore">${escapeHtml(LANG==="en"?`Show more (${rows.length-S.n} more)`:`მეტის ჩვენება (კიდევ ${rows.length-S.n})`)}</div>`;
     h += `</div><p class="owb-note">${escapeHtml(t("orisNote"))}</p></div>`;

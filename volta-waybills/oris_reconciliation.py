@@ -48,19 +48,28 @@ def _compact(raw, side, own_tin):
 
 
 def _oris_side(con, names, side):
-    """-> ({key: {'n','d','p','a','acc'}}, fx_row_count) for every DOC with a sale/purchase posting (all dates)."""
+    """-> ({key: {'n','d','p','a','acc'}}, fx_row_count, nokey_rows) for every DOC with a sale/purchase posting
+    (all dates). nokey_rows are postings matching the same sale/return pattern but with no usable DOC (waybill
+    number) to match against RS.ge at all - without this, they were silently dropped by `if not k: continue`
+    and never appeared anywhere in the reconciliation (added 2026-11-30, per the user: these are mostly Oris
+    returns entered without a waybill number, previously invisible, that account for part of the real RS<->Oris
+    difference)."""
     if side == 'sell':
         party = '1 4 10 '
         c0 = "KREDIT LIKE '6 1%' OR KREDIT LIKE '3 3 30%'"
         c1 = "DEBET LIKE '6 1%' OR DEBET LIKE '3 3 30%'"
         q = f"""SELECT DOC, DATE, DEBET AS party, MONEY, MON_TYPE FROM WIRING WHERE DEBET LIKE '{party}%' AND ({c0}) AND DOC<>''
                 UNION ALL SELECT DOC, DATE, KREDIT, -MONEY, MON_TYPE FROM WIRING WHERE KREDIT LIKE '{party}%' AND ({c1}) AND DOC<>''"""
+        qnokey = f"""SELECT DATE, DEBET AS party, MONEY FROM WIRING WHERE DEBET LIKE '{party}%' AND ({c0}) AND DOC=''
+                UNION ALL SELECT DATE, KREDIT, -MONEY FROM WIRING WHERE KREDIT LIKE '{party}%' AND ({c1}) AND DOC=''"""
     else:
         party = '3 1 10 '
         c0 = "DEBET LIKE '1 6%' OR DEBET LIKE '3 3 40%' OR DEBET LIKE '7%' OR DEBET LIKE '2 1%' OR DEBET LIKE '2 5%'"
         c1 = "KREDIT LIKE '1 6%' OR KREDIT LIKE '3 3 40%' OR KREDIT LIKE '7%' OR KREDIT LIKE '2 1%' OR KREDIT LIKE '2 5%'"
         q = f"""SELECT DOC, DATE, KREDIT AS party, MONEY, MON_TYPE FROM WIRING WHERE KREDIT LIKE '{party}%' AND ({c0}) AND DOC<>''
                 UNION ALL SELECT DOC, DATE, DEBET, -MONEY, MON_TYPE FROM WIRING WHERE DEBET LIKE '{party}%' AND ({c1}) AND DOC<>''"""
+        qnokey = f"""SELECT DATE, KREDIT AS party, MONEY FROM WIRING WHERE KREDIT LIKE '{party}%' AND ({c0}) AND DOC=''
+                UNION ALL SELECT DATE, DEBET, -MONEY FROM WIRING WHERE DEBET LIKE '{party}%' AND ({c1}) AND DOC=''"""
     out = {}
     fx = 0
     for doc, date, acc, money, mon in con.execute(q):
@@ -77,20 +86,45 @@ def _oris_side(con, names, side):
             o['d'] = date
     for o in out.values():
         o['a'] = round(o['a'], 2)
-    return out, fx
+    nokey = [{'d': date, 'p': names.get(acc, acc).strip(), 'acc': acc, 'a': round(money, 2)}
+             for date, acc, money in con.execute(qnokey)]
+    return out, fx, nokey
 
 
-def build(raw_wb, raw_pur, own_tin, start_date):
+def _invoice_keys(inv_rows):
+    """set of normalized keys (trailing digits after the last '-' in the invoice reference) for the
+    already-built {d,reg,f,b,t,a,v,s} rows from refresh_dashboard.build_invoice_rows() (f = "<series>-
+    <number>", e.g. "ეა-87-1242267"). Added 2026-11-30: some Oris "sale" postings are for
+    services (marketing, utilities, rent) that RS.ge documents as an invoice, never a waybill. This tab
+    is waybills-only (user, 2026-11-30: "აქ მხოლოდ ზედნადებების შედარება ხდება" - "here only waybill comparison happens") - an
+    invoice was never going to be a waybill, so these are excluded entirely rather than shown as
+    'missing' (a 2026-11-30 same-day attempt instead showed them as their own matched status; the
+    matching logic worked correctly but the user decided invoices don't belong in this report at all,
+    not even as a separate reconciled line)."""
+    out = set()
+    for r in inv_rows or []:
+        seg = (r.get('f') or '').rsplit('-', 1)[-1]
+        k = _key(seg)
+        if k:
+            out.add(k)
+    return out
+
+
+def build(raw_wb, raw_pur, own_tin, start_date, inv_rows=None, binv_rows=None):
     """raw_wb/raw_pur: the raw SOAP dicts already fetched by refresh_dashboard_gia.main().
     start_date: 'YYYY-MM-DD' string (refresh_dashboard.START), used the same way build_waybills.py
     used rs_waybills.json's own 'start' - the cutoff below which an Oris-only waybill is dropped
-    (it predates the RS.ge pull window, so "missing on RS.ge" there would be meaningless)."""
+    (it predates the RS.ge pull window, so "missing on RS.ge" there would be meaningless).
+    inv_rows/binv_rows: the already-built RS.ge issued/received invoice rows (optional - pass None to
+    skip invoice exclusion, e.g. for a caller that never fetches them). Used only to EXCLUDE "Missing on
+    RS.ge" entries that are really invoices, never to add a visible row - see _invoice_keys()."""
     con = sqlite3.connect(os.path.join(ORIS_DATA, 'oris.sqlite'))
     names = dict(con.execute("SELECT COUNT, NAME FROM ACC_NAME"))
     rs = {'sell': _compact(raw_wb, 'sell', own_tin), 'buy': _compact(raw_pur, 'buy', own_tin)}
+    inv_keys = {'sell': _invoice_keys(inv_rows), 'buy': _invoice_keys(binv_rows)}
     result = {'meta': {'rs_fetched': time.strftime('%Y-%m-%d %H:%M'), 'start': start_date, 'oris_fx_rows': {}}}
     for side in ('sell', 'buy'):
-        oris, fx = _oris_side(con, names, side)
+        oris, fx, nokey = _oris_side(con, names, side)
         result['meta']['oris_fx_rows'][side] = fx
         rows = []
         seen = set()
@@ -101,9 +135,13 @@ def build(raw_wb, raw_pur, own_tin, start_date):
             rows.append([r['n'], r['d'], r['p'], r['t'], r['a'], o['a'] if o else None, o['d'] if o else None,
                          r['y'], r['s'], (o or {}).get('acc', '')])
         for k, o in oris.items():
-            if k in seen or o['d'] < start_date:
+            if k in seen or o['d'] < start_date or k in inv_keys[side]:
                 continue
             rows.append([o['n'], o['d'], o['p'], '', None, o['a'], o['d'], '', '', o['acc']])
+        for nk in nokey:
+            if nk['d'] < start_date:
+                continue
+            rows.append(['', nk['d'], nk['p'], '', None, nk['a'], nk['d'], '', 'NOWB', nk['acc']])
         rows.sort(key=lambda x: x[1], reverse=True)
         result[side] = rows
     con.close()
