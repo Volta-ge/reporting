@@ -69,6 +69,7 @@ from refresh_dashboard import (
     fetch_purchase_goods, build_purchase_items, fetch_buyer_invoices,
 )
 import oris_reconciliation
+import cogs_reconciliation
 import json
 from datetime import datetime
 
@@ -181,6 +182,15 @@ def main():
     print(f"  sell: RS {len(oris_wb['sell'])} rows, buy: RS {len(oris_wb['buy'])} rows "
           f"(fx rows sell/buy: {oris_wb['meta']['oris_fx_rows']})", file=sys.stderr)
 
+    print(f"[{datetime.now()}] computing COGS (purchase cost) reconciliation...", file=sys.stderr)
+    cogs_rc = cogs_reconciliation.build(vend_items, vend_rows, dict(
+        host=GIA_DB_HOST, port=GIA_DB_PORT, user=GIA_DB_USER, password=GIA_DB_PASS, database=GIA_DB_NAME))
+    cm = cogs_rc['meta']
+    print(f"  {len(cogs_rc['categories'])} categories, {sum(len(c['models']) for c in cogs_rc['categories'])} models, "
+          f"{len(cogs_rc['months'])} months from {cm['start']}: RS {cm['rs']:,.0f} GEL "
+          f"({100*cm['rsMatched']/(cm['rs'] or 1):.1f}% tied to a catalogue model), "
+          f"Oris {cm['oris']:,.0f} GEL ({100*cm['orisMatched']/(cm['oris'] or 1):.1f}%)", file=sys.stderr)
+
     logistics_status = load_logistics_status()
     print(f"logistics status snapshot: {len(logistics_status)} case_ids", file=sys.stderr)
     recon = build_reconciliation(crm_rows, raw_wb, logistics_status)
@@ -202,6 +212,7 @@ def main():
     vend_items_json = json.dumps(vend_items, ensure_ascii=False, separators=(",", ":"))
     binv_json = json.dumps(binv_rows, ensure_ascii=False, separators=(",", ":"))
     oris_wb_json = json.dumps(oris_wb, ensure_ascii=False, separators=(",", ":"))
+    cogs_json = json.dumps(cogs_rc, ensure_ascii=False, separators=(",", ":"))
 
     template = (HERE / "template.html").read_text(encoding="utf-8")
     out_html = (template
@@ -213,6 +224,7 @@ def main():
                 .replace("__DATA_VEND_ITEMS__", vend_items_json)
                 .replace("__DATA_BINV__", binv_json)
                 .replace("__DATA_ORIS_WB__", oris_wb_json)
+                .replace("__DATA_COGS__", cogs_json)
                 # The <title> tag is what names the Artifact in the gallery —
                 # every republish overwrote the user's manual rename until the
                 # tag itself was set (2026-09-04). Keep in sync with the name

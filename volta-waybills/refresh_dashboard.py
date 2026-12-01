@@ -1316,6 +1316,8 @@ def main():
                 # (refresh_dashboard_gia.py) per the 2026-09-10 request; null here
                 # makes the new tab hide itself, same as Vendors/Binv above.
                 .replace("__DATA_ORIS_WB__", "null")
+                # COGS (RS.ge <-> Oris) tab, same story, 2026-11-30.
+                .replace("__DATA_COGS__", "null")
                 # <title> names the Artifact in the gallery; the user renamed
                 # this one "RS_Old DB" (2026-09-04) — keep the tag in sync so a
                 # daily republish doesn't revert the name.

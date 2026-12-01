@@ -446,6 +446,7 @@
       <div class="tabbar">
         <button class="tabbtn active" data-tab="recon" data-i18n="tabRecon">CRM ↔ RS.ge</button>
         <button class="tabbtn" data-tab="oris" id="tabBtnOris" data-i18n="tabOris">Oris ↔ RS.ge</button>
+        <button class="tabbtn" data-tab="cogs" id="tabBtnCogs" data-i18n="tabCogs">COGS (RS.ge ↔ Oris)</button>
         <button class="tabbtn" data-tab="wb" data-i18n="tabWb">ზედნადებები</button>
         <button class="tabbtn" data-tab="inv" data-i18n="tabInv">ანგარიშ-ფაქტურები</button>
         <button class="tabbtn" data-tab="geo" data-i18n="tabGeo">გეოგრაფია</button>
@@ -652,6 +653,9 @@
 
   <!-- ======================= ORIS <-> RS.ge TAB ======================= -->
   <div class="tabpanel" id="tab-oris"><div id="orisRoot"></div></div>
+
+  <!-- ======================= COGS (RS.ge <-> Oris) TAB ======================= -->
+  <div class="tabpanel" id="tab-cogs"><div id="cogsRoot"></div></div>
 
   <!-- ======================= GEOGRAPHY TAB ======================= -->
   <div class="tabpanel" id="tab-geo">
@@ -969,6 +973,8 @@ const RAW_VEND_ITEMS = __DATA_VEND_ITEMS__;
 const RAW_BINV = __DATA_BINV__;
 // Oris <-> RS.ge waybill reconciliation ({meta, sell:[...], buy:[...]}); null on the myvolta.info build (tab hides itself).
 const ORIS_WB = __DATA_ORIS_WB__;
+// COGS (purchase cost) reconciliation ({months:[...], categories:[{name,rsTotal,orisTotal,months,rsModels,orisModels}]}); null on the myvolta.info build (tab hides itself).
+const COGS_RC = __DATA_COGS__;
 
 /* ---------- i18n ---------- */
 let LANG = localStorage.getItem("voltaLang") || "ka";
@@ -1211,6 +1217,33 @@ const T = {
   orisLate: {ka:"ორისის ასლის შემდეგ", en:"after the Oris copy"}, orisTotal: {ka:"სულ", en:"Total"}, orisWordOris: {ka:"ორისი", en:"Oris"},
   orisNote: {ka:"დაწყვილება ზედნადების ნომრით. RS.ge თანხა = FULL_AMOUNT (დაბრუნების ზედნადებები უარყოფითი ნიშნით), ორისის თანხა = ამ ნომრით გატარებული საქონლის ღირებულება დღგ-ს ჩათვლით. გაუქმებული (STATUS −2) RS ზედნადებები არ შედის. ორისში ზედნადების ნომრის გარეშე გატარებული დოკუმენტები „აკლია RS-ზე\" სვეტში ჩანს. ორისის ასლის თარიღის შემდეგ გამოწერილი RS ზედნადებები ცალკე ნიშნულითაა.",
     en:"Matched by waybill number. RS.ge amount = FULL_AMOUNT (return waybills negative); Oris amount = the goods value incl. VAT booked under that number. Cancelled RS waybills (STATUS −2) are excluded. Documents booked in Oris without a waybill number appear under \"Missing on RS.ge\". RS waybills issued after the Oris copy date carry a separate marker."},
+
+  // COGS (RS.ge <-> Oris) tab
+  tabCogs: {ka:"COGS (RS.ge ↔ ორისი)", en:"COGS (RS.ge ↔ Oris)"},
+  cogsTitle: {ka:"შესყიდვები: RS.ge ↔ ორისი", en:"Purchases: RS.ge ↔ Oris"},
+  cogsSub: {ka:"კატეგორია → მოდელი × თვე, 2026 წლის 1 იანვრიდან, ₾ დღგ-ს ჩათვლით", en:"Category → model × month, from 1 January 2026, GEL incl. VAT"},
+  cogsKpiRs: {ka:"RS.ge-ის შესყიდვები", en:"RS.ge purchases"}, cogsKpiOris: {ka:"ორისის შესყიდვები", en:"Oris purchases"},
+  cogsKpiDiff: {ka:"სხვაობა (RS − ორისი)", en:"Difference (RS − Oris)"},
+  cogsKpiMatched: {ka:"კატალოგის მოდელზე მიბმული", en:"Tied to a catalogue model"},
+  cogsKpiMatchedSub: {ka:"თანხის წილი: RS.ge / ორისი", en:"share of amount: RS.ge / Oris"},
+  cogsView: {ka:"თვეებში ჩანს", en:"Months show"}, cogsViewDiff: {ka:"სხვაობა (RS − ორისი)", en:"Difference (RS − Oris)"},
+  cogsCategory: {ka:"კატეგორია", en:"Category"}, cogsAll: {ka:"ყველა", en:"All"},
+  cogsOnlyDiff: {ka:"მხოლოდ სხვაობიანი მოდელები", en:"Only models with a difference"},
+  cogsSearchPh: {ka:"ძებნა: მოდელი ან კატეგორია…", en:"Search: model or category…"},
+  cogsPivotTitle: {ka:"კატეგორიები და მოდელები თვეების ჭრილში", en:"Categories and models by month"},
+  cogsByMonth: {ka:"თვეების მიხედვით (ჯამური)", en:"By month (overall)"},
+  cogsColCategory: {ka:"კატეგორია / მოდელი", en:"Category / model"}, cogsColRs: {ka:"RS.ge", en:"RS.ge"}, cogsColOris: {ka:"ორისი", en:"Oris"},
+  cogsColDiff: {ka:"სხვაობა", en:"Difference"}, cogsColDiffPct: {ka:"სხვაობა %", en:"Diff %"}, cogsColMonth: {ka:"თვე", en:"Month"},
+  cogsToggleBuys: {ka:"შესყიდვების ჩვენება/დამალვა", en:"Show/hide purchases"}, cogsPcs: {ka:" ც", en:" pcs"},
+  cogsDrillHint: {ka:"მოდელზე ▸ აჩვენებს მის შესყიდვებს ზედნადებების მიხედვით", en:"▸ on a model lists its purchases by waybill"},
+  cogsStOk: {ka:"ემთხვევა", en:"Matched"}, cogsStRsOnly: {ka:"მხოლოდ RS.ge-ზე", en:"RS.ge only"},
+  cogsStOrisOnly: {ka:"მხოლოდ ორისში", en:"Oris only"}, cogsStOrisNoNum: {ka:"ორისში, ზედნადების ნომრის გარეშე", en:"Oris, no waybill number"},
+  cogsStAmt: {ka:"თანხა განსხვავდება", en:"Amount differs"}, cogsStMonth: {ka:"სხვა თვეშია გატარებული", en:"Booked in another month"},
+  cogsOtherInOris: {ka:"ორისში ეს ზედნადები სხვა მოდელითაა:", en:"In Oris this waybill is booked as:"},
+  cogsOtherInRs: {ka:"RS.ge-ზე ეს ზედნადები სხვა მოდელითაა:", en:"On RS.ge this waybill is:"},
+  cogsModelsWord: {ka:" მოდელი", en:" models"}, cogsNoCat: {ka:"კატალოგის მოდელზე ვერ მიება — ნაჩვენებია ზედნადების/ორისის ტექსტი", en:"Not tied to a catalogue model: the waybill/Oris text is shown"},
+  cogsNote: {ka:"RS.ge = შესყიდვის ზედნადებების პოზიციები, ზედნადების თარიღის თვით (თანხა დღგ-ს ჩათვლით). ორისი = მომწოდებელთან ანგარიშსწორების (3 1 10) გატარებები საქონლის ბარათზე (STOCK-ის კოდით), დაბრუნება მინუსით; ორისი პოზიციებს დღგ-ს გარეშე ატარებს, ამიტომ თითოეული დოკუმენტის პოზიციები გაზრდილია ამავე დოკუმენტის დღგ-ს პროპორციულად. მოდელი: ორივე მხარის ტექსტი VoltaStoreDB-ის კატალოგის პროდუქტს ებმება მოდელის კოდით (SKU ან სახელში მოცემული კოდი, მაგ. FGT-1209; ჰარები, დეფისები და წერტილები არ ითვლება). კატეგორია: იგივე წესი, რაც Sales Monthly-ში — პროდუქტის კატალოგის კატეგორია → product_mapping.json; თუ იქ ვერ მოიძებნა, სახელში კატეგორიის საკვანძო სიტყვა; ბოლოს — შინაარსის წესები (კატალოგის კატეგორიისა და პროდუქტის სახელის მიხედვით, მაგ. ნაძვის ხე და აუზი → Home & Garden, საბავშვო ელ. მანქანა → Toys, ნოუთბუქი → Computers & Accessories). Non-merchandise = ვოლტას საკუთარი მოხმარების შესყიდვები (სამსახურის ავტომობილი, რეკლამა და ბეჭდვა, საოფისე და სამზარეულოს მარაგი, საკვები, მომსახურება). ∗ ნიშნავს, რომ პოზიცია კატალოგის მოდელზე ვერ მიება (ძირითადად ავეჯი მოდელის კოდის გარეშე) — ასეთები ორ მხარეს მხოლოდ იდენტური ტექსტით წყვილდება. მოდელის ჩაშლაში თითო მწკრივი ერთი შესყიდვაა: RS.ge-ის და ორისის პოზიციები ზედნადების ნომრით წყვილდება; RS.ge-ის თანხა მის თვეშია, ორისის — იმ თვეში, როცა გატარდა.",
+    en:"RS.ge = purchase waybill line items, by the waybill's month (VAT included). Oris = postings against the vendor account (3 1 10) on a stock item (by its STOCK code), returns negative; Oris books item lines net of VAT, so each document's lines are grossed up by that same document's VAT. Model: both sides' text is tied to a VoltaStoreDB catalogue product by its model code (the SKU or a code in the name, e.g. FGT-1209; spaces, hyphens and dots ignored). Category: the same rule as Sales Monthly - the product's catalogue category -> product_mapping.json; failing that, a category keyword in the name; last, content rules on the catalogue category and the product name (e.g. Christmas tree and pool -> Home & Garden, kids' electric car -> Toys, notebook -> Computers & Accessories). Non-merchandise = purchases for Volta's own use (the company car, advertising and print, office and kitchen supplies, food, services). ∗ marks a line not tied to a catalogue model (mostly furniture without a model code); such lines pair across the two sides only by identical text. In a model's drill-down each row is one purchase: RS.ge and Oris lines pair by waybill number; the RS.ge amount sits in its waybill's month, the Oris amount in the month it was booked."},
   binvNote: {ka:"ანგარიშ-ფაქტურები, სადაც ვოლტა მყიდველია (RS.ge get_buyer_invoices). თარიღი აღნიშნავს ოპერაციის პერიოდს (თვის დასაწყისი), არა რეგისტრაციის დღეს; თანხა დღგ-ს შეიცავს", en:"Invoices where Volta is the buyer (RS.ge get_buyer_invoices). Date is the operation period (start of month), not the filing day; amounts include VAT"},
   sellerLabel: {ka:"გამყიდველი", en:"Seller"},
   metricVat: {ka:"დღგ (₾)", en:"VAT (₾)"},
@@ -2894,6 +2927,197 @@ function drawTrend(svg, buckets, keys){
   }
   onRerender(render);
   render();
+})();
+
+/* =========================================================
+   COGS (RS.ge <-> Oris) TAB — v1 2026-11-30; v2 2026-12-01: purchases by Category -> catalogue Model x month
+   (user: "შესყიდვები ... სწორი კატეგორიებით და მოდელებით", from 2026-01-01), then a third level, the model's
+   purchases one by one (user, same day: "ჩაშლა დაამატე, მაგალითად რომელი შესყიდვიდან მოდის სხვაობა").
+   Data: cogs_reconciliation.py. COGS_RC = {months, vendors, categories:[{name, months:{m:[rs,oris]},
+   models:[{name, pid, months:{m:[rs,oris]}, buys:[[number, vendorIdx, rsDate, orisDate, qty, rs, oris, otherModel]]}]}], meta}
+   ========================================================= */
+(function(){
+  if (!COGS_RC){
+    document.getElementById("tabBtnCogs").hidden = true;
+    return;
+  }
+  const expanded = new Set(), openModels = new Set();
+  let view = "diff", catSel = "", onlyDiff = false, q = "";
+  const MO = COGS_RC.months, VEND = COGS_RC.vendors || [];
+  const sumM = (months, i) => Object.values(months).reduce((s,v)=>s+v[i],0);
+  const mval = (months, m) => { const v = months[m]; if (!v) return null; return view === "rs" ? v[0] : view === "oris" ? v[1] : v[0]-v[1]; };
+  const hasDiff = mo => Object.values(mo.months).some(v => Math.abs(v[0]-v[1]) >= 1);
+  const colLabel = m => MONTHS()[+m.slice(5,7)-1].slice(0,3) + " " + m.slice(0,4);
+  // one purchase -> {m:[rs,oris]} (RS.ge amount in its waybill's month, Oris amount in the month it was booked)
+  function buyMonths(b){
+    const o = {};
+    if (b[2]) (o[b[2].slice(0,7)] ||= [0,0])[0] += b[5];
+    if (b[3]) (o[b[3].slice(0,7)] ||= [0,0])[1] += b[6];
+    return o;
+  }
+  // status of one purchase: which side has it, does the amount or the month differ
+  function buyStatus(b){
+    const hasR = Math.abs(b[5]) >= 0.5, hasO = Math.abs(b[6]) >= 0.5;
+    if (hasR && !hasO) return {k:"cogsStRsOnly", bad:true};
+    if (!hasR && hasO) return {k: b[0] ? "cogsStOrisOnly" : "cogsStOrisNoNum", bad:true};
+    if (Math.abs(b[5]-b[6]) >= 1) return {k:"cogsStAmt", bad:true};
+    if (b[2] && b[3] && b[2].slice(0,7) !== b[3].slice(0,7)) return {k:"cogsStMonth", bad:true};
+    return {k:"cogsStOk", bad:false};
+  }
+  function num(x, total){
+    if (x === null || x === undefined || Math.abs(x) < 0.5) return "<td class='num"+(total?" pivot-total":"")+" pivot-zero'>—</td>";
+    return "<td class='num"+(total?" pivot-total":"")+(x<0?" owb-neg":"")+"'>"+fmtInt(x)+"</td>";
+  }
+  function pct(rs, diff, total){
+    if (!rs || Math.abs(diff) < 0.5) return "<td class='num"+(total?" pivot-total":"")+" pivot-zero'>—</td>";
+    const p = diff/rs*100;
+    return "<td class='num"+(total?" pivot-total":"")+(p<0?" owb-neg":"")+"'>"+p.toFixed(1)+"%</td>";
+  }
+  function cells(months){
+    const rs = sumM(months,0), or = sumM(months,1);
+    return MO.map(m => num(mval(months, m))).join("") + num(rs,1) + num(or,1) + num(rs-or,1) + pct(rs, rs-or, 1);
+  }
+  const fmtD = d => d ? d.slice(8,10)+"."+d.slice(5,7) : "";
+
+  function shell(){
+    const root = document.getElementById("cogsRoot");
+    const md = COGS_RC.meta || {};
+    const rsT = md.rs || 0, orT = md.oris || 0;
+    const sh = (a,b) => b ? (a/b*100).toFixed(1)+"%" : "—";
+    root.innerHTML =
+      `<style>
+        /* the frozen header/total cells of the summary columns must be opaque, or the scrolled rows show through (2026-12-01) */
+        #cogsRoot .pivot-scroll thead th.pivot-total, #cogsRoot .pivot-scroll tfoot td.pivot-total{ background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--surface-2); }
+        #cogsRoot .pivot-scroll tr.pivot-sub td.pivot-sticky .pivot-toggle{ width:20px; height:20px; font-size:12px; margin-right:6px; }
+        #cogsRoot tr.cogs-buy td{ background:var(--surface); font-size:11px; padding:4px 10px; }
+        #cogsRoot tr.cogs-buy td.pivot-sticky{ padding-left:58px; white-space:normal; background:var(--surface); color:var(--muted); line-height:1.35; }
+        #cogsRoot tr.cogs-buy td.pivot-total{ background:var(--accent-soft); }
+        #cogsRoot .cogs-st{ display:inline-block; font-size:10px; padding:0 5px; border-radius:3px; border:1px solid var(--line); color:var(--faint); margin-right:4px; }
+        #cogsRoot .cogs-st.bad{ color:var(--danger); border-color:var(--danger); }
+        #cogsRoot .cogs-other{ color:var(--warm); }
+      </style>
+      <div class="subhead"><div class="brand-block"><h2 style="margin:0;font-size:20px;">${escapeHtml(t("cogsTitle"))}</h2><span class="panel-note">${escapeHtml(t("cogsSub"))}</span></div></div>
+      <div class="kpis">
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("cogsKpiRs"))}</span><span class="kpi-value num">${fmtGel(rsT)}</span><span class="kpi-sub">&nbsp;</span></div>
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("cogsKpiOris"))}</span><span class="kpi-value num">${fmtGel(orT)}</span><span class="kpi-sub">&nbsp;</span></div>
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("cogsKpiDiff"))}</span><span class="kpi-value num${rsT-orT<0?" owb-neg":""}">${fmtGel(rsT-orT)}</span><span class="kpi-sub">${rsT?((rsT-orT)/rsT*100).toFixed(1)+"%":"&nbsp;"}</span></div>
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("cogsKpiMatched"))}</span><span class="kpi-value num">${sh(md.rsMatched,rsT)} / ${sh(md.orisMatched,orT)}</span><span class="kpi-sub">${escapeHtml(t("cogsKpiMatchedSub"))}</span></div>
+      </div>
+      <div class="panel">
+        <div class="filters">
+          <div class="field"><label for="cogsView">${escapeHtml(t("cogsView"))}</label><select id="cogsView">
+            <option value="diff">${escapeHtml(t("cogsViewDiff"))}</option><option value="rs">RS.ge</option><option value="oris">${escapeHtml(t("cogsColOris"))}</option></select></div>
+          <div class="field"><label for="cogsCat">${escapeHtml(t("cogsCategory"))}</label><select id="cogsCat"><option value="">${escapeHtml(t("cogsAll"))}</option>
+            ${COGS_RC.categories.map(c=>`<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join("")}</select></div>
+          <div class="field"><label for="cogsOnlyDiff">&nbsp;</label><label style="display:flex;gap:6px;align-items:center;height:32px;font-size:12.5px;color:var(--ink);cursor:pointer"><input type="checkbox" id="cogsOnlyDiff"> ${escapeHtml(t("cogsOnlyDiff"))}</label></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="table-toolbar">
+          <span><span class="panel-title">${escapeHtml(t("cogsPivotTitle"))}</span><br><span class="panel-note" id="cogsPivotNote"></span></span>
+          <span class="pivot-actions">
+            <button class="btn-mini" id="cogsExpandAll">${escapeHtml(t("expandAll"))}</button>
+            <button class="btn-mini" id="cogsCollapseAll">${escapeHtml(t("collapseAll"))}</button>
+            <input class="search-input" id="cogsSearch" placeholder="${escapeHtml(t("cogsSearchPh"))}">
+          </span>
+        </div>
+        <div class="pivot-scroll" style="max-height:75vh"><table><thead id="cogsHead"></thead><tbody id="cogsBody"></tbody><tfoot id="cogsFoot"></tfoot></table></div>
+      </div>
+      <div class="panel"><div class="panel-head"><span class="panel-title">${escapeHtml(t("cogsByMonth"))}</span></div><div class="owb-tablewrap" id="cogsMonthly"></div></div>
+      <p class="owb-note">${escapeHtml(t("cogsNote"))}</p>`;
+    const el = id => document.getElementById(id);
+    el("cogsView").value = view; el("cogsCat").value = catSel; el("cogsOnlyDiff").checked = onlyDiff; el("cogsSearch").value = q;
+    el("cogsView").addEventListener("change", e => { view = e.target.value; renderTable(); });
+    el("cogsCat").addEventListener("change", e => { catSel = e.target.value; renderTable(); });
+    el("cogsOnlyDiff").addEventListener("change", e => { onlyDiff = e.target.checked; renderTable(); });
+    el("cogsSearch").addEventListener("input", e => { q = e.target.value.trim().toLowerCase(); renderTable(); });
+    el("cogsExpandAll").addEventListener("click", () => { COGS_RC.categories.forEach(c => expanded.add(c.name)); renderTable(); });
+    el("cogsCollapseAll").addEventListener("click", () => { expanded.clear(); openModels.clear(); renderTable(); });
+    renderTable();
+  }
+
+  function buyRow(b){
+    const st = buyStatus(b);
+    const vend = VEND[b[1]] || "";
+    const num_ = b[0] ? "№ " + escapeHtml(b[0]) : "";
+    const dates = b[2] && b[3] && b[2] !== b[3] ? "RS " + fmtD(b[2]) + " / " + escapeHtml(t("cogsColOris")) + " " + fmtD(b[3]) : fmtD(b[2] || b[3]);
+    const qty = b[4] ? " · " + fmtInt(b[4]) + escapeHtml(t("cogsPcs")) : "";
+    let other = "";
+    if (b[7]) other = "<br><span class='cogs-other'>" + escapeHtml(t(Math.abs(b[6]) < 0.5 ? "cogsOtherInOris" : "cogsOtherInRs")) + " " + escapeHtml(b[7]) + "</span>";
+    return "<tr class='pivot-sub cogs-buy'><td class='pivot-sticky' title='"+escapeHtml(vend)+"'>"+
+      "<span class='cogs-st"+(st.bad?" bad":"")+"'>"+escapeHtml(t(st.k))+"</span>"+dates+(num_?" · "+num_:"")+qty+"<br>"+escapeHtml(vend)+other+
+      "</td>"+cells(buyMonths(b))+"</tr>";
+  }
+
+  function renderTable(){
+    const head = document.getElementById("cogsHead"); if (!head) return;
+    const body = document.getElementById("cogsBody"), foot = document.getElementById("cogsFoot");
+    head.innerHTML = "<tr><th class='pivot-sticky'>"+escapeHtml(t("cogsColCategory"))+"</th>"+
+      MO.map(m=>"<th class='num'>"+colLabel(m)+"</th>").join("")+
+      "<th class='num pivot-total'>RS.ge</th><th class='num pivot-total'>"+escapeHtml(t("cogsColOris"))+"</th><th class='num pivot-total'>"+escapeHtml(t("cogsColDiff"))+"</th><th class='num pivot-total'>"+escapeHtml(t("cogsColDiffPct"))+"</th></tr>";
+    // filters: category select, "only with a difference", search (category, model, or a waybill number - which also opens that model)
+    const rows = [];
+    const qDigits = q.replace(/\D/g, "");
+    const buyHit = b => qDigits.length >= 5 && (b[0] || "").includes(qDigits);
+    for (const c of COGS_RC.categories){
+      if (catSel && c.name !== catSel) continue;
+      const catHit = q && c.name.toLowerCase().includes(q);
+      let models = c.models;
+      if (onlyDiff) models = models.filter(hasDiff);
+      if (q && !catHit) models = models.filter(mo => mo.name.toLowerCase().includes(q) || mo.buys.some(buyHit));
+      if (!models.length) continue;
+      const months = {};
+      for (const mo of models) for (const [m,v] of Object.entries(mo.months)){ const a = months[m] || (months[m] = [0,0]); a[0] += v[0]; a[1] += v[1]; }
+      rows.push({c, models, months, open: expanded.has(c.name) || (q && !catHit)});
+    }
+    let nModels = 0;
+    body.innerHTML = rows.length ? rows.map(r=>{
+      nModels += r.models.length;
+      let html = "<tr><td class='pivot-sticky'>"+
+        "<button class='pivot-toggle' data-cat='"+escapeHtml(r.c.name)+"' aria-expanded='"+r.open+"'>"+(r.open ? "&#9662;" : "&#9656;")+"</button>"+
+        "<span class='pivot-vcell'><b>"+escapeHtml(r.c.name)+"</b><span class='pivot-tin num'>"+fmtInt(r.models.length)+escapeHtml(t("cogsModelsWord"))+"</span></span></td>"+
+        cells(r.months)+"</tr>";
+      if (r.open) html += r.models.map(mo => {
+        const mk = r.c.name + "\u0001" + mo.name;
+        const hits = q ? mo.buys.filter(buyHit) : [];
+        const mOpen = openModels.has(mk) || hits.length > 0;
+        let s = "<tr class='pivot-sub'><td class='pivot-sticky' title='"+escapeHtml(mo.name)+(mo.pid===null?" — "+escapeHtml(t("cogsNoCat")):"")+"'>"+
+          "<button class='pivot-toggle' data-model='"+escapeHtml(mk)+"' aria-expanded='"+mOpen+"' title='"+escapeHtml(t("cogsToggleBuys"))+"'>"+(mOpen ? "&#9662;" : "&#9656;")+"</button>"+
+          (mo.pid===null?"∗ ":"")+escapeHtml(mo.name)+" <span style='color:var(--faint)'>("+fmtInt(mo.buys.length)+")</span></td>"+cells(mo.months)+"</tr>";
+        if (mOpen){
+          let buys = hits.length ? hits : mo.buys;
+          if (onlyDiff) buys = buys.filter(b => buyStatus(b).bad);
+          s += buys.map(buyRow).join("");
+        }
+        return s;
+      }).join("");
+      return html;
+    }).join("") : "<tr><td class='pivot-empty' colspan='"+(MO.length+5)+"'>"+escapeHtml(t("noData"))+"</td></tr>";
+    body.querySelectorAll(".pivot-toggle").forEach(b => b.addEventListener("click", () => {
+      if (b.dataset.cat !== undefined){ const k = b.dataset.cat; if (expanded.has(k)) expanded.delete(k); else expanded.add(k); }
+      else { const k = b.dataset.model; if (openModels.has(k)) openModels.delete(k); else openModels.add(k); }
+      renderTable();
+    }));
+    const tot = {};
+    rows.forEach(r => { for (const [m,v] of Object.entries(r.months)){ const a = tot[m] || (tot[m] = [0,0]); a[0] += v[0]; a[1] += v[1]; } });
+    foot.innerHTML = "<tr><td class='pivot-sticky'>"+escapeHtml(t("grandTotal"))+" · "+fmtInt(nModels)+escapeHtml(t("cogsModelsWord"))+"</td>"+cells(tot)+"</tr>";
+    document.getElementById("cogsPivotNote").textContent =
+      (view === "rs" ? "RS.ge" : view === "oris" ? t("cogsColOris") : t("cogsViewDiff")) + " · ₾ · " + t("cogsDrillHint");
+    // overall by month, RS / Oris / difference side by side (follows the same filters)
+    // differences under half a lari are shown as 0 (no "-0 ₾" / "-0.0%" from float noise)
+    const dCell = d => Math.abs(d) < 0.5 ? "<td class='n owb-zero'>0 ₾</td>" : "<td class='n"+(d<0?" owb-neg":"")+"'>"+fmtGel(d)+"</td>";
+    const pCell = (a, d) => !a ? "<td class='n owb-zero'>—</td>" : Math.abs(d/a*100) < 0.05 ? "<td class='n owb-zero'>0.0%</td>" : "<td class='n'>"+(d/a*100).toFixed(1)+"%</td>";
+    let h = "<table class='owb-t'><thead><tr><th>"+escapeHtml(t("cogsColMonth"))+"</th><th class='n'>RS.ge</th><th class='n'>"+escapeHtml(t("cogsColOris"))+"</th><th class='n'>"+escapeHtml(t("cogsColDiff"))+"</th><th class='n'>"+escapeHtml(t("cogsColDiffPct"))+"</th></tr></thead><tbody>";
+    let sr = 0, so = 0;
+    for (const m of MO){
+      const v = tot[m] || [0,0]; sr += v[0]; so += v[1];
+      h += "<tr><td>"+escapeHtml(fmtMonthLong(m+"-01"))+"</td><td class='n'>"+fmtGel(v[0])+"</td><td class='n'>"+fmtGel(v[1])+"</td>"+dCell(v[0]-v[1])+pCell(v[0], v[0]-v[1])+"</tr>";
+    }
+    h += "<tr class='owb-total'><td>"+escapeHtml(t("grandTotal"))+"</td><td class='n'>"+fmtGel(sr)+"</td><td class='n'>"+fmtGel(so)+"</td>"+dCell(sr-so)+pCell(sr, sr-so)+"</tr></tbody></table>";
+    document.getElementById("cogsMonthly").innerHTML = h;
+  }
+  onRerender(shell);
+  shell();
 })();
 
 /* =========================================================
