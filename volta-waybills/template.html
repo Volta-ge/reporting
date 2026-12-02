@@ -2998,9 +2998,9 @@ function drawTrend(svg, buckets, keys){
       </style>
       <div class="subhead"><div class="brand-block"><h2 style="margin:0;font-size:20px;">${escapeHtml(t("cogsTitle"))}</h2><span class="panel-note">${escapeHtml(t("cogsSub"))}</span></div></div>
       <div class="kpis">
-        <div class="kpi"><span class="kpi-label">${escapeHtml(t("cogsKpiRs"))}</span><span class="kpi-value num">${fmtGel(rsT)}</span><span class="kpi-sub">&nbsp;</span></div>
-        <div class="kpi"><span class="kpi-label">${escapeHtml(t("cogsKpiOris"))}</span><span class="kpi-value num">${fmtGel(orT)}</span><span class="kpi-sub">&nbsp;</span></div>
-        <div class="kpi"><span class="kpi-label">${escapeHtml(t("cogsKpiDiff"))}</span><span class="kpi-value num${rsT-orT<0?" owb-neg":""}">${fmtGel(rsT-orT)}</span><span class="kpi-sub">${rsT?((rsT-orT)/rsT*100).toFixed(1)+"%":"&nbsp;"}</span></div>
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("cogsKpiRs"))}</span><span class="kpi-value num" id="cogsKpiRs">${fmtGel(rsT)}</span><span class="kpi-sub">&nbsp;</span></div>
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("cogsKpiOris"))}</span><span class="kpi-value num" id="cogsKpiOris">${fmtGel(orT)}</span><span class="kpi-sub">&nbsp;</span></div>
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("cogsKpiDiff"))}</span><span class="kpi-value num" id="cogsKpiDiff">${fmtGel(rsT-orT)}</span><span class="kpi-sub" id="cogsKpiDiffSub">${rsT?((rsT-orT)/rsT*100).toFixed(1)+"%":"&nbsp;"}</span></div>
         <div class="kpi"><span class="kpi-label">${escapeHtml(t("cogsKpiMatched"))}</span><span class="kpi-value num">${sh(md.rsMatched,rsT)} / ${sh(md.orisMatched,orT)}</span><span class="kpi-sub">${escapeHtml(t("cogsKpiMatchedSub"))}</span></div>
       </div>
       <div class="panel">
@@ -3101,6 +3101,21 @@ function drawTrend(svg, buckets, keys){
     const tot = {};
     rows.forEach(r => { for (const [m,v] of Object.entries(r.months)){ const a = tot[m] || (tot[m] = [0,0]); a[0] += v[0]; a[1] += v[1]; } });
     foot.innerHTML = "<tr><td class='pivot-sticky'>"+escapeHtml(t("grandTotal"))+" · "+fmtInt(nModels)+escapeHtml(t("cogsModelsWord"))+"</td>"+cells(tot)+"</tr>";
+    // Top KPI cards (RS/Oris/Diff) follow the same category/onlyDiff/search
+    // filters as the pivot — they used to always show the whole-dashboard
+    // total regardless of filter, which looked exactly like filtering did
+    // nothing (reported 2026-12-02). "Matched %" (4th KPI) stays global: it's
+    // catalogue-match coverage, not a category breakdown, so it isn't in `tot`.
+    const fRs = Object.values(tot).reduce((s,v)=>s+v[0],0), fOr = Object.values(tot).reduce((s,v)=>s+v[1],0);
+    const kRs = document.getElementById("cogsKpiRs"), kOr = document.getElementById("cogsKpiOris"),
+          kDiff = document.getElementById("cogsKpiDiff"), kDiffSub = document.getElementById("cogsKpiDiffSub");
+    if (kRs){
+      kRs.textContent = fmtGel(fRs);
+      kOr.textContent = fmtGel(fOr);
+      kDiff.textContent = fmtGel(fRs-fOr);
+      kDiff.classList.toggle("owb-neg", fRs-fOr<0);
+      kDiffSub.textContent = fRs ? ((fRs-fOr)/fRs*100).toFixed(1)+"%" : " ";
+    }
     document.getElementById("cogsPivotNote").textContent =
       (view === "rs" ? "RS.ge" : view === "oris" ? t("cogsColOris") : t("cogsViewDiff")) + " · ₾ · " + t("cogsDrillHint");
     // overall by month, RS / Oris / difference side by side (follows the same filters)
