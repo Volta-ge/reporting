@@ -63,13 +63,30 @@ sys.path.insert(0, str(HERE))
 
 # Reuse everything except CRM fetching from the myvolta.info pipeline.
 from refresh_dashboard import (
-    START, OWN_TIN, fetch_waybills, build_waybill_rows, fetch_invoices, build_invoice_rows,
+    START, INVENTORY_START, OWN_TIN, fetch_waybills, build_waybill_rows, fetch_invoices, build_invoice_rows,
     build_reconciliation, build_geo_summary, load_logistics_status,
     fetch_purchase_waybills, build_purchase_rows,
     fetch_purchase_goods, build_purchase_items, fetch_buyer_invoices,
+    build_sale_items,
 )
 import oris_reconciliation
 import cogs_reconciliation
+import inventory_reconciliation
+
+
+def _fetch_retry(fetch_fn, label, tries=3, **kwargs):
+    """RS.ge's SOAP endpoint, checked live 2026-12-02, occasionally returns an empty result with no
+    error for the wide (INVENTORY_START, ~7yr) Inventory Control fetches -- 1 of 3 tries came back
+    with 0 rows in ~3.6s while the other 2 returned ~28,900 rows in ~8s each. Never observed on the
+    narrower main-window fetches, so only used here."""
+    result = []
+    for attempt in range(1, tries + 1):
+        result = fetch_fn(**kwargs)
+        if result:
+            return result
+        print(f"  {label}: got 0 rows on attempt {attempt}/{tries} (RS.ge SOAP flake on wide date range)"
+              + ("" if attempt == tries else " -- retrying"), file=sys.stderr)
+    return result
 import json
 from datetime import datetime
 
@@ -182,14 +199,33 @@ def main():
     print(f"  sell: RS {len(oris_wb['sell'])} rows, buy: RS {len(oris_wb['buy'])} rows "
           f"(fx rows sell/buy: {oris_wb['meta']['oris_fx_rows']})", file=sys.stderr)
 
+    db_conf = dict(host=GIA_DB_HOST, port=GIA_DB_PORT, user=GIA_DB_USER, password=GIA_DB_PASS, database=GIA_DB_NAME)
+    catalogue = cogs_reconciliation.build_catalogue(db_conf)  # shared by COGS and Inventory Control below
+
     print(f"[{datetime.now()}] computing COGS (purchase cost) reconciliation...", file=sys.stderr)
-    cogs_rc = cogs_reconciliation.build(vend_items, vend_rows, dict(
-        host=GIA_DB_HOST, port=GIA_DB_PORT, user=GIA_DB_USER, password=GIA_DB_PASS, database=GIA_DB_NAME))
+    cogs_rc = cogs_reconciliation.build(vend_items, vend_rows, db_conf, cat=catalogue)
     cm = cogs_rc['meta']
     print(f"  {len(cogs_rc['categories'])} categories, {sum(len(c['models']) for c in cogs_rc['categories'])} models, "
           f"{len(cogs_rc['months'])} months from {cm['start']}: RS {cm['rs']:,.0f} GEL "
           f"({100*cm['rsMatched']/(cm['rs'] or 1):.1f}% tied to a catalogue model), "
           f"Oris {cm['oris']:,.0f} GEL ({100*cm['orisMatched']/(cm['oris'] or 1):.1f}%)", file=sys.stderr)
+
+    print(f"[{datetime.now()}] fetching RS.ge's FULL history (since {INVENTORY_START.date()}) for Inventory Control...",
+          file=sys.stderr)
+    raw_wb_full = _fetch_retry(fetch_waybills, "seller waybills (full history)", start=INVENTORY_START)
+    wb_rows_full, _skip_full = build_waybill_rows(raw_wb_full)
+    raw_pur_full = _fetch_retry(fetch_purchase_waybills, "buyer waybills (full history)", start=INVENTORY_START)
+    vend_rows_full, _ = build_purchase_rows(raw_pur_full)
+    raw_goods_full = _fetch_retry(fetch_purchase_goods, "purchase goods (full history)", start=INVENTORY_START)
+    vend_items_full = build_purchase_items(raw_goods_full, vend_rows_full)
+    print(f"  {len(wb_rows_full)} seller + {len(vend_rows_full)} buyer waybills (vs {len(wb_rows)}/{len(vend_rows)} "
+          f"in the main {START.date()} window)", file=sys.stderr)
+    sale_items_full = build_sale_items(wb_rows_full)
+    print(f"  {len(sale_items_full)} sale/return lines fetched for the full window", file=sys.stderr)
+
+    print(f"[{datetime.now()}] computing Inventory Control (quantity) reconciliation...", file=sys.stderr)
+    inv_rc = inventory_reconciliation.build(vend_items_full, vend_rows_full, sale_items_full, db_conf, cat=catalogue)
+    print(f"  {len(inv_rc['models'])} models; warehouse count as of {inv_rc['meta']['warehouseAsOf']}", file=sys.stderr)
 
     logistics_status = load_logistics_status()
     print(f"logistics status snapshot: {len(logistics_status)} case_ids", file=sys.stderr)
@@ -198,6 +234,18 @@ def main():
     print(f"reconciliation (person-level): matched {s['matchedPeople']}, "
           f"missing waybill {s['missingWbPeople']} people ({s['riskAmountWb']:.0f} GEL), "
           f"missing sale {s['missingSalePeople']} people ({s['riskAmountSale']:.0f} GEL)", file=sys.stderr)
+
+    # Inventory Control's sale/customerReturn lines get a case id (CRM Instalment_ID) wherever this
+    # SAME match already paired that waybill to a CRM sale -- reused, not recomputed, since recon's
+    # own crm_rows/raw_wb window already covers all the history where VoltaStoreDB could possibly
+    # have a CRM record (older full-history sale lines legitimately have no case id: there's no CRM
+    # row from before this DB existed to match them to).
+    wb_to_case = {m["wbNumber"]: m["id"] for m in recon["matched"] if m.get("wbNumber")}
+    for mdl in inv_rc["models"]:
+        for ln in mdl["saleLines"]:
+            ln[4] = wb_to_case.get(ln[1])
+        for ln in mdl["customerReturnLines"]:
+            ln[4] = wb_to_case.get(ln[1])
 
     geo = build_geo_summary(wb_rows)
     print(f"geography: {geo['tbilisiTotal']} თბილისი, {geo['regionsTotal']} რეგიონები, "
@@ -213,6 +261,7 @@ def main():
     binv_json = json.dumps(binv_rows, ensure_ascii=False, separators=(",", ":"))
     oris_wb_json = json.dumps(oris_wb, ensure_ascii=False, separators=(",", ":"))
     cogs_json = json.dumps(cogs_rc, ensure_ascii=False, separators=(",", ":"))
+    invctrl_json = json.dumps(inv_rc, ensure_ascii=False, separators=(",", ":"))
 
     template = (HERE / "template.html").read_text(encoding="utf-8")
     out_html = (template
@@ -225,6 +274,7 @@ def main():
                 .replace("__DATA_BINV__", binv_json)
                 .replace("__DATA_ORIS_WB__", oris_wb_json)
                 .replace("__DATA_COGS__", cogs_json)
+                .replace("__DATA_INVCTRL__", invctrl_json)
                 # The <title> tag is what names the Artifact in the gallery —
                 # every republish overwrote the user's manual rename until the
                 # tag itself was set (2026-09-04). Keep in sync with the name

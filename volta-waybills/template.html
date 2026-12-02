@@ -447,6 +447,7 @@
         <button class="tabbtn active" data-tab="recon" data-i18n="tabRecon">CRM ↔ RS.ge</button>
         <button class="tabbtn" data-tab="oris" id="tabBtnOris" data-i18n="tabOris">Oris ↔ RS.ge</button>
         <button class="tabbtn" data-tab="cogs" id="tabBtnCogs" data-i18n="tabCogs">COGS (RS.ge ↔ Oris)</button>
+        <button class="tabbtn" data-tab="invctrl" id="tabBtnInvCtrl" data-i18n="tabInvCtrl">Inventory Control</button>
         <button class="tabbtn" data-tab="wb" data-i18n="tabWb">ზედნადებები</button>
         <button class="tabbtn" data-tab="inv" data-i18n="tabInv">ანგარიშ-ფაქტურები</button>
         <button class="tabbtn" data-tab="geo" data-i18n="tabGeo">გეოგრაფია</button>
@@ -656,6 +657,9 @@
 
   <!-- ======================= COGS (RS.ge <-> Oris) TAB ======================= -->
   <div class="tabpanel" id="tab-cogs"><div id="cogsRoot"></div></div>
+
+  <!-- ======================= INVENTORY CONTROL TAB ======================= -->
+  <div class="tabpanel" id="tab-invctrl"><div id="invctrlRoot"></div></div>
 
   <!-- ======================= GEOGRAPHY TAB ======================= -->
   <div class="tabpanel" id="tab-geo">
@@ -975,6 +979,7 @@ const RAW_BINV = __DATA_BINV__;
 const ORIS_WB = __DATA_ORIS_WB__;
 // COGS (purchase cost) reconciliation ({months:[...], categories:[{name,rsTotal,orisTotal,months,rsModels,orisModels}]}); null on the myvolta.info build (tab hides itself).
 const COGS_RC = __DATA_COGS__;
+const INV_CTRL = __DATA_INVCTRL__;
 
 /* ---------- i18n ---------- */
 let LANG = localStorage.getItem("voltaLang") || "ka";
@@ -1220,6 +1225,57 @@ const T = {
 
   // COGS (RS.ge <-> Oris) tab
   tabCogs: {ka:"COGS (RS.ge ↔ ორისი)", en:"COGS (RS.ge ↔ Oris)"},
+
+  // Inventory Control tab
+  tabInvCtrl: {ka:"Inventory Control", en:"Inventory Control"},
+  icTitle: {ka:"Inventory Control — მოდელების ნაშთები", en:"Inventory Control — stock by model"},
+  icSub: {ka:"RS.ge-ის მონაცემებით მოძრაობა 2025-09-01-დან, ორისის ნაშთი სრული ისტორიით, საწყობის რეალური აღნუსხვა ბოლო ატვირთული ფაილიდან", en:"RS.ge movement since 2025-09-01, Oris balance from its full history, real warehouse count from the last uploaded file"},
+  icWarehouseAsOf: {ka:"საწყობის აღნუსხვა", en:"Warehouse count"},
+  icCaveatTitle: {ka:"ℹ️ RS ნაშთის შესახებ", en:"ℹ️ About RS balance"},
+  icCaveat: {ka:"„RS ნაშთი&quot; ითვლება RS.ge-ზე დაფიქსირებული სრული ისტორიით (2019 წლის სექტემბრიდან — რაც კი არსებობს RS.ge-ზე ამ კომპანიაზე), არა მხოლოდ დეშბორდის ძირითადი 2025-09-01 ფანჯრით — ანუ პრაქტიკულად აბსოლუტური რიცხვია, თუმცა თეორიულად მაინც არ იძლევა გარანტიას (RS.ge-ზე ყველაზე ადრეულ ზედნადებებსაც რომ ჰქონოდა მანამდელი, RS.ge-ზე აღურიცხავი ნაშთი, ეს აქ არ აისახება). „ორისის ნაშთი&quot; (სრული ისტორია, 2019 წლიდან) და „საწყობი&quot; (რეალური აღნუსხვა) ნამდვილად აბსოლუტური რიცხვებია — დანაკლისის/ზედმეტობის ანალიზისთვის ძირითადად ეს ორი შეადარეთ ერთმანეთს, RS ნაშთი მესამე, დამხმარე შემოწმებად გამოიყენეთ.", en:"\"RS balance\" is computed from RS.ge's FULL history (from September 2019 — everything RS.ge has for this company), not just the dashboard's main 2025-09-01 window — so it is practically an absolute count, though it still can't fully guarantee it (if even RS.ge's earliest waybills had unrecorded stock behind them, that wouldn't show up here). \"Oris balance\" (full history since 2019) and \"Warehouse\" (the real count) ARE definitely absolute — compare those two for shortage/excess analysis primarily; use RS balance as a third, supporting check."},
+  icKpiModels: {ka:"მოდელი", en:"Models"},
+  icKpiBoth: {ka:"ორისი + საწყობი", en:"Oris + Warehouse"},
+  icKpiOrisTotal: {ka:"ორისის ნაშთი (ჯამი)", en:"Oris balance (total)"},
+  icKpiWhTotal: {ka:"საწყობის ნაშთი (ჯამი)", en:"Warehouse (total)"},
+  icKpiDiff: {ka:"სხვაობა (ორისი − საწყობი)", en:"Diff (Oris − Warehouse)"},
+  icKpiModelsWord: {ka:"მოდელი", en:"models"}, icKpiOfModels: {ka:"მოდელებიდან", en:"of models"}, icLinesRows: {ka:"ჩანაწერი", en:"lines"},
+  icSrcShCatalogue: {ka:"კატალოგი", en:"Catalogue"}, icSrcShRs: {ka:"RS.ge", en:"RS.ge"}, icSrcShOris: {ka:"ორისი", en:"Oris"},
+  icSrcShExcel: {ka:"ექსელი", en:"Excel"}, icSrcShCalc: {ka:"გამოთვლა", en:"Calculated"},
+  icSrcModel: {ka:"VoltaStoreDB-ის კატალოგი", en:"VoltaStoreDB catalogue"},
+  icSrcCategory: {ka:"კატალოგი → product_mapping", en:"Catalogue → product_mapping"},
+  icSrcPurchase: {ka:"RS.ge · შესყიდვის ზედნადებები", en:"RS.ge · purchase waybills"},
+  icSrcVendorReturn: {ka:"RS.ge · დაბრუნების ზედნადებები, ვოლტა მყიდველია", en:"RS.ge · return waybills, Volta as buyer"},
+  icSrcSale: {ka:"RS.ge · გაყიდვის ზედნადებები", en:"RS.ge · sale waybills"},
+  icSrcCustReturn: {ka:"RS.ge · დაბრუნების ზედნადებები, ვოლტა გამყიდველია", en:"RS.ge · return waybills, Volta as seller"},
+  icSrcRsBalance: {ka:"RS.ge · გამოთვლა: შესყ. − დაბრ. − გაყ. + დაბრ. (2019-09-დან)", en:"RS.ge · calculated: purch. − ret. − sales + ret. (since 2019-09)"},
+  icSrcOrisBalance: {ka:"ორისი · სასაქონლო ბარათების ნაშთი (2019-09-დან)", en:"Oris · stock-card balance (since 2019-09)"},
+  icSrcWarehouse: {ka:"საწყობის ინვენტარიზაცია (ექსელი, {date})", en:"Warehouse stock count (Excel, {date})"},
+  icSrcDiff: {ka:"ორისი − საწყობი", en:"Oris − warehouse"},
+  icColCheck: {ka:"Check", en:"Check"}, icSrcCheck: {ka:"RS = ორისი = საწყობი? ჩანაწერის არქონა = 0", en:"RS = Oris = warehouse? no record = 0"},
+  icSrcFifoDiff: {ka:"სხვაობა × FIFO ერთეულის ფასი (RS.ge შესყიდვები)", en:"Diff × FIFO unit cost (RS.ge purchases)"},
+  icOnlyBoth: {ka:"მხოლოდ შედარებადი (ორისი და საწყობი)", en:"Only comparable (Oris & Warehouse)"},
+  icOnlyDiff: {ka:"მხოლოდ სხვაობით", en:"Only with a difference"},
+  icAsOf: {ka:"ყველა მონაცემი {date}-ის ჩათვლითაა, საწყობის ინვენტარიზაციის თარიღით: RS.ge-ს შესყიდვები, გაყიდვები, დაბრუნებები და ორისის ნაშთი ამ დღის შემდეგ აღარ ითვლება.", en:"All figures are as of {date} inclusive, the warehouse stock-count date: RS.ge purchases, sales, returns and the Oris balance after that day are not counted."},
+  icOnlyCheck: {ka:"მხოლოდ Check", en:"Only Check"}, icKind: {ka:"ჩვენება", en:"Show"},
+  icKindGoods: {ka:"საქონელი", en:"Goods"}, icKindCons: {ka:"სახარჯი მასალები", en:"Consumables"}, icKindConsTag: {ka:"სახარჯი", en:"consumable"}, icKpiCheck: {ka:"შემოწმება", en:"Check"}, icKpiCheckTip: {ka:"RS = ორისი = საწყობი", en:"RS = Oris = warehouse"},
+  icSearchPh: {ka:"ძებნა: მოდელი, კატეგორია…", en:"Search: model, category…"},
+  icColModel: {ka:"მოდელი", en:"Model"},
+  icColCategory: {ka:"კატეგორია", en:"Category"},
+  icColPurchase: {ka:"შესყიდვა", en:"Purchases"},
+  icColVendorReturn: {ka:"დაბრუნ. მომწოდებელს", en:"Returns to vendor"},
+  icColSale: {ka:"გაყიდვა", en:"Sales"},
+  icColCustReturn: {ka:"დაბრუნ. მომხმარებლისგან", en:"Returns from customer"},
+  icColRsBalance: {ka:"RS ნაშთი", en:"RS balance"},
+  icColOrisBalance: {ka:"ორისის ნაშთი", en:"Oris balance"},
+  icColWarehouse: {ka:"საწყობი", en:"Warehouse"},
+  icColDiff: {ka:"სხვაობა", en:"Diff"},
+  icNoWarehouseData: {ka:"ამ ფაილში ეს ექსელის Warehouse გვერდი ვერ მოიძებნა", en:"This file has no Warehouse sheet"},
+  icLinesDate: {ka:"თარიღი", en:"Date"}, icLinesWaybill: {ka:"ზედნადების №", en:"Waybill #"},
+  icLinesQty: {ka:"რაოდ.", en:"Qty"}, icLinesAmount: {ka:"თანხა (₾)", en:"Amount (₾)"},
+  icLinesVendor: {ka:"მომწოდებელი", en:"Vendor"}, icLinesCaseId: {ka:"Case ID", en:"Case ID"},
+  icLinesTotal: {ka:"სულ", en:"Total"}, icLinesEmpty: {ka:"დეტალური ჩანაწერები არ მოიძებნა", en:"No line items found"},
+  icLinesClose: {ka:"დახურვა", en:"Close"},
+  icColFifoDiff: {ka:"სხვაობა FIFO-თი (₾)", en:"Diff, FIFO (₾)"},
   cogsTitle: {ka:"შესყიდვები: RS.ge ↔ ორისი", en:"Purchases: RS.ge ↔ Oris"},
   cogsSub: {ka:"კატეგორია → მოდელი × თვე, 2026 წლის 1 იანვრიდან, ₾ დღგ-ს ჩათვლით", en:"Category → model × month, from 1 January 2026, GEL incl. VAT"},
   cogsKpiRs: {ka:"RS.ge-ის შესყიდვები", en:"RS.ge purchases"}, cogsKpiOris: {ka:"ორისის შესყიდვები", en:"Oris purchases"},
@@ -3131,6 +3187,403 @@ function drawTrend(svg, buckets, keys){
     h += "<tr class='owb-total'><td>"+escapeHtml(t("grandTotal"))+"</td><td class='n'>"+fmtGel(sr)+"</td><td class='n'>"+fmtGel(so)+"</td>"+dCell(sr-so)+pCell(sr, sr-so)+"</tr></tbody></table>";
     document.getElementById("cogsMonthly").innerHTML = h;
   }
+  onRerender(shell);
+  shell();
+})();
+
+/* =========================================================
+   INVENTORY CONTROL TAB — model-level stock reconciliation (added 2026-12-02)
+   Data: inventory_reconciliation.py. INV_CTRL = {meta:{warehouseAsOf}, models:[{name, pid, cat,
+   purchaseQty, vendorReturnQty, saleQty, customerReturnQty, rsBalance, orisBalance, warehouseQty}]}.
+   orisBalance/warehouseQty are null (not 0) for a model neither source ever mentioned. rsBalance =
+   purchaseQty - vendorReturnQty - saleQty + customerReturnQty, computed from RS.ge's FULL history
+   (2019-09+, not just the dashboard's main 2025-09-01 window) — see the module's own docstring and
+   the icCaveat i18n string for the exact wording on why it's close to but not literally guaranteed
+   to be an absolute count.
+   ========================================================= */
+(function(){
+  if (!INV_CTRL){
+    document.getElementById("tabBtnInvCtrl").hidden = true;
+    return;
+  }
+  const MODELS = INV_CTRL.models;
+  let catSel = "", onlyBoth = false, onlyDiff = false, onlyCheck = false, q = "", kindSel = "goods";
+  // default: FIFO difference in GEL, largest first (user 2026-12-02: "დეფოლტად დააყენე DIFF FIFO თანხის კლებადობის მიხედვით")
+  let sortKey = "fifoDiff", sortDir = "desc", page = 0;
+  const PAGE_SIZE = 50;
+  let filtered = MODELS;
+
+  const diffOf = m => (m.orisBalance !== null && m.warehouseQty !== null) ? round1(m.orisBalance - m.warehouseQty) : null;
+  const fifoDiffOf = m => { const d = diffOf(m); return (d === null || !m.fifoUnitCost) ? null : round1(d * m.fifoUnitCost); };
+  function round1(x){ return Math.round(x*100)/100; }
+  const num = (x, cls) => x === null || x === undefined ? "<td class='num pivot-zero"+(cls?" "+cls:"")+"'>—</td>" : "<td class='num"+(cls?" "+cls:"")+(x<0?" owb-neg":"")+"'>"+fmtInt(x)+"</td>";
+  const gelCell = (x, cls) => x === null || x === undefined ? "<td class='num pivot-zero"+(cls?" "+cls:"")+"'>—</td>" : "<td class='num"+(cls?" "+cls:"")+(x<0?" owb-neg":"")+"'>"+fmtGel(x)+"</td>";
+  const LINES_FIELD = {purchaseQty:"purchaseLines", vendorReturnQty:"vendorReturnLines", saleQty:"saleLines", customerReturnQty:"customerReturnLines"};
+  const LINES_TITLE_KEY = {purchaseQty:"icColPurchase", vendorReturnQty:"icColVendorReturn", saleQty:"icColSale", customerReturnQty:"icColCustReturn"};
+  let pageRows = [];
+  // returns (to the vendor / from the customer) are shown with a minus sign, in the normal colour - the data
+  // keeps them as positive piece counts, so this is display only (user 2026-12-02: "დაბრუნებები მინუს ნიშნით
+  // აჩვენე, ფერი არ შეუცვალო")
+  const RETURN_FIELDS = {vendorReturnQty:1, customerReturnQty:1};
+  // header source: a short label shows, the full description on hover / focus / click (user 2026-12-02: "გარედან
+  // მხოლოდ ჩანდეს rs.ge და ..., ხოლო რომ გადაატარებ ან დააწკაპებ გამოჩნდეს სრული აღწერა")
+  const SRC_SHORT = {icSrcModel:"icSrcShCatalogue", icSrcCategory:"icSrcShCatalogue", icSrcPurchase:"icSrcShRs",
+    icSrcVendorReturn:"icSrcShRs", icSrcSale:"icSrcShRs", icSrcCustReturn:"icSrcShRs", icSrcRsBalance:"icSrcShRs",
+    icSrcOrisBalance:"icSrcShOris", icSrcWarehouse:"icSrcShExcel", icSrcDiff:"icSrcShCalc", icSrcFifoDiff:"icSrcShCalc",
+    icSrcCheck:"icSrcShCalc"};
+  // Check (user 2026-12-02): the RS.ge, Oris and warehouse balances must be equal; a source with no record of the model
+  // counts as 0 (it holds none). All equal -> green tick, any one different -> red "Check".
+  // consumables (user 2026-12-02: "სახარჯი მასალების გარჩევა და ცალკე ჩვენება ... დეფოლტად ფილტრით რომ იფილტრებოდეს"):
+  // a model counts as a consumable only when BOTH hold - (a) its text looks like one (fasteners, packaging, disposable
+  // tableware, stationery, coupons, cleaning, cables/profiles, car oils...) or it is already "Non-merchandise", and (b) it
+  // behaves like one: bought on RS.ge but never sold, no Oris stock, not in the warehouse count, not a catalogue model.
+  // (b) alone also caught real goods sold under another name (washing machines, ACs), so the word list is required too.
+  const CONSUMABLE_RX = /შურუპ|თვითმჭრელ|ჭანჭიკ|ქანჩ|დიუბელ|ლურსმან|სამაგრ|სკოჩ|ლენტ|პარკ|პაკეტ|პოლიეთილენ|პოლიეყილენ|სტრე[ტ]?ჩ|ყუთ|კოლოფ|მუყაო|შესაფუთ|ცელოფან|ჭიქა|ჭიქ |კოვზ|ჩანგალ|თეფშ|ხელსახოც|სალფეთქ|პირსახოც|ტუალეტის|ქაღალდ|კონვერტ|ტალონ|ბლანკ|ქვითარ|კალამ|კალმისტარ|პასტა|ფანქარ|მარკერ|სტეპლერ|სკრეპ|ფაილ|საქაღალდ|ბლოკნოტ|სტიკერ|ეტიკეტ|საწმენდ|საპონ|ნაგვის|ხელთათმან|პირბადე|ელემენტი|წებო|სანთელ|ბეჭედ|შტამპ|კარტრიჯ|ტონერ|ბუშტ|ფლაერ|ბანერ|სავიზიტო|სერთიფიკატ|ყავა|ჩაი |შაქარ|წყალი|ტარა|ბიდონ|ცოცხ|აქანდაზ|ტილო|მოპ|ღრუბელ|ჩხირ|კაბელ|სადენ|პროფილ|კუთხოვან|პლინთუს|საჭრელი დისკ|ზეთ|zeti|ანტიფრიზ|antifreeze|adblue/i;
+  const isConsumable = m => !m.saleQty && !m.customerReturnQty && !m.orisBalance && !m.warehouseQty && m.purchaseQty > 0 && !m.pid
+    && (m.cat === "Non-merchandise" || CONSUMABLE_RX.test(m.name)) && !APPLIANCE_RX.test(m.name);
+  // appliance words always mean goods, even when a consumable word also matches (e.g. "ზეთის რადიატორი" = oil heater)
+  const APPLIANCE_RX = /რადიატორ|გამათბობ|კონდიციონ|მაცივარ|საყინულე|ტელევიზორ|ტელეფონ|ნოუთბუქ|ლეპტოპ|notebook|მტვერსასრუტ|სარეცხი მანქან|ღუმელ|გაზქურ/i;
+  const THREE = m => [m.rsBalance, m.orisBalance, m.warehouseQty].map(v => Math.round((v || 0) * 100) / 100);
+  const isOk = m => { const v = THREE(m); return v[0] === v[1] && v[1] === v[2]; };
+  function checkCell(m){
+    const v = THREE(m);
+    const tip = "RS " + fmtInt(v[0]) + " · " + t("icColOrisBalance") + " " + fmtInt(v[1]) + " · " + t("icColWarehouse") + " " + fmtInt(v[2]);
+    return isOk(m)
+      ? "<td class='ic-check' title='"+escapeHtml(tip)+"'><svg viewBox='0 0 16 16' width='15' height='15' aria-label='OK'><path d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='var(--success)' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg></td>"
+      : "<td class='ic-check ic-check-bad' title='"+escapeHtml(tip)+"'>Check</td>";
+  }
+  const qtyText = (x, field) => (RETURN_FIELDS[field] && x > 0) ? "−" + fmtInt(x) : fmtInt(x);
+  function numLink(x, idx, field){
+    if (x === null || x === undefined) return "<td class='num pivot-zero'>—</td>";
+    const red = x < 0 && !RETURN_FIELDS[field] ? " owb-neg" : "";
+    const hasLines = (pageRows[idx] && pageRows[idx][LINES_FIELD[field]] || []).length > 0;
+    if (!hasLines) return "<td class='num"+red+"'>"+qtyText(x, field)+"</td>";
+    return "<td class='num"+red+"'><button type='button' class='ic-num-link' data-idx='"+idx+"' data-field='"+field+"'>"+qtyText(x, field)+"</button></td>";
+  }
+
+  function categories(){
+    return [...new Set(MODELS.map(m=>m.cat))].sort((a,b)=> a===UNCAT_LABEL()?1:b===UNCAT_LABEL()?-1:a.localeCompare(b));
+  }
+  function UNCAT_LABEL(){ return "Uncategorized"; }
+
+  function shell(){
+    const root = document.getElementById("invctrlRoot");
+    root.innerHTML = `
+      <style>
+        #invctrlRoot .ic-banner{ background:var(--warning-soft); border:1px solid var(--warning); border-radius:var(--radius);
+          padding:12px 16px; font-size:12.5px; line-height:1.6; color:var(--ink); margin-bottom:14px; }
+        #invctrlRoot .ic-banner b{ color:var(--warning); }
+        /* the cut-off date notice (user 2026-12-02: "სადმე ზემოთ გამოიტანე შესამჩნევი წარწერა") */
+        #invctrlRoot .ic-asof{ background:var(--accent-soft); color:var(--accent-ink); border:1px solid var(--accent); border-left-width:5px;
+          border-radius:var(--radius); padding:10px 14px; font-size:14px; font-weight:600; margin-bottom:12px; }
+        #invctrlRoot .ic-num-link{ all:unset; cursor:pointer; color:var(--accent); text-decoration:underline; text-underline-offset:2px; }
+        #invctrlRoot .ic-num-link:hover{ color:var(--ink); }
+        #invctrlRoot .ic-modal-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:50;
+          display:flex; align-items:center; justify-content:center; padding:20px; }
+        #invctrlRoot .ic-modal-backdrop[hidden]{ display:none; }
+        /* the drill-down window sizes to its content (all columns visible, no sideways scroll) up to 96% of
+           the screen, and as tall as 92% of it (user 2026-12-02: "გახსნისას ერთ ფანჯარაში ჩანდეს ყველაფერი") */
+        #invctrlRoot .ic-modal{ background:var(--surface); color:var(--ink); border:1px solid var(--line);
+          border-radius:var(--radius); box-shadow:var(--shadow); width:max-content; min-width:min(560px, 96vw); max-width:96vw; max-height:92vh;
+          display:flex; flex-direction:column; }
+        #invctrlRoot .ic-modal-sum{ padding:10px 18px 4px; font-size:12px; color:var(--muted); }
+        #invctrlRoot .ic-modal td{ white-space:nowrap; }
+        #invctrlRoot .ic-modal td.ic-wrap{ white-space:normal; min-width:180px; max-width:420px; }
+        /* main table: its own scroll box, so the header row stays frozen while scrolling down (the shared
+           .table-scroll only scrolls sideways, which made position:sticky on th useless), plus a second
+           horizontal scrollbar above the header, kept in sync with the table's own (user 2026-12-02) */
+        #invctrlRoot .ic-scroll{ max-height:75vh; overflow:auto; }
+        #invctrlRoot .ic-scroll thead th{ z-index:2; }
+        #invctrlRoot .ic-topscroll{ overflow-x:auto; overflow-y:hidden; height:16px; margin-bottom:2px; }
+        #invctrlRoot .ic-topscroll > div{ height:1px; }
+        #invctrlRoot thead th button .ic-arrow{ color:var(--accent); font-size:10px; }
+        /* each column's data source under its name (user 2026-12-02: "სათაურებში მიუთითე წყარო") */
+        #invctrlRoot thead th{ vertical-align:bottom; }
+        #invctrlRoot thead th .ic-src{ display:block; margin-top:2px; font-size:9.5px; letter-spacing:0; text-transform:none;
+          color:var(--faint); font-weight:400; cursor:help; outline:none; }
+        #invctrlRoot thead th .ic-src-full{ display:none; position:absolute; top:100%; left:0; z-index:5; width:220px; margin-top:2px;
+          white-space:normal; line-height:1.35; font-size:11px; color:var(--ink); background:var(--surface);
+          border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:7px 9px; }
+        #invctrlRoot thead th .ic-src-r .ic-src-full{ left:auto; right:0; }
+        #invctrlRoot thead th .ic-src:hover .ic-src-full, #invctrlRoot thead th .ic-src:focus .ic-src-full,
+        #invctrlRoot thead th .ic-src.open .ic-src-full{ display:block; }
+        /* compact table: tighter cells, model and category on one line (full name on hover) */
+        #invctrlRoot .ic-scroll thead th{ padding:6px 8px; }
+        #invctrlRoot .ic-scroll tbody td{ padding:4px 8px; }
+        #invctrlRoot .ic-scroll td.ic-model{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:300px; color:var(--ink); }
+        #invctrlRoot .ic-scroll td.ic-cat{ white-space:nowrap; color:var(--muted); }
+        #invctrlRoot .ic-kpis-6{ grid-template-columns:repeat(6,1fr); }
+        #invctrlRoot #icKpiCheck{ font-size:21px; }
+        @media (max-width:640px){ #invctrlRoot .ic-kpis-6{ grid-template-columns:1fr 1fr; } }
+        #invctrlRoot .ic-cons-tag{ font-size:10px; padding:0 5px; border:1px solid var(--line); border-radius:3px; color:var(--faint); }
+        #invctrlRoot .ic-scroll td.ic-check{ text-align:center; }
+        #invctrlRoot .ic-scroll td.ic-check svg{ vertical-align:middle; }
+        #invctrlRoot .ic-scroll td.ic-check-bad{ color:var(--danger); font-weight:700; }
+        #invctrlRoot thead th.ic-sorted{ color:var(--ink); }
+        #invctrlRoot .ic-kpi-pm{ display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+        #invctrlRoot .ic-kpi-pm .ic-plus{ color:var(--success); }
+        #invctrlRoot .ic-kpi-pm .ic-minus{ color:var(--danger); }
+        #invctrlRoot .ic-modal-head{ display:flex; align-items:center; justify-content:space-between;
+          padding:14px 18px; border-bottom:1px solid var(--line); gap:12px; }
+        #invctrlRoot .ic-modal-head h3{ margin:0; font-size:14.5px; color:var(--ink); font-weight:600; }
+        #invctrlRoot .ic-modal-close{ all:unset; cursor:pointer; color:var(--muted); font-size:20px; line-height:1; padding:2px 6px; }
+        #invctrlRoot .ic-modal-close:hover{ color:var(--ink); }
+        #invctrlRoot .ic-modal-body{ overflow-y:auto; overflow-x:hidden; padding:0 18px 18px; }
+        #invctrlRoot .ic-modal table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+        #invctrlRoot .ic-modal th{ text-align:left; color:var(--muted); font-weight:600; padding:6px 8px;
+          border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--surface); }
+        #invctrlRoot .ic-modal th.n, #invctrlRoot .ic-modal td.n{ text-align:right; }
+        #invctrlRoot .ic-modal td{ padding:5px 8px; border-bottom:1px solid var(--line); color:var(--ink); }
+        #invctrlRoot .ic-modal tfoot td{ font-weight:700; border-top:2px solid var(--ink); border-bottom:none; }
+        #invctrlRoot .ic-modal-empty{ padding:16px 0; color:var(--muted); font-size:12.5px; }
+      </style>
+      <div class="subhead"><div class="brand-block">
+        <h2 style="margin:0;font-size:20px;">${escapeHtml(t("icTitle"))}</h2>
+        <span class="panel-note">${escapeHtml(t("icSub"))}</span>
+      </div></div>
+      ${INV_CTRL.meta.asOf ? `<div class="ic-asof">📅 ${escapeHtml(t("icAsOf").replace("{date}", fmtDateOnly(INV_CTRL.meta.asOf)))}</div>` : ""}
+      <div class="ic-banner"><b>${escapeHtml(t("icCaveatTitle"))}</b><br>${t("icCaveat")}</div>
+      <div class="kpis ic-kpis-6">
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("icKpiModels"))}</span><span class="kpi-value num" id="icKpiModels">—</span><span class="kpi-sub">&nbsp;</span></div>
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("icKpiBoth"))}</span><span class="kpi-value num" id="icKpiBoth">—</span><span class="kpi-sub">&nbsp;</span></div>
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("icKpiOrisTotal"))}</span><span class="kpi-value num" id="icKpiOris">—</span><span class="kpi-sub" id="icKpiOrisSub">&nbsp;</span></div>
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("icKpiWhTotal"))}</span><span class="kpi-value num" id="icKpiWh">—</span><span class="kpi-sub" id="icWhAsOf">&nbsp;</span></div>
+        <div class="kpi"><span class="kpi-label">${escapeHtml(t("icKpiDiff"))}</span><span class="kpi-value num" id="icKpiDiff">—</span><span class="kpi-sub" id="icKpiDiffSub">&nbsp;</span></div>
+        <div class="kpi"><span class="kpi-label" title="${escapeHtml(t("icKpiCheckTip"))}">${escapeHtml(t("icKpiCheck"))}</span><span class="kpi-value num" id="icKpiCheck">—</span><span class="kpi-sub" id="icKpiCheckSub">&nbsp;</span></div>
+      </div>
+      <div class="panel">
+        <div class="filters">
+          <div class="field"><label for="icKind">${escapeHtml(t("icKind"))}</label><select id="icKind">
+            <option value="goods">${escapeHtml(t("icKindGoods"))}</option><option value="cons">${escapeHtml(t("icKindCons"))}</option><option value="all">${escapeHtml(t("cogsAll"))}</option></select></div>
+          <div class="field"><label for="icCat">${escapeHtml(t("cogsCategory"))}</label><select id="icCat"><option value="">${escapeHtml(t("cogsAll"))}</option>
+            ${categories().map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}</select></div>
+          <div class="field"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;height:32px;font-size:12.5px;color:var(--ink);cursor:pointer"><input type="checkbox" id="icOnlyBoth"> ${escapeHtml(t("icOnlyBoth"))}</label></div>
+          <div class="field"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;height:32px;font-size:12.5px;color:var(--ink);cursor:pointer"><input type="checkbox" id="icOnlyDiff"> ${escapeHtml(t("icOnlyDiff"))}</label></div>
+          <div class="field"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;height:32px;font-size:12.5px;color:var(--ink);cursor:pointer"><input type="checkbox" id="icOnlyCheck"> ${escapeHtml(t("icOnlyCheck"))}</label></div>
+          <input class="search-input" id="icSearch" placeholder="${escapeHtml(t("icSearchPh"))}" style="margin-left:auto">
+          <button class="btn-reset" id="icReset">${escapeHtml(t("resetFilters"))}</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ic-topscroll" id="icTopScroll"><div id="icTopScrollInner"></div></div>
+        <div class="table-scroll ic-scroll" id="icScroll">
+          <table id="icTable">
+            <thead><tr>
+              ${[["name","icColModel","icSrcModel"],["cat","icColCategory","icSrcCategory"],
+                 ["purchaseQty","icColPurchase","icSrcPurchase"],["vendorReturnQty","icColVendorReturn","icSrcVendorReturn"],
+                 ["saleQty","icColSale","icSrcSale"],["customerReturnQty","icColCustReturn","icSrcCustReturn"],
+                 ["rsBalance","icColRsBalance","icSrcRsBalance"],["orisBalance","icColOrisBalance","icSrcOrisBalance"],
+                 ["warehouseQty","icColWarehouse","icSrcWarehouse"],["check","icColCheck","icSrcCheck"],
+                 ["diff","icColDiff","icSrcDiff"],["fifoDiff","icColFifoDiff","icSrcFifoDiff"]]
+                .map(([k, lab, src], i) => `<th><button data-k="${k}">${escapeHtml(t(lab))}</button><span class="ic-src${i >= 8 ? " ic-src-r" : ""}" tabindex="0">${escapeHtml(t(SRC_SHORT[src]))} …<span class="ic-src-full">${escapeHtml(t(src).replace("{date}", INV_CTRL.meta.warehouseAsOf || "—"))}</span></span></th>`).join("")}
+            </tr></thead>
+            <tbody id="icBody"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span id="icPagerInfo">—</span>
+          <div class="pager-btns"><button id="icPFirst">&laquo;</button><button id="icPPrev">&lsaquo;</button><button id="icPNext">&rsaquo;</button><button id="icPLast">&raquo;</button></div>
+        </div>
+      </div>
+      <div class="ic-modal-backdrop" id="icModalBackdrop" hidden>
+        <div class="ic-modal" role="dialog" aria-modal="true">
+          <div class="ic-modal-head"><h3 id="icModalTitle"></h3><button type="button" class="ic-modal-close" id="icModalClose" aria-label="${escapeHtml(t("icLinesClose"))}">&times;</button></div>
+          <div class="ic-modal-sum" id="icModalSum"></div>
+          <div class="ic-modal-body" id="icModalBody"></div>
+        </div>
+      </div>
+      `;
+
+    // top horizontal scrollbar mirrors the table box's own (either one scrolls the other)
+    const topSc = document.getElementById("icTopScroll"), mainSc = document.getElementById("icScroll");
+    // copy only when the positions differ, so the echo event of the other bar stops by itself
+    topSc.addEventListener("scroll", ()=>{ if (mainSc.scrollLeft !== topSc.scrollLeft) mainSc.scrollLeft = topSc.scrollLeft; });
+    mainSc.addEventListener("scroll", ()=>{ if (topSc.scrollLeft !== mainSc.scrollLeft) topSc.scrollLeft = mainSc.scrollLeft; });
+    if (window.ResizeObserver){ const ro = new ResizeObserver(()=>syncTopScroll()); ro.observe(document.getElementById("icTable")); ro.observe(mainSc); }
+    if (window.IntersectionObserver) new IntersectionObserver(()=>syncTopScroll()).observe(mainSc);   // fires when the tab is shown
+    // the table has no width while its tab is hidden, so re-measure once the tab is shown and on window resize
+    if (!shell.hooked){
+      shell.hooked = true;
+      document.getElementById("tabBtnInvCtrl").addEventListener("click", ()=>{ setTimeout(syncTopScroll, 50); setTimeout(syncTopScroll, 400); });
+      window.addEventListener("resize", ()=>syncTopScroll());
+    }
+
+    // click / tap on a header's short source label pins its full description open; a click anywhere else closes it
+    root.querySelector("thead").addEventListener("click", e=>{
+      const s = e.target.closest(".ic-src");
+      if (!s) return;
+      const was = s.classList.contains("open");
+      root.querySelectorAll("thead .ic-src.open").forEach(x=>x.classList.remove("open"));
+      if (!was) s.classList.add("open");
+      e.stopPropagation();
+    });
+    if (!shell.srcHooked){
+      shell.srcHooked = true;
+      document.addEventListener("click", ()=> document.querySelectorAll("#invctrlRoot thead .ic-src.open").forEach(x=>x.classList.remove("open")));
+    }
+
+    const backdrop = document.getElementById("icModalBackdrop");
+    function closeLines(){ backdrop.hidden = true; }
+    document.getElementById("icModalClose").addEventListener("click", closeLines);
+    backdrop.addEventListener("click", e=>{ if (e.target === backdrop) closeLines(); });
+    document.addEventListener("keydown", e=>{ if (e.key === "Escape" && !backdrop.hidden) closeLines(); });
+    document.getElementById("icBody").addEventListener("click", e=>{
+      const btn = e.target.closest(".ic-num-link");
+      if (!btn) return;
+      const m = pageRows[+btn.dataset.idx];
+      if (!m) return;
+      openLines(m, btn.dataset.field);
+    });
+
+    function openLines(m, field){
+      const lines = m[LINES_FIELD[field]] || [];
+      const isBuySide = field === "purchaseQty" || field === "vendorReturnQty";
+      const extraLabel = isBuySide ? t("icLinesVendor") : t("icLinesCaseId");
+      document.getElementById("icModalTitle").textContent = m.name + " — " + t(LINES_TITLE_KEY[field]);
+      const body = document.getElementById("icModalBody");
+      const sum = document.getElementById("icModalSum");
+      sum.textContent = "";
+      if (!lines.length){
+        body.innerHTML = "<div class='ic-modal-empty'>"+escapeHtml(t("icLinesEmpty"))+"</div>";
+      } else {
+        const totQty = lines.reduce((s,ln)=>s+ln[2], 0), totAmt = lines.reduce((s,ln)=>s+ln[3], 0);
+        sum.textContent = fmtInt(lines.length) + " " + t("icLinesRows") + " · " + t("icLinesQty") + " " + qtyText(totQty, field) + " · " + fmtGel(totAmt);
+        body.innerHTML = "<table><thead><tr>"+
+          "<th>"+escapeHtml(t("icLinesDate"))+"</th><th>"+escapeHtml(t("icLinesWaybill"))+"</th>"+
+          "<th>"+escapeHtml(extraLabel)+"</th>"+
+          "<th class='n'>"+escapeHtml(t("icLinesQty"))+"</th><th class='n'>"+escapeHtml(t("icLinesAmount"))+"</th>"+
+          "</tr></thead><tbody>"+
+          lines.map(ln=> "<tr><td>"+(ln[0]?fmtDateOnly(ln[0]):"—")+"</td><td>"+escapeHtml(ln[1]||"—")+"</td>"+
+            "<td class='ic-wrap'>"+escapeHtml(ln[4] !== null && ln[4] !== undefined ? String(ln[4]) : "—")+"</td>"+
+            "<td class='n'>"+qtyText(ln[2], field)+"</td><td class='n'>"+fmtGel(ln[3])+"</td></tr>").join("")+
+          "</tbody><tfoot><tr><td colspan='3'>"+escapeHtml(t("icLinesTotal"))+"</td>"+
+          "<td class='n'>"+qtyText(totQty, field)+"</td><td class='n'>"+fmtGel(totAmt)+"</td></tr></tfoot></table>";
+      }
+      backdrop.hidden = false;
+    }
+
+    document.getElementById("icCat").addEventListener("change", e=>{ catSel = e.target.value; applyFilters(); });
+    document.getElementById("icOnlyBoth").addEventListener("change", e=>{ onlyBoth = e.target.checked; applyFilters(); });
+    document.getElementById("icOnlyDiff").addEventListener("change", e=>{ onlyDiff = e.target.checked; applyFilters(); });
+    document.getElementById("icOnlyCheck").addEventListener("change", e=>{ onlyCheck = e.target.checked; applyFilters(); });
+    document.getElementById("icKind").addEventListener("change", e=>{ kindSel = e.target.value; applyFilters(); });
+    document.getElementById("icKind").value = kindSel;
+    document.getElementById("icSearch").addEventListener("input", e=>{ q = e.target.value.trim().toLowerCase(); applyFilters(); });
+    document.getElementById("icReset").addEventListener("click", ()=>{
+      catSel = ""; onlyBoth = false; onlyDiff = false; onlyCheck = false; q = ""; kindSel = "goods";
+      document.getElementById("icKind").value = "goods";
+      document.getElementById("icCat").value = ""; document.getElementById("icOnlyBoth").checked = false;
+      document.getElementById("icOnlyDiff").checked = false; document.getElementById("icOnlyCheck").checked = false;
+      document.getElementById("icSearch").value = "";
+      applyFilters();
+    });
+    document.querySelectorAll("#tab-invctrl thead button").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        // first click on a column sorts ascending, the next one descending, and so on (user 2026-12-02)
+        const k = btn.dataset.k;
+        if (sortKey === k){ sortDir = sortDir === "asc" ? "desc" : "asc"; }
+        else { sortKey = k; sortDir = "asc"; }
+        page = 0;
+        renderTable();
+      });
+    });
+    document.getElementById("icPFirst").addEventListener("click", ()=>{ page=0; renderTable(); });
+    document.getElementById("icPPrev").addEventListener("click", ()=>{ page=Math.max(0,page-1); renderTable(); });
+    document.getElementById("icPNext").addEventListener("click", ()=>{ page=page+1; renderTable(); });
+    document.getElementById("icPLast").addEventListener("click", ()=>{ page=1e9; renderTable(); });
+    document.getElementById("icWhAsOf").textContent = INV_CTRL.meta.warehouseAsOf
+      ? t("icWarehouseAsOf") + ": " + INV_CTRL.meta.warehouseAsOf : escapeHtml(t("icNoWarehouseData"));
+    applyFilters();
+  }
+
+  function applyFilters(){
+    filtered = MODELS.filter(m=>{
+      if (catSel && m.cat !== catSel) return false;
+      if (onlyBoth && (m.orisBalance === null || m.warehouseQty === null)) return false;
+      const d = diffOf(m);
+      if (onlyDiff && (d === null || Math.abs(d) < 1)) return false;
+      if (onlyCheck && isOk(m)) return false;
+      if (kindSel !== "all" && isConsumable(m) !== (kindSel === "cons")) return false;   // user 2026-12-02: only the "Check" models; the KPI tiles follow
+      if (q && !(m.name.toLowerCase().includes(q) || m.cat.toLowerCase().includes(q))) return false;
+      return true;
+    });
+    page = 0;
+    renderKPIs();
+    renderTable();
+  }
+
+  function renderKPIs(){
+    const both = filtered.filter(m=> m.orisBalance !== null && m.warehouseQty !== null);
+    // plus and minus shown separately, never netted (user 2026-12-02: "ცალ-ცალკე გამოიტანე პლიუს-მინუსები და არა განეტილები")
+    const split = (rows, f) => { const o = {p:0, m:0, np:0, nm:0}; rows.forEach(r=>{ const v = f(r); if (v > 0){ o.p += v; o.np++; } else if (v < 0){ o.m += v; o.nm++; } }); return o; };
+    const pm = (o, fmt) => "<span class='ic-kpi-pm'><span class='ic-plus'>+"+fmt(o.p)+"</span><span class='ic-minus'>−"+fmt(Math.abs(o.m))+"</span></span>";
+    const cnt = o => "+ " + fmtInt(o.np) + " / − " + fmtInt(o.nm) + " " + t("icKpiModelsWord");
+    const oris = split(filtered, m => m.orisBalance || 0);
+    const wh = split(filtered, m => m.warehouseQty || 0);
+    const diff = split(both, diffOf);
+    const fifo = split(both, m => fifoDiffOf(m) || 0);
+    document.getElementById("icKpiModels").textContent = fmtInt(filtered.length);
+    document.getElementById("icKpiBoth").textContent = fmtInt(both.length);
+    document.getElementById("icKpiOris").innerHTML = pm(oris, fmtInt);
+    document.getElementById("icKpiOrisSub").textContent = cnt(oris);
+    document.getElementById("icKpiWh").innerHTML = pm(wh, fmtInt);
+    document.getElementById("icKpiDiff").innerHTML = pm(diff, fmtInt);
+    const nOk = filtered.filter(isOk).length, nBad = filtered.length - nOk;
+    document.getElementById("icKpiCheck").innerHTML = "<span class='ic-kpi-pm'><span class='ic-plus'>✓ " + fmtInt(nOk) + "</span><span class='ic-minus'>Check " + fmtInt(nBad) + "</span></span>";
+    document.getElementById("icKpiCheckSub").textContent = filtered.length ? "✓ " + (nOk / filtered.length * 100).toFixed(1) + "% · Check " + (nBad / filtered.length * 100).toFixed(1) + "%" : "";
+    document.getElementById("icKpiDiffSub").innerHTML = escapeHtml(cnt(diff)) + "<br>FIFO: <span class='ic-plus'>+" + fmtGel(fifo.p) + "</span> / <span class='ic-minus'>−" + fmtGel(Math.abs(fifo.m)) + "</span>";
+  }
+
+  function renderTable(){
+    const derived = {diff: diffOf, fifoDiff: fifoDiffOf, check: m => isOk(m) ? 0 : 1};
+    // signed values (a shortage and a surplus sort apart); empty cells always last, in either direction
+    const val = m => { const v = derived[sortKey] ? derived[sortKey](m) : m[sortKey]; return v === undefined ? null : v; };
+    const sorted = [...filtered].sort((a,b)=>{
+      const av = val(a), bv = val(b);
+      if (av === null || bv === null) return av === null ? (bv === null ? 0 : 1) : -1;
+      const cmp = (typeof av === "string") ? av.localeCompare(bv) : (av < bv ? -1 : av > bv ? 1 : 0);
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+    document.querySelectorAll("#tab-invctrl thead button").forEach(btn=>{
+      const on = btn.dataset.k === sortKey;
+      btn.parentElement.classList.toggle("ic-sorted", on);
+      let ar = btn.querySelector(".ic-arrow");
+      if (!ar){ ar = document.createElement("span"); ar.className = "ic-arrow"; btn.appendChild(ar); }
+      ar.textContent = on ? (sortDir === "asc" ? "▲" : "▼") : "";
+    });
+    const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+    page = Math.min(page, totalPages-1);
+    const start = page*PAGE_SIZE;
+    pageRows = sorted.slice(start, start+PAGE_SIZE);
+    document.getElementById("icBody").innerHTML = pageRows.map((m,idx)=>{
+      const d = diffOf(m);
+      return "<tr>"+
+        "<td class='ic-model' title='"+escapeHtml(m.name)+"'>"+escapeHtml(m.name)+"</td>"+
+        "<td class='ic-cat'>"+escapeHtml(m.cat)+(kindSel === "all" && isConsumable(m) ? " <span class='ic-cons-tag'>"+escapeHtml(t("icKindConsTag"))+"</span>" : "")+"</td>"+
+        numLink(m.purchaseQty, idx, "purchaseQty") + numLink(m.vendorReturnQty, idx, "vendorReturnQty") +
+        numLink(m.saleQty, idx, "saleQty") + numLink(m.customerReturnQty, idx, "customerReturnQty") +
+        num(m.rsBalance) + num(m.orisBalance) + num(m.warehouseQty) + checkCell(m) + num(d, "pivot-total") +
+        gelCell(fifoDiffOf(m), "pivot-total") +
+      "</tr>";
+    }).join("");
+    document.getElementById("icPagerInfo").textContent =
+      sorted.length === 0 ? t("noRecords") :
+      t("showing") + (start+1) + "–" + Math.min(start+PAGE_SIZE, sorted.length) + " / " + fmtInt(sorted.length);
+    document.getElementById("icPFirst").disabled = page===0;
+    document.getElementById("icPPrev").disabled = page===0;
+    document.getElementById("icPNext").disabled = page>=totalPages-1;
+    document.getElementById("icPLast").disabled = page>=totalPages-1;
+    syncTopScroll();
+  }
+
+  function syncTopScroll(){
+    const tbl = document.getElementById("icTable"), sc = document.getElementById("icScroll");
+    const top = document.getElementById("icTopScroll"), inner = document.getElementById("icTopScrollInner");
+    if (!tbl || !sc || !top) return;
+    inner.style.width = tbl.scrollWidth + "px";
+    top.style.display = tbl.scrollWidth > sc.clientWidth + 1 ? "" : "none";   // no second bar when nothing scrolls
+  }
+
   onRerender(shell);
   shell();
 })();

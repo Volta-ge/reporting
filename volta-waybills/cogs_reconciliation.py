@@ -327,9 +327,21 @@ def _oris_items(con, names, acc_names):
     return out, returns
 
 
-def build(vend_items, vend_rows, db_conf):
+def build_catalogue(db_conf):
+    """Builds the VoltaStoreDB product Catalogue once, so callers that need it for more than one
+    reconciliation (COGS and, since 2026-12-02, Inventory Control - see inventory_reconciliation.py)
+    don't each open their own MySQL connection and re-run/re-index the same product query."""
+    db = pymysql.connect(connect_timeout=15, charset='utf8mb4', **db_conf)
+    try:
+        return Catalogue(db)
+    finally:
+        db.close()
+
+
+def build(vend_items, vend_rows, db_conf, cat=None):
     """vend_items / vend_rows: refresh_dashboard.build_purchase_items() / build_purchase_rows() output.
     db_conf: dict(host, port, user, password, database) for VoltaStoreDB (the catalogue).
+    cat: an already-built Catalogue (build_catalogue(db_conf)) to reuse; builds its own if None.
     -> {months, vendors:[name], categories:[{name, months:{m:[rs,oris]}, models:[{name, pid, months:{m:[rs,oris]},
         buys:[[number, vendorIdx, rsDate, orisDate, qty, rs, oris, otherModel]]}]}], meta}
 
@@ -338,11 +350,8 @@ def build(vend_items, vend_rows, db_conf):
     an Oris line without a waybill number stays its own row. otherModel: for a purchase seen on one side only,
     the model the OTHER side booked that same waybill under (e.g. RS.ge "FB-326NFDWDSS" vs Oris "FT-326NFDWDSS"),
     else ''."""
-    db = pymysql.connect(connect_timeout=15, charset='utf8mb4', **db_conf)
-    try:
-        cat = Catalogue(db)
-    finally:
-        db.close()
+    if cat is None:
+        cat = build_catalogue(db_conf)
     con = sqlite3.connect(os.path.join(ORIS_DATA, 'oris.sqlite'))
     stock_names = dict(con.execute("SELECT POINT, NAME FROM STOCK WHERE POINT<>''"))
     acc_names = dict(con.execute("SELECT COUNT, NAME FROM ACC_NAME"))
