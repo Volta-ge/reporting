@@ -278,17 +278,26 @@ def _wb_key(n):
 
 
 def _oris_items(con, names, acc_names):
-    """-> [(date, stock_name, amount, doc, vendor)], amount grossed up to VAT-inclusive (see module doc);
+    """-> (out, returns).
+    out: [(date, stock_name, amount, doc, vendor)], amount grossed up to VAT-inclusive (see module doc);
     doc = the posting's DOC (the RS.ge waybill number when the accountant entered one, else ''), vendor =
     ACC_NAME of the vendor account (3 1 10 x). A document = DOC + vendor account; postings with an empty DOC
     are grouped by date + vendor instead (v1 pooled ALL of them into one document, so they all got one averaged
-    VAT ratio)."""
+    VAT ratio).
+    returns: {doc: {'date','amount','vendor'}} - purchase returns to the vendor (the reverse posting: DEBET
+    '3 1 10 x' instead of KREDIT). Found 2026-12-02 (user: "ვფიქრობ რომ ეგენი არ მოდის ამ ტაბზე და ეგ იძლევა
+    სხვაობას"): unlike forward purchases, Oris books every one of these straight against a cost/expense
+    account ('7 x' or '3 3 40'), never back through the inventory account with a stock code - so they can
+    never resolve to a product via `names.get(stock_code)` and were silently dropped (113,527.50 GEL since
+    2026-01-01, confirmed before this fix). Returned separately, keyed by DOC, for build() to resolve by
+    waybill number instead (see the call site) - every return's DOC is the SAME waybill number as the
+    separately-issued RS.ge TYPE=5 return waybill, which does carry the product name."""
     c0 = "DEBET LIKE '1 6%' OR DEBET LIKE '3 3 40%' OR DEBET LIKE '7%' OR DEBET LIKE '2 1%' OR DEBET LIKE '2 5%'"
     c1 = "KREDIT LIKE '1 6%' OR KREDIT LIKE '3 3 40%' OR KREDIT LIKE '7%' OR KREDIT LIKE '2 1%' OR KREDIT LIKE '2 5%'"
-    q = f"""SELECT DOC, DATE, DEBET, KREDIT, MONEY FROM WIRING WHERE KREDIT LIKE '3 1 10 %' AND ({c0})
-            UNION ALL SELECT DOC, DATE, KREDIT, DEBET, -MONEY FROM WIRING WHERE DEBET LIKE '3 1 10 %' AND ({c1})"""
+    q_fwd = f"SELECT DOC, DATE, DEBET, KREDIT, MONEY FROM WIRING WHERE KREDIT LIKE '3 1 10 %' AND ({c0})"
+    q_rev = f"SELECT DOC, DATE, KREDIT, DEBET, -MONEY FROM WIRING WHERE DEBET LIKE '3 1 10 %' AND ({c1})"
     docs = {}
-    for doc, date, acc, party, money in con.execute(q):
+    for doc, date, acc, party, money in con.execute(q_fwd):
         doc = (doc or '').strip().lstrip("'")
         k = (doc, party) if doc else ('', party, date)
         d = docs.setdefault(k, {'doc': doc, 'items': [], 'net': 0.0, 'vat': 0.0, 'party': party})
@@ -304,7 +313,18 @@ def _oris_items(con, names, acc_names):
         vendor = (acc_names.get(d['party']) or d['party'] or '').strip()
         for date, stock_name, money in d['items']:
             out.append((date, stock_name, money * ratio, d['doc'], vendor))
-    return out
+    returns = {}
+    for doc, date, acc, party, money in con.execute(q_rev):
+        doc = (doc or '').strip().lstrip("'")
+        if not doc:
+            continue
+        r = returns.setdefault(doc, {'date': date, 'amount': 0.0, 'vendor': (acc_names.get(party) or party or '').strip()})
+        r['amount'] += money
+        if date < r['date']:
+            r['date'] = date
+    for r in returns.values():
+        r['amount'] = round(r['amount'], 2)
+    return out, returns
 
 
 def build(vend_items, vend_rows, db_conf):
@@ -326,7 +346,7 @@ def build(vend_items, vend_rows, db_conf):
     con = sqlite3.connect(os.path.join(ORIS_DATA, 'oris.sqlite'))
     stock_names = dict(con.execute("SELECT POINT, NAME FROM STOCK WHERE POINT<>''"))
     acc_names = dict(con.execute("SELECT COUNT, NAME FROM ACC_NAME"))
-    oris = _oris_items(con, stock_names, acc_names)
+    oris_items, oris_returns = _oris_items(con, stock_names, acc_names)
     con.close()
 
     models = {}   # model key -> {'name','pid','cat','months':{m:[rs,oris]}, 'buys':{buyKey: {...}}}
@@ -374,14 +394,32 @@ def build(vend_items, vend_rows, db_conf):
         if wk:
             models_by_wb[wk][si][key] = name
 
+    wb_products = collections.defaultdict(list)   # wb key -> [(product name, RS.ge amount), ...] on that waybill
     vend_by_wb = {r['n']: r for r in vend_rows}
     for wb, name, qty, amt in vend_items:
         r = vend_by_wb.get(wb)
         if r and r['d'] and r['d'] >= COGS_START:
             add('rs', r['d'][:10], name, amt, wb, r['v'], qty, 0)
-    for seq, (date, name, amt, doc, vendor) in enumerate(oris):
+            wb_products[_wb_key(wb)].append((name, amt))
+    for seq, (date, name, amt, doc, vendor) in enumerate(oris_items):
         if date >= COGS_START:
             add('oris', date[:10], name, amt, doc, vendor, 0.0, seq)
+
+    # Resolve the returns _oris_items() couldn't name-match (see its docstring): the SAME waybill number
+    # is an RS.ge TYPE=5 return waybill already in vend_items with the real product name(s) - split this
+    # Oris return across those lines by their own RS.ge share (almost always just one line). A return
+    # whose waybill never reached RS.ge at all (not observed in this period, 131/131 matched 2026-12-02)
+    # still counts toward the total under its own vendor name rather than being silently dropped again.
+    for i, (doc, r) in enumerate(oris_returns.items()):
+        if r['date'] < COGS_START:
+            continue
+        lines = wb_products.get(_wb_key(doc))
+        if not lines:
+            add('oris', r['date'][:10], r['vendor'] or doc, r['amount'], doc, r['vendor'], 0.0, -(i + 1))
+            continue
+        total = sum(a for _, a in lines) or 1
+        for name, amt in lines:
+            add('oris', r['date'][:10], name, r['amount'] * (amt / total), doc, r['vendor'], 0.0, -(i + 1))
 
     def buys_of(key, m):
         rows = []
