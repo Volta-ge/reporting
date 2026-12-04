@@ -423,6 +423,7 @@ table.ps-table tr.ps-hidden { display: none; }
       <div class="nav-group-title">Marketing</div>
       <div class="nav-group-items">
         <button data-page="leads">Leads</button>
+<!-- mktb-nav-start --><button data-page="mktbudget">Marketing Budget 2027</button><!-- mktb-nav-end -->
         <a href="https://volta-ge.github.io/reporting/ad-channels.html" target="_blank" rel="noopener">Ad Channels</a>
         <a href="https://reporting.volta.ge/for_marketing.php?refresh=1" target="_blank" rel="noopener">For Marketing</a>
       </div>
@@ -850,6 +851,128 @@ table.ps-table tr.ps-hidden { display: none; }
 </div>
 </div>
 <!-- mkt-page-end -->
+<!-- mktb-page-start -->
+<div class="page" data-page="mktbudget" id="page-mktbudget">
+<div class="wrap">
+  <style>
+    #page-mktbudget .mb-views{margin:4px 0 14px;flex-wrap:wrap}
+    #page-mktbudget .mb-sec{display:none}
+    #page-mktbudget .mb-sec.active{display:block}
+    #page-mktbudget h3{font-size:13.5px;margin:18px 0 6px;color:var(--text-primary)}
+    #page-mktbudget .report-card{margin-bottom:10px}
+    #page-mktbudget .mb-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:6px 0 14px}
+    #page-mktbudget .mb-kpi{background:#1a1a34;color:#c2ff00;border-radius:10px;padding:10px 12px}
+    #page-mktbudget .mb-kpi .l{color:#fff;font-size:11px;font-weight:600;opacity:.85}
+    #page-mktbudget .mb-kpi .v{color:#c2ff00;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+    #page-mktbudget .mb-kpi .s{color:#fff;font-size:11px;opacity:.8;margin-top:2px}
+    #page-mktbudget ol.mb-find{margin:4px 0 14px 18px;padding:0;font-size:12.5px;line-height:1.6;color:var(--text-primary)}
+    #page-mktbudget ol.mb-find li{margin-bottom:6px}
+    #page-mktbudget table.logi-table td.mb-fc{font-style:italic}
+    #page-mktbudget table.logi-table tr.logi-head td.mb-fc{background:#4a4a73;color:#fff}
+    #page-mktbudget table.logi-table td.mb-best{background:#d9f7c7;color:#1a1a34;font-weight:700}
+    #page-mktbudget table.logi-table td.mb-worst{background:#ffd9d2;color:#1a1a34;font-weight:700}
+    #page-mktbudget table.logi-table tr.mb-rate td{background:#fff;color:#1a1a34;font-style:italic}
+    #page-mktbudget table.logi-table tr.mb-rate td:first-child{font-weight:700}
+    #page-mktbudget table.logi-table td.mb-l{text-align:left;white-space:normal;min-width:220px;max-width:420px}
+    #page-mktbudget .mb-grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;align-items:start}
+    @media (max-width:980px){#page-mktbudget .mb-grid{grid-template-columns:1fr}}
+    #page-mktbudget .mb-inputs{background:#fffbe6;color:#1a1a34;border:1px solid #e6d27a;border-radius:10px;padding:12px 14px}
+    #page-mktbudget .mb-inputs h4{margin:2px 0 8px;font-size:13px;color:#1a1a34}
+    #page-mktbudget .mb-row{display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center;margin:5px 0;font-size:12px;color:#1a1a34}
+    #page-mktbudget .mb-row small{display:block;color:#6b6b80;font-size:10.5px}
+    #page-mktbudget .mb-inputs input,#page-mktbudget .mb-inputs select{font:inherit;font-size:12.5px;padding:5px 7px;border:1px solid #c9b45a;border-radius:6px;background:#fff3b0;color:#1a1a34;width:100%;box-sizing:border-box;text-align:right}
+    #page-mktbudget .mb-inputs select{text-align:left}
+    #page-mktbudget .mb-inputs .mb-sep{border-top:1px dashed #d9c77a;margin:9px 0 6px}
+    #page-mktbudget .mb-btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+    #page-mktbudget .mb-btn{font:inherit;font-size:12px;font-weight:600;padding:5px 11px;border:1px solid #1a1a34;border-radius:6px;background:#1a1a34;color:#c2ff00;cursor:pointer}
+    #page-mktbudget .mb-btn.alt{background:#fff;color:#1a1a34}
+    #page-mktbudget .mb-chain{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:2px 0 12px}
+    #page-mktbudget .mb-step{background:#fff;color:#1a1a34;border:1px solid #d4d4de;border-radius:8px;padding:7px 10px;min-width:118px}
+    #page-mktbudget .mb-step .l{font-size:10.5px;color:#5a5a75;font-weight:600}
+    #page-mktbudget .mb-step .v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+    #page-mktbudget .mb-step .s{font-size:10.5px;color:#5a5a75}
+    #page-mktbudget .mb-step.key{background:#c2ff00;border-color:#9ccc00}
+    #page-mktbudget .mb-arrow{align-self:center;color:var(--text-muted);font-size:16px}
+    #page-mktbudget .mb-warn{background:#fff1b8;color:#1a1a34;border-radius:6px;padding:6px 10px;font-size:12px;margin:4px 0 10px}
+    #page-mktbudget .mb-ok{background:#d9f7c7;color:#1a1a34;border-radius:6px;padding:6px 10px;font-size:12px;margin:4px 0 10px}
+    #page-mktbudget table.logi-table td input.mb-cell{font:inherit;font-size:11.5px;width:62px;padding:2px 4px;border:1px solid #c9b45a;border-radius:4px;background:#fff3b0;color:#1a1a34;text-align:right}
+  </style>
+  <p class="section-title">Marketing Budget 2027 &mdash; 2026 funnel &amp; acquisition cost, and the 2027 planning model</p>
+  <div class="banner" id="mbBanner"></div>
+  <div class="tab-toc" id="tabToc-mktbudget"><div class="tab-toc-head">What&rsquo;s on this tab &mdash; click a link to jump to the report</div><div class="tab-toc-grid"><div class="tab-toc-card"><div class="tab-toc-title">1. Summary</div><div class="tab-toc-desc">Headline 2026 figures (traffic, applications, loans, spend, CAC, LTV / CAC), 7 key findings and recommendations, and the Excel model download.</div><div class="tab-toc-links"><a href="#" data-mbsec="sum" data-tgo="mbKpis">Key figures</a><a href="#" data-mbsec="sum" data-tgo="mbH1">Findings</a><a href="#" data-mbsec="sum" data-tgo="mbXlsx">Excel model</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">2. 2026 Funnel</div><div class="tab-toc-desc">Sessions &rarr; applications &rarr; approvals &rarr; loans by month, new vs repeat clients, with every conversion rate; traffic and loans by channel.</div><div class="tab-toc-links"><a href="#" data-mbsec="funnel" data-tgo="mbH2">Monthly funnel</a><a href="#" data-mbsec="funnel" data-tgo="mbH3">Sessions by channel</a><a href="#" data-mbsec="funnel" data-tgo="mbH4">UTM by channel</a><a href="#" data-mbsec="funnel" data-tgo="mbH5">Self-reported source</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">3. 2026 Budget &amp; CAC</div><div class="tab-toc-desc">Media and non-media spend by month, CPS / CPA / CAC both ways, channels ranked by CAC, best and worst months, revenue per client and LTV / CAC.</div><div class="tab-toc-links"><a href="#" data-mbsec="cac" data-tgo="mbH6">Spend</a><a href="#" data-mbsec="cac" data-tgo="mbH7">CAC by month</a><a href="#" data-mbsec="cac" data-tgo="mbH8">Channel ranking</a><a href="#" data-mbsec="cac" data-tgo="mbH9">Seasonality</a><a href="#" data-mbsec="cac" data-tgo="mbH10">LTV / CAC</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">4. 2027 Plan model</div><div class="tab-toc-desc">Enter a target (or a fixed budget): sessions, applications, approvals, loans and the budget are calculated backwards; three scenarios, &plusmn;10% sensitivity, split by month and by channel.</div><div class="tab-toc-links"><a href="#" data-mbsec="plan" data-tgo="mbInputs">Inputs &amp; result</a><a href="#" data-mbsec="plan" data-tgo="mbH11">Scenarios</a><a href="#" data-mbsec="plan" data-tgo="mbH12">Sensitivity</a><a href="#" data-mbsec="plan" data-tgo="mbH13">By month</a><a href="#" data-mbsec="plan" data-tgo="mbH14">By channel</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">5. Method &amp; data gaps</div><div class="tab-toc-desc">Attribution model, cohort vs calendar, new vs repeat matching, missing UTM, duplicates, spend completeness.</div><div class="tab-toc-links"><a href="#" data-mbsec="notes" data-tgo="mbGapsT">Notes</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">6. Also in Marketing</div><div class="tab-toc-desc">Leads by status, form step and city; ad-platform figures; the good-payers list.</div><div class="tab-toc-links"><a href="#" data-tnav="leads">Leads</a><a href="https://volta-ge.github.io/reporting/ad-channels.html" target="_blank" rel="noopener">Ad Channels &#8599;</a><a href="https://reporting.volta.ge/for_marketing.php?refresh=1" target="_blank" rel="noopener">For Marketing &#8599;</a></div></div></div></div>
+  <div class="page-nav mb-views" id="mbViews">
+    <button type="button" data-v="sum" class="active">Summary</button>
+    <button type="button" data-v="funnel">1. 2026 Funnel</button>
+    <button type="button" data-v="cac">2. 2026 Budget &amp; CAC</button>
+    <button type="button" data-v="plan">3. 2027 Plan model</button>
+    <button type="button" data-v="notes">Method &amp; data gaps</button>
+  </div>
+
+  <div class="mb-sec active" data-sec="sum">
+    <div class="mb-kpis tab-toc-target" id="mbKpis"></div>
+    <h3 id="mbH1" class="tab-toc-target">Key findings &amp; recommendations<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <ol class="mb-find" id="mbFindings"></ol>
+    <div class="mb-btns"><button type="button" class="mb-btn" id="mbXlsx">Download the Excel model (Inputs &middot; 2026 Funnel &middot; 2026 CAC &middot; 2027 Plan &middot; Scenarios)</button></div>
+    <p class="note">The Excel file has the same model as tab 3: the input cells are on the <b>Inputs</b> sheet (yellow), every other figure is a formula.</p>
+  </div>
+
+  <div class="mb-sec" data-sec="funnel">
+    <h3 id="mbH2" class="tab-toc-target">1.1 Monthly funnel, 2026 &mdash; all clients, new and repeat<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbFunnelT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbFunnelNote"></p>
+    <h3 id="mbH3" class="tab-toc-target">1.2 Website sessions by channel (GA4, default channel group)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbGaT"><tbody></tbody></table></div></div>
+    <h3 id="mbH4" class="tab-toc-target">1.3 Applications &amp; disbursements by channel &mdash; UTM attribution, October&ndash;November 2026<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="page-nav" id="mbAttr" style="margin:0 0 8px"><button type="button" data-v="last" class="active">Last click</button><button type="button" data-v="first">First click</button></div>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbUtmT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbUtmNote"></p>
+    <h3 id="mbH5" class="tab-toc-target">1.4 Disbursements by self-reported source (&ldquo;How did you hear about us?&rdquo;)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbSelfT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbSelfNote"></p>
+  </div>
+
+  <div class="mb-sec" data-sec="cac">
+    <h3 id="mbH6" class="tab-toc-target">2.1 Marketing spend by month &mdash; media and non-media (&#8382;)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbSpendT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbSpendNote"></p>
+    <h3 id="mbH7" class="tab-toc-target">2.2 Acquisition cost by month<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbCacT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbCacNote"></p>
+    <h3 id="mbH8" class="tab-toc-target">2.3 Channel ranking by CAC (new clients)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbRankT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbRankNote"></p>
+    <h3 id="mbH9" class="tab-toc-target">2.4 Seasonality &mdash; best and worst months<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbSeasT"><tbody></tbody></table></div></div>
+    <h3 id="mbH10" class="tab-toc-target">2.5 Revenue per client and LTV / CAC<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbLtvT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbLtvNote"></p>
+  </div>
+
+  <div class="mb-sec" data-sec="plan">
+    <div class="mb-grid">
+      <div class="mb-inputs tab-toc-target" id="mbInputs"></div>
+      <div>
+        <div id="mbChain"></div>
+        <div id="mbCheck"></div>
+        <h3 id="mbH11" class="tab-toc-target" style="margin-top:6px">Scenarios<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+        <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbScenT"><tbody></tbody></table></div></div>
+        <h3 id="mbH12" class="tab-toc-target">Sensitivity &mdash; required budget if one rate moves &plusmn;10%<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+        <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbSensT"><tbody></tbody></table></div></div>
+      </div>
+    </div>
+    <h3 id="mbH13" class="tab-toc-target">2027 by month (seasonality coefficients are editable)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbMonthT"><tbody></tbody></table></div></div>
+    <h3 id="mbH14" class="tab-toc-target">2027 by channel (paid channels&rsquo; budget shares are editable)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbChanT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbPlanNote"></p>
+  </div>
+
+  <div class="mb-sec" data-sec="notes">
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbGapsT"><tbody></tbody></table></div></div>
+  </div>
+</div>
+</div>
+<!-- mktb-page-end -->
 <!-- ops-page-start -->
 <div class="page" data-page="opsapplications" id="page-opsapplications">
 <div class="wrap">
@@ -4500,4 +4623,477 @@ document.getElementById('pageNav').addEventListener('click', (e) => {
 setTimeout(window.__deferRest, 50);
 </script>
 
+<!-- mktb-script-start -->
+<script>
+const MKTB_JSON = {"generatedAt":"2026-12-04 16:00","through":"2026-12-03","months":["2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"],"forecastIdx":11,"funnel":{"all":{"apps":[1851.0,2218.0,2565.0,2835.0,3148.0,4881.0,4379.0,3432.0,5016.0,4650.0,5213.0,4931.5],"appr":[598.0,711.0,900.0,812.0,1037.0,1438.0,1243.0,827.0,978.0,899.0,1174.0,1036.5],"disb":[541.0,600.0,754.0,685.0,841.0,1135.0,1016.0,675.0,764.0,718.0,943.0,830.5],"amt":[703225.0,745649.0,942570.0,848287.0,1042937.0,1490303.0,1285356.0,782078.1,688344.6,684088.9,816679.2,750384.1]},"new":{"apps":[1519.0,1736.0,1921.0,2300.0,2505.0,4155.0,3623.0,2744.0,4025.0,3710.0,3865.0,3787.5],"appr":[402.0,415.0,501.0,502.0,624.0,1034.0,849.0,520.0,567.0,449.0,502.0,475.5],"disb":[355.0,331.0,404.0,410.0,464.0,789.0,669.0,411.0,429.0,348.0,394.0,371.0],"amt":[489905.0,415010.0,507350.0,504512.0,585071.0,1028224.0,850969.0,471569.1,394830.0,318753.0,343682.0,331217.5]},"repeat":{"apps":[332.0,482.0,644.0,535.0,643.0,726.0,756.0,688.0,991.0,940.0,1348.0,1144.0],"appr":[196.0,296.0,399.0,310.0,413.0,404.0,394.0,307.0,411.0,450.0,672.0,561.0],"disb":[186.0,269.0,350.0,275.0,377.0,346.0,347.0,264.0,335.0,370.0,549.0,459.5],"amt":[213320.0,330639.0,435220.0,343775.0,457866.0,462079.0,434387.0,310509.1,293514.6,365335.9,472997.2,419166.6]}},"decMtd":{"all":{"apps":625.0,"appr":116.0,"disb":79.0,"amt":77283.0},"new":{"apps":465.0,"appr":41.0,"disb":24.0,"amt":23522.0},"repeat":{"apps":160.0,"appr":75.0,"disb":55.0,"amt":53761.0}},"single":[7.0,13.0,10.0,6.0,5.0,10.0,6.0,23.0,10.0,21.0,61.0,41.0],"dup7":[154.0,225.0,291.0,350.0,263.0,373.0,327.0,270.0,784.0,505.0,669.0,587.0],"utmCov":[0.0,0.0,0.0,110.0,188.0,369.0,354.0,271.0,1434.0,4073.0,4672.0,4372.5],"selfCov":[1.0,13.0,641.0,2003.0,2387.0,4302.0,3520.0,2576.0,1583.0,2382.0,2913.0,2647.5],"sessions":[32460.0,34001.0,36301.0,44652.0,84538.0,113200.0,113852.0,103245.0,98202.0,102922.0,131685.0,117303.5],"users":[18824.0,18778.0,19552.0,26455.0,53753.0,75938.0,76097.0,70223.0,64111.0,70276.0,84978.0,77627.0],"gaDecMtd":{"sessions":13171.0,"users":9469.0,"days":3},"gaCh":{"Meta (paid social)":[0.0,1528.0,357.0,5511.0,27995.0,35723.0,38431.0,42248.0,38993.0,47719.0,62311.0,55015.0],"SEO / organic search":[12779.0,12682.0,12753.0,15771.0,17413.0,24239.0,22339.0,15942.0,19387.0,19183.0,25133.0,22158.0],"Direct":[10204.0,9647.0,9037.0,9950.0,12851.0,20768.0,20994.0,15798.0,16829.0,15786.0,20183.0,17984.5],"Organic social":[8108.0,8865.0,11354.0,10788.0,19892.0,16813.0,14919.0,14939.0,10959.0,11353.0,13064.0,12208.5],"Google Ads":[0.0,0.0,0.0,6.0,2201.0,8733.0,11449.0,10753.0,5818.0,5683.0,3815.0,4749.0],"Other / unassigned":[60.0,80.0,735.0,418.0,461.0,1625.0,4016.0,4448.0,3397.0,3394.0,5011.0,4202.5],"SMS / Email":[0.0,0.0,0.0,0.0,0.0,1025.0,719.0,649.0,3290.0,1943.0,1772.0,1857.5],"Referral / partners":[1295.0,1525.0,1730.0,2061.0,2209.0,3141.0,2290.0,647.0,341.0,390.0,1493.0,941.5]},"gaRaw":{"Paid Social":[0.0,1528.0,357.0,5511.0,27995.0,35723.0,38431.0,42248.0,38993.0,47719.0,62311.0,55015.0],"Organic Search":[12779.0,12682.0,12753.0,15771.0,17413.0,24239.0,22339.0,15942.0,19387.0,19183.0,25133.0,22158.0],"Direct":[10204.0,9647.0,9037.0,9950.0,12851.0,20768.0,20994.0,15798.0,16829.0,15786.0,20183.0,17984.5],"Organic Social":[8108.0,8865.0,11354.0,10788.0,19892.0,16802.0,14918.0,14938.0,10958.0,11353.0,13058.0,12205.5],"Paid Shopping":[0.0,0.0,0.0,0.0,1135.0,6468.0,9226.0,8291.0,3099.0,3567.0,1550.0,2558.5],"Unassigned":[60.0,80.0,735.0,418.0,459.0,1523.0,3883.0,4273.0,3280.0,3151.0,4380.0,3765.5],"SMS":[0.0,0.0,0.0,0.0,0.0,1025.0,719.0,649.0,3290.0,1943.0,1772.0,1857.5],"Referral":[1295.0,1525.0,1730.0,2061.0,2209.0,3141.0,2290.0,647.0,341.0,390.0,1493.0,941.5],"Paid Search":[0.0,0.0,0.0,6.0,881.0,1558.0,1743.0,1425.0,1816.0,1498.0,1802.0,1650.0],"Display":[0.0,0.0,0.0,0.0,156.0,542.0,297.0,809.0,791.0,502.0,395.0,448.5],"AI Assistant":[0.0,0.0,0.0,0.0,2.0,100.0,133.0,175.0,117.0,241.0,631.0,436.0],"Cross-network":[0.0,0.0,0.0,0.0,29.0,139.0,164.0,181.0,72.0,81.0,53.0,67.0],"Paid Video":[0.0,0.0,0.0,0.0,0.0,26.0,19.0,47.0,40.0,35.0,15.0,25.0],"Organic Video":[0.0,0.0,0.0,0.0,0.0,11.0,1.0,1.0,1.0,0.0,6.0,3.0],"Organic Shopping":[0.0,0.0,0.0,0.0,0.0,2.0,0.0,0.0,0.0,2.0,0.0,1.0]},"paidCh":["Google Ads","Meta (paid social)"],"utmLast":{"No UTM":{"new":{"apps":548.0,"appr":97.0,"disb":73.0,"amt":82467.0},"repeat":{"apps":570.0,"appr":350.0,"disb":298.0,"amt":312876.2}},"Direct":{"new":{"apps":869.0,"appr":115.0,"disb":88.0,"amt":91576.0},"repeat":{"apps":298.0,"appr":135.0,"disb":100.0,"amt":80958.9}},"SEO / organic search":{"new":{"apps":1848.0,"appr":244.0,"disb":184.0,"amt":173048.0},"repeat":{"apps":788.0,"appr":351.0,"disb":284.0,"amt":252290.0}},"Organic social":{"new":{"apps":1304.0,"appr":156.0,"disb":125.0,"amt":101245.0},"repeat":{"apps":320.0,"appr":143.0,"disb":113.0,"amt":89947.0}},"Google Ads":{"new":{"apps":231.0,"appr":42.0,"disb":36.0,"amt":30978.0},"repeat":{"apps":66.0,"appr":31.0,"disb":26.0,"amt":25377.0}},"Meta (paid social)":{"new":{"apps":2708.0,"appr":291.0,"disb":232.0,"amt":177787.0},"repeat":{"apps":163.0,"appr":74.0,"disb":62.0,"amt":46216.0}},"Referral / partners":{"new":{"apps":18.0,"appr":3.0,"disb":2.0,"amt":3478.0},"repeat":{"apps":12.0,"appr":4.0,"disb":4.0,"amt":3665.0}},"SMS / Email":{"new":{"apps":49.0,"appr":3.0,"disb":2.0,"amt":1856.0},"repeat":{"apps":71.0,"appr":34.0,"disb":32.0,"amt":27003.0}}},"utmFirst":{"No UTM":{"new":{"apps":548.0,"appr":97.0,"disb":73.0,"amt":82467.0},"repeat":{"apps":570.0,"appr":350.0,"disb":298.0,"amt":312876.2}},"Direct":{"new":{"apps":869.0,"appr":115.0,"disb":88.0,"amt":91576.0},"repeat":{"apps":298.0,"appr":135.0,"disb":100.0,"amt":80958.9}},"SEO / organic search":{"new":{"apps":1802.0,"appr":227.0,"disb":169.0,"amt":159918.0},"repeat":{"apps":758.0,"appr":347.0,"disb":282.0,"amt":253474.0}},"Organic social":{"new":{"apps":1090.0,"appr":129.0,"disb":104.0,"amt":84110.0},"repeat":{"apps":278.0,"appr":134.0,"disb":107.0,"amt":85963.0}},"Google Ads":{"new":{"apps":241.0,"appr":52.0,"disb":45.0,"amt":39616.0},"repeat":{"apps":58.0,"appr":26.0,"disb":22.0,"amt":21407.0}},"Meta (paid social)":{"new":{"apps":2966.0,"appr":324.0,"disb":257.0,"amt":197757.0},"repeat":{"apps":199.0,"appr":76.0,"disb":61.0,"amt":45989.0}},"SMS / Email":{"new":{"apps":47.0,"appr":4.0,"disb":3.0,"amt":2154.0},"repeat":{"apps":117.0,"appr":49.0,"disb":45.0,"amt":34000.0}},"Referral / partners":{"new":{"apps":12.0,"appr":3.0,"disb":3.0,"amt":4837.0},"repeat":{"apps":10.0,"appr":5.0,"disb":4.0,"amt":3665.0}}},"utmMonths":["2026-10","2026-11"],"self":{"Recommendation":{"apps":[1.0,0.0,163.0,376.0,434.0,828.0,727.0,499.0,116.0,153.0,157.0,21.0],"disb":[0.0,0.0,36.0,72.0,84.0,169.0,140.0,83.0,41.0,44.0,60.0,7.0],"newDisb":[0.0,0.0,31.0,63.0,81.0,155.0,124.0,79.0,41.0,23.0,32.0,3.0],"newApps":[1.0,0.0,154.0,356.0,415.0,777.0,684.0,476.0,115.0,116.0,111.0,12.0]},"Facebook":{"apps":[0.0,2.0,255.0,1051.0,1391.0,2538.0,1945.0,1474.0,909.0,1567.0,1874.0,193.0],"disb":[0.0,0.0,36.0,152.0,218.0,441.0,355.0,200.0,250.0,319.0,423.0,28.0],"newDisb":[0.0,0.0,30.0,133.0,188.0,410.0,311.0,174.0,231.0,266.0,331.0,18.0],"newApps":[0.0,2.0,229.0,991.0,1305.0,2407.0,1821.0,1359.0,871.0,1444.0,1709.0,172.0]},"Instagram":{"apps":[0.0,7.0,32.0,82.0,171.0,386.0,271.0,208.0,45.0,70.0,57.0,2.0],"disb":[0.0,0.0,3.0,12.0,30.0,69.0,41.0,20.0,10.0,19.0,13.0,1.0],"newDisb":[0.0,0.0,3.0,11.0,28.0,66.0,39.0,18.0,10.0,14.0,6.0,0.0],"newApps":[0.0,7.0,32.0,80.0,167.0,372.0,265.0,199.0,45.0,58.0,36.0,1.0]},"Outdoor banner":{"apps":[0.0,1.0,18.0,6.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"disb":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"newDisb":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"newApps":[0.0,1.0,18.0,5.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"Google":{"apps":[0.0,1.0,11.0,22.0,28.0,28.0,24.0,28.0,4.0,10.0,4.0,2.0],"disb":[0.0,0.0,1.0,2.0,3.0,7.0,7.0,5.0,1.0,2.0,1.0,1.0],"newDisb":[0.0,0.0,1.0,1.0,3.0,5.0,5.0,5.0,1.0,2.0,0.0,0.0],"newApps":[0.0,1.0,11.0,21.0,28.0,23.0,20.0,27.0,4.0,10.0,2.0,0.0]},"TikTok":{"apps":[0.0,1.0,24.0,189.0,59.0,135.0,184.0,59.0,14.0,23.0,23.0,3.0],"disb":[0.0,0.0,3.0,36.0,19.0,26.0,34.0,7.0,4.0,12.0,8.0,1.0],"newDisb":[0.0,0.0,3.0,33.0,15.0,23.0,31.0,5.0,4.0,6.0,3.0,0.0],"newApps":[0.0,1.0,23.0,180.0,50.0,122.0,170.0,52.0,11.0,15.0,16.0,1.0]},"Used Volta before":{"apps":[0.0,1.0,112.0,171.0,208.0,306.0,291.0,239.0,468.0,534.0,774.0,78.0],"disb":[0.0,0.0,39.0,77.0,111.0,154.0,118.0,96.0,247.0,273.0,394.0,39.0],"newDisb":[0.0,0.0,2.0,1.0,3.0,7.0,4.0,2.0,2.0,1.0,0.0,1.0],"newApps":[0.0,1.0,39.0,13.0,15.0,35.0,22.0,14.0,13.0,9.0,7.0,3.0]},"Other":{"apps":[0.0,0.0,26.0,106.0,96.0,81.0,78.0,69.0,27.0,24.0,22.0,0.0],"disb":[0.0,0.0,9.0,9.0,15.0,15.0,9.0,13.0,7.0,6.0,8.0,0.0],"newDisb":[0.0,0.0,5.0,7.0,9.0,13.0,4.0,8.0,7.0,4.0,2.0,0.0],"newApps":[0.0,0.0,19.0,91.0,83.0,70.0,67.0,55.0,25.0,19.0,7.0,0.0]},"Influencer":{"apps":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,2.0,1.0],"disb":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,1.0],"newDisb":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,1.0],"newApps":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,2.0,1.0]}},"spend":{"Meta Ads":[3935.0,3004.2,9433.1,12292.8,16046.5,16035.5,18134.7,23098.7,20477.3,22482.9,23309.4,22896.2],"Google Ads":[0.0,0.0,0.0,0.0,8074.1,10357.0,9132.8,10454.3,8731.9,7134.0,6310.1,6722.1],"Outdoor (ALMA)":[0.0,0.0,0.0,6180.4,14003.6,13859.6,0.0,0.0,0.0,0.0,0.0,0.0],"SMS":[0.0,635.6,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"Agency fee (Claret Horizon)":[0.0,8375.0,12262.9,10950.6,12897.6,21963.4,21031.8,15970.7,13860.9,11610.2,21574.4,16592.3],"Web / digital agency (Web Expert)":[800.0,800.0,1520.0,2455.0,2455.0,2591.0,2595.0,2595.0,2595.0,2595.0,2595.0,2595.0],"Content, video & influencers":[3826.5,1530.6,1919.6,7815.0,6413.3,4891.9,765.3,4953.1,9183.7,10094.4,0.0,5047.2],"Tools & software":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,973.7,0.0,486.9],"Events, branding & print":[0.0,306.1,1980.5,0.0,0.0,0.0,0.0,8440.0,1728.8,0.0,0.0,0.0]},"spendMtd":{"Meta Ads":1673.0,"Google Ads":767.7,"Outdoor (ALMA)":0.0,"SMS":0.0,"Agency fee (Claret Horizon)":0.0,"Web / digital agency (Web Expert)":0.0,"Content, video & influencers":0.0,"Tools & software":0.0,"Events, branding & print":0.0},"media":["Meta Ads","Google Ads","Outdoor (ALMA)","SMS"],"nonMedia":["Agency fee (Claret Horizon)","Web / digital agency (Web Expert)","Content, video & influencers","Tools & software","Events, branding & print"],"orisCheck":{"Meta (Oris)":[3935.0,4104.1,6916.5,4600.0,6071.0,14106.3,7328.7,8400.0,7959.8,8618.1,6703.7],"Google (Oris)":[0.0,0.0,0.0,0.0,2510.0,3796.9,3371.8,3966.4,3490.2,2840.2,1743.0],"Meta (platform)":[3935.0,3004.2,9433.1,12292.8,16046.5,16035.5,18134.7,23098.7,20477.3,22482.9,23309.4],"Google (platform)":[0.0,0.0,0.0,0.0,8074.1,10357.0,9132.8,10454.3,8731.9,7134.0,6310.1]},"orisTotals":{"Meta (Oris)":78743.3,"Content, video & influencers":51393.4,"Web / digital agency (Web Expert)":23596.0,"Events, branding & print":12455.4,"Agency fee (Claret Horizon)":150497.4,"SMS":635.6,"Outdoor (ALMA)":34043.7,"Google (Oris)":21718.5,"Tools & software":973.7},"gmPct":[0.4165,0.4229,0.4336,0.4303,0.4309,0.4306,0.4258,0.4221,0.4205,0.4182,0.4091,0.4136],"mkPct":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.2124,0.2128,0.2123,0.2125],"ltv":[{"y":"2019","customers":3,"loans_12m":3,"loans_24m":3,"loans_all":3,"amt_24m":1196,"came_back_24m":0},{"y":"2020","customers":4,"loans_12m":6,"loans_24m":6,"loans_all":6,"amt_24m":3551,"came_back_24m":2},{"y":"2021","customers":146,"loans_12m":168,"loans_24m":190,"loans_all":264,"amt_24m":184539,"came_back_24m":28},{"y":"2022","customers":817,"loans_12m":1111,"loans_24m":1443,"loans_all":2014,"amt_24m":1458424,"came_back_24m":357},{"y":"2023","customers":1215,"loans_12m":1750,"loans_24m":2260,"loans_all":2981,"amt_24m":2681168,"came_back_24m":550},{"y":"2024","customers":1284,"loans_12m":1821,"loans_24m":2540,"loans_all":2790,"amt_24m":3121408,"came_back_24m":620},{"y":"2025","customers":1452,"loans_12m":2335,"loans_24m":2702,"loans_all":2702,"amt_24m":3257003,"came_back_24m":659},{"y":"2026","customers":5090,"loans_12m":6292,"loans_24m":6292,"loans_all":6292,"amt_24m":7208825,"came_back_24m":943}]};
+const MKTB_XLSX = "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";
+/* ---------- Marketing Budget 2027 ---------- */
+window.__registerPage(['mktbudget'], function () {
+  const D = typeof MKTB_JSON !== 'undefined' ? MKTB_JSON : null;
+  const root = document.getElementById('page-mktbudget');
+  if (!D || !root) return;
+  const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const FC = D.forecastIdx;             // December = forecast column
+  const ACT = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];            // Jan..Nov actual
+  const MAT = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];               // Jan..Oct: cohorts mature enough for approval / take-up
+  const DASH = '&ndash;';
+  const fin = v => v !== null && v !== undefined && isFinite(v);
+  const n0 = v => fin(v) ? Math.round(v).toLocaleString('en-US') : DASH;
+  const n1 = v => fin(v) ? v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : DASH;
+  const gel = v => fin(v) ? '&#8382;' + Math.round(v).toLocaleString('en-US') : DASH;
+  const gelK = v => fin(v) ? (Math.abs(v) >= 1e6 ? '&#8382;' + (v / 1e6).toFixed(2) + 'M' : '&#8382;' + Math.round(v / 1000).toLocaleString('en-US') + 'k') : DASH;
+  const pct = (v, d) => fin(v) ? (v * 100).toFixed(d === undefined ? 1 : d) + '%' : DASH;
+  const div = (a, b) => b ? a / b : null;
+  const sumI = (a, idx) => idx.reduce((s, i) => s + (a[i] || 0), 0);
+  const Y = [...ACT, FC];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const F = D.funnel;
+  const add = (a, b) => a.map((x, i) => x + b[i]);
+  const zero = () => D.months.map(() => 0);
+  const media = D.media.reduce((s, c) => add(s, D.spend[c]), zero());
+  const nonm = D.nonMedia.reduce((s, c) => add(s, D.spend[c]), zero());
+  const total = add(media, nonm);
+  const paidSess = D.paidCh.reduce((s, c) => add(s, D.gaCh[c] || zero()), zero());
+  const gpPct = D.gmPct.map((g, i) => g + (D.mkPct[i] || 0));
+  const head = (label, extra) => '<tr class="logi-head"><td>' + label + '</td>' + D.months.map((m, i) => '<td' + (i === FC ? ' class="mb-fc" title="Forecast: average of October and November"' : '') + '>' + MN[i] + (i === FC ? ' (F)' : '') + '</td>').join('') + (extra || '<td>Jan&ndash;Nov</td><td>2026 (Dec F)</td>') + '</tr>';
+  const title = (t, cols) => '<tr class="logi-title"><td colspan="' + (cols || 15) + '">' + t + '</td></tr>';
+  const sub = (t, cols) => '<tr class="logi-sub"><td colspan="' + (cols || 15) + '">' + t + '</td></tr>';
+  let zebra = 0;
+  // a row of monthly values + Jan-Nov and full-year totals; agg(idx) computes the total cell (sum by default)
+  const row = (label, arr, f, opts) => {
+    opts = opts || {};
+    const cls = opts.rate ? 'mb-rate' : (zebra++ % 2 ? 'logi-light' : 'logi-white');
+    const agg = opts.agg || (idx => sumI(arr, idx));
+    const cells = arr.map((v, i) => '<td' + (i === FC ? ' class="mb-fc"' : '') + (opts.mark && opts.mark[i] ? ' class="' + opts.mark[i] + '"' : '') + '>' + f(v) + '</td>').join('');
+    return '<tr class="' + cls + '"><td>' + label + '</td>' + cells + '<td>' + f(agg(ACT)) + '</td><td>' + f(agg(Y)) + '</td></tr>';
+  };
+  const ratio = (num, den) => ({ arr: num.map((v, i) => div(v, den[i])), agg: idx => div(sumI(num, idx), sumI(den, idx)) });
+  const rrow = (label, num, den, f) => { const r = ratio(num, den); return row(label, r.arr, f || pct, { rate: true, agg: r.agg }); };
+
+  // ---------- headline figures (Jan-Nov actual) ----------
+  const A = k => sumI(F.all[k], ACT), Nw = k => sumI(F.new[k], ACT), Rp = k => sumI(F.repeat[k], ACT);
+  const sessA = sumI(D.sessions, ACT), mediaA = sumI(media, ACT), nonmA = sumI(nonm, ACT), totA = mediaA + nonmA;
+  const crA = A('apps') / sessA;
+  const arAll = div(sumI(F.all.appr, MAT), sumI(F.all.apps, MAT)), tuAll = div(sumI(F.all.disb, MAT), sumI(F.all.appr, MAT));
+  const arNew = div(sumI(F.new.appr, MAT), sumI(F.new.apps, MAT)), arRep = div(sumI(F.repeat.appr, MAT), sumI(F.repeat.apps, MAT));
+  const tuNew = div(sumI(F.new.disb, MAT), sumI(F.new.appr, MAT)), tuRep = div(sumI(F.repeat.disb, MAT), sumI(F.repeat.appr, MAT));
+  const avgLoan = A('amt') / A('disb');
+  const cacMedia = mediaA / Nw('disb'), cacTotal = totA / Nw('disb'), cacBlend = totA / A('disb');
+  const gpRecent = div(sumI(gpPct.map((g, i) => g * F.all.amt[i]), [8, 9, 10]), sumI(F.all.amt, [8, 9, 10]));
+  const gpYear = div(sumI(gpPct.map((g, i) => g * F.all.amt[i]), ACT), A('amt'));
+  const gpLoan = avgLoan * gpYear;
+  // LTV: loans per customer within 24 months of the first loan, cohorts 2023 + 2024 (both fully observed for 24 months by now only for 2023; 2024 nearly)
+  const L = D.ltv.filter(r => r.y === '2023' || r.y === '2024');
+  const loansPerCust = L.reduce((s, r) => s + r.loans_24m, 0) / L.reduce((s, r) => s + r.customers, 0);
+  const cameBack = L.reduce((s, r) => s + r.came_back_24m, 0) / L.reduce((s, r) => s + r.customers, 0);
+  const ltv = loansPerCust * gpLoan;
+
+  document.getElementById('mbBanner').innerHTML = '<b>Period:</b> 1 January &ndash; ' + Number(D.through.slice(8, 10)) + ' ' + MN[Number(D.through.slice(5, 7)) - 1] + ' 2026; <b>January&ndash;November are actuals, December is a forecast</b> (the average of October and November, columns marked <i>(F)</i>; December month-to-date: ' + n0(D.decMtd.all.apps) + ' applications, ' + n0(D.decMtd.all.disb) + ' disbursements, ' + n0(D.gaDecMtd.sessions) + ' sessions). Sources: VoltaStoreDB (applications, approvals, disbursements, UTM conversions, application-form / call-interview source), GA4 (sessions), Meta Ads &amp; Google Ads APIs (media spend, USD &rarr; GEL at the NBG daily rate), Oris accounting (non-media marketing costs, accounts 7&nbsp;4&nbsp;90&nbsp;10 / 7&nbsp;4&nbsp;90&nbsp;39). Snapshot built ' + esc(D.generatedAt) + '.';
+
+  // ---------- Summary ----------
+  const kpi = (l, v, s) => '<div class="mb-kpi"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="s">' + (s || '') + '</div></div>';
+  document.getElementById('mbKpis').innerHTML = [
+    kpi('Sessions (Jan&ndash;Nov)', n0(sessA), n0(sumI(D.users, ACT)) + ' users (sum of months)'),
+    kpi('Applications', n0(A('apps')), 'Visit &rarr; application ' + pct(crA, 2)),
+    kpi('Approvals', n0(A('appr')), 'Approval rate ' + pct(arAll) + ' (Jan&ndash;Oct)'),
+    kpi('Disbursements', n0(A('disb')), 'Take-up ' + pct(tuAll) + ' &middot; ' + pct(Nw('disb') / A('disb'), 0) + ' new clients'),
+    kpi('Disbursed amount', gelK(A('amt')), 'Average loan ' + gel(avgLoan)),
+    kpi('Marketing spend', gelK(totA), 'Media ' + gelK(mediaA) + ' &middot; non-media ' + gelK(nonmA)),
+    kpi('CAC, new clients', gel(cacTotal), 'Media only ' + gel(cacMedia) + ' &middot; blended ' + gel(cacBlend)),
+    kpi('LTV / CAC', fin(ltv / cacTotal) ? (ltv / cacTotal).toFixed(1) + '&times;' : DASH, 'LTV ' + gel(ltv) + ' gross profit, 24 months')
+  ].join('');
+
+  // ---------- 1.1 funnel table ----------
+  zebra = 0;
+  let h = title('Monthly funnel, 2026 (applications by application month; approval and disbursement = the status of those applications at the end of yesterday)');
+  h += head('Metric');
+  h += sub('Traffic (GA4)');
+  h += row('Sessions', D.sessions, n0) + row('Users (GA4 monthly users)', D.users, n0) + row('Paid sessions (Meta + Google Ads)', paidSess, n0);
+  h += sub('Volumes');
+  h += row('Applications &mdash; all', F.all.apps, n0) + row('&nbsp;&nbsp;new clients', F.new.apps, n0) + row('&nbsp;&nbsp;repeat clients', F.repeat.apps, n0);
+  h += row('Approvals &mdash; all', F.all.appr, n0) + row('&nbsp;&nbsp;new clients', F.new.appr, n0) + row('&nbsp;&nbsp;repeat clients', F.repeat.appr, n0);
+  h += row('Disbursements &mdash; all', F.all.disb, n0) + row('&nbsp;&nbsp;new clients', F.new.disb, n0) + row('&nbsp;&nbsp;repeat clients', F.repeat.disb, n0);
+  h += row('Disbursed amount (&#8382;)', F.all.amt, n0) + row('&nbsp;&nbsp;new clients (&#8382;)', F.new.amt, n0);
+  h += sub('Conversion rates');
+  h += rrow('Visit &rarr; Application (sessions)', F.all.apps, D.sessions, v => pct(v, 2));
+  h += rrow('Visit &rarr; Application (users)', F.all.apps, D.users, v => pct(v, 2));
+  h += rrow('Application &rarr; Approval &mdash; all', F.all.appr, F.all.apps) + rrow('&nbsp;&nbsp;new clients', F.new.appr, F.new.apps) + rrow('&nbsp;&nbsp;repeat clients', F.repeat.appr, F.repeat.apps);
+  h += rrow('Approval &rarr; Disbursement (take-up) &mdash; all', F.all.disb, F.all.appr) + rrow('&nbsp;&nbsp;new clients', F.new.disb, F.new.appr) + rrow('&nbsp;&nbsp;repeat clients', F.repeat.disb, F.repeat.appr);
+  h += rrow('End-to-end (disbursements &divide; sessions)', F.all.disb, D.sessions, v => pct(v, 2));
+  h += rrow('Average loan (&#8382;)', F.all.amt, F.all.disb, n0);
+  h += rrow('Repeat clients&rsquo; share of disbursements', F.repeat.disb, F.all.disb);
+  document.querySelector('#mbFunnelT tbody').innerHTML = h;
+  document.getElementById('mbFunnelNote').innerHTML = '<b>Cohort view:</b> every application is counted in the month it was submitted, and its approval / disbursement in that same month, whatever day it happened (so November&rsquo;s approvals and take-up are still moving; approval and take-up defaults for the model use the mature months January&ndash;October). <b>New client</b> = no earlier loan with Volta (first application, or re-application after earlier applications that never became a loan); <b>repeat</b> = had at least one earlier loan (VoltaStoreDB history back to 2019, matched by personal number). <b>Approval</b> = underwriting approved (status 16) or signed; <b>disbursement</b> = signed loan (CRM status 1 / 5 / 11), amount = the fixed sale amount (<code>base_grand_total</code>). Single-payment sales (' + n0(sumI(D.single, ACT)) + ' in Jan&ndash;Nov) are outside the loan funnel. Applications are not de-duplicated: ' + pct(sumI(D.dup7, ACT) / A('apps')) + ' are a repeat application by the same person within 7 days.';
+
+  // ---------- 1.2 GA4 ----------
+  zebra = 0;
+  const gaOrder = Object.keys(D.gaCh).sort((a, b) => sumI(D.gaCh[b], ACT) - sumI(D.gaCh[a], ACT));
+  h = title('GA4 sessions by channel, 2026') + head('Channel', '<td>Jan&ndash;Nov</td><td>Share</td>');
+  const gaRow = (label, arr, cls) => '<tr class="' + (cls || (zebra++ % 2 ? 'logi-light' : 'logi-white')) + '"><td>' + label + '</td>' + arr.map((v, i) => '<td' + (i === FC ? ' class="mb-fc"' : '') + '>' + n0(v) + '</td>').join('') + '<td>' + n0(sumI(arr, ACT)) + '</td><td>' + pct(sumI(arr, ACT) / sessA) + '</td></tr>';
+  gaOrder.forEach(c => { h += gaRow(esc(c) + (D.paidCh.includes(c) ? ' <small>(paid)</small>' : ''), D.gaCh[c]); });
+  h += gaRow('Total', D.sessions, 'logi-total');
+  h += '<tr class="mb-rate"><td>Paid share of sessions</td>' + D.months.map((m, i) => '<td>' + pct(div(paidSess[i], D.sessions[i]), 0) + '</td>').join('') + '<td>' + pct(sumI(paidSess, ACT) / sessA) + '</td><td></td></tr>';
+  document.querySelector('#mbGaT tbody').innerHTML = h;
+
+  // ---------- 1.3 UTM ----------
+  const utmMediaSpend = { 'Meta (paid social)': sumI(D.spend['Meta Ads'], [9, 10]), 'Google Ads': sumI(D.spend['Google Ads'], [9, 10]), 'SMS / Email': sumI(D.spend['SMS'] || zero(), [9, 10]) };
+  const renderUtm = mode => {
+    const U = mode === 'first' ? D.utmFirst : D.utmLast;
+    const chs = Object.keys(U).sort((a, b) => (U[b].new.disb + U[b].repeat.disb) - (U[a].new.disb + U[a].repeat.disb));
+    const T = { apps: 0, appr: 0, disb: 0, nd: 0, amt: 0, na: 0 };
+    chs.forEach(c => { const u = U[c]; T.apps += u.new.apps + u.repeat.apps; T.appr += u.new.appr + u.repeat.appr; T.disb += u.new.disb + u.repeat.disb; T.nd += u.new.disb; T.na += u.new.apps; T.amt += u.new.amt + u.repeat.amt; });
+    zebra = 0;
+    let t = title('Oct&ndash;Nov 2026, ' + (mode === 'first' ? 'first-click' : 'last-click') + ' UTM channel of the application', 13);
+    t += '<tr class="logi-head"><td>Channel</td><td>Applications</td><td>of which new</td><td>Approvals</td><td>Disbursements</td><td>of which new</td><td>Share of new disb.</td><td>Disbursed &#8382;</td><td>App &rarr; approval</td><td>Approval &rarr; disb.</td><td>Media spend Oct&ndash;Nov</td><td>CAC (media, new)</td><td>CPA (media)</td></tr>';
+    chs.forEach(c => {
+      const u = U[c], apps = u.new.apps + u.repeat.apps, appr = u.new.appr + u.repeat.appr, disb = u.new.disb + u.repeat.disb, sp = utmMediaSpend[c];
+      t += '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + esc(c) + '</td><td>' + n0(apps) + '</td><td>' + n0(u.new.apps) + '</td><td>' + n0(appr) + '</td><td>' + n0(disb) + '</td><td>' + n0(u.new.disb) + '</td><td>' + pct(u.new.disb / T.nd) + '</td><td>' + n0(u.new.amt + u.repeat.amt) + '</td><td>' + pct(div(appr, apps)) + '</td><td>' + pct(div(disb, appr)) + '</td><td>' + (sp ? gel(sp) : (c === 'No UTM' ? DASH : '&#8382;0')) + '</td><td>' + (sp ? gel(div(sp, u.new.disb)) : DASH) + '</td><td>' + (sp ? gel(div(sp, apps)) : DASH) + '</td></tr>';
+    });
+    t += '<tr class="logi-total"><td>Total</td><td>' + n0(T.apps) + '</td><td>' + n0(T.na) + '</td><td>' + n0(T.appr) + '</td><td>' + n0(T.disb) + '</td><td>' + n0(T.nd) + '</td><td>100%</td><td>' + n0(T.amt) + '</td><td>' + pct(T.appr / T.apps) + '</td><td>' + pct(T.disb / T.appr) + '</td><td>' + gel(sumI(media, [9, 10])) + '</td><td>' + gel(sumI(media, [9, 10]) / T.nd) + '</td><td>' + gel(sumI(media, [9, 10]) / T.apps) + '</td></tr>';
+    document.querySelector('#mbUtmT tbody').innerHTML = t;
+  };
+  renderUtm('last');
+  document.getElementById('mbAttr').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; [...e.currentTarget.children].forEach(x => x.classList.toggle('active', x === b)); renderUtm(b.dataset.v); });
+  const covOct = div(D.utmCov[9] + D.utmCov[10], F.all.apps[9] + F.all.apps[10]);
+  document.getElementById('mbUtmNote').innerHTML = '<b>Attribution model:</b> the website&rsquo;s own UTM tracking (<code>utm_conversions</code>, one row per application) &mdash; <b>last click</b> = the channel of the session that submitted the application, <b>first click</b> = the channel of the person&rsquo;s first tracked visit. Only October&ndash;November are shown because tracking became reliable on 23 September 2026 (cookie / customer stitching): UTM covers ' + pct(covOct, 0) + ' of applications in Oct&ndash;Nov, against ' + D.months.slice(3, 8).map((m, i) => pct(div(D.utmCov[i + 3], F.all.apps[i + 3]), 0)).join(' / ') + ' in April&ndash;August (IP-based, low confidence). Organic search last-clicks are largely brand searches (&ldquo;volta&rdquo;) by people who first saw an ad &mdash; compare the first-click view. Media spend: Meta = paid social, Google Ads = paid search incl. Shopping / Display / Performance Max; organic channels have no media cost (non-media costs are not split by channel).';
+
+  // ---------- 1.4 self-reported ----------
+  const SRC = Object.keys(D.self).sort((a, b) => sumI(D.self[b].disb, ACT) - sumI(D.self[a].disb, ACT));
+  zebra = 0;
+  h = title('Disbursements by self-reported source &mdash; all clients (new clients in brackets)') + head('Source', '<td>Jan&ndash;Nov</td><td>Share</td>');
+  const selfTot = sumI(SRC.reduce((s, c) => add(s, D.self[c].disb), zero()), ACT);
+  SRC.forEach(c => {
+    const d = D.self[c];
+    h += '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + esc(c) + '</td>' + d.disb.map((v, i) => '<td' + (i === FC ? ' class="mb-fc"' : '') + '>' + n0(v) + ' <small>(' + n0(d.newDisb[i]) + ')</small></td>').join('') + '<td>' + n0(sumI(d.disb, ACT)) + ' <small>(' + n0(sumI(d.newDisb, ACT)) + ')</small></td><td>' + pct(sumI(d.disb, ACT) / selfTot) + '</td></tr>';
+  });
+  h += '<tr class="mb-rate"><td>Applications with a source answer</td>' + D.months.map((m, i) => '<td>' + pct(div(D.selfCov[i], F.all.apps[i]), 0) + '</td>').join('') + '<td>' + pct(sumI(D.selfCov, ACT) / A('apps'), 0) + '</td><td></td></tr>';
+  document.querySelector('#mbSelfT tbody').innerHTML = h;
+  document.getElementById('mbSelfNote').innerHTML = 'What the client answered to &ldquo;how did you hear about Volta&rdquo;: the <b>application form</b> (March&ndash;August; the question left the form with the new CRM) and, from mid-September, the <b>operator&rsquo;s call interview</b> (asked only of the applications that reach a call, hence the low coverage). This is the only channel signal for the spring&ndash;summer months and the only one that sees <b>TikTok, influencers and recommendations</b>; it is a stated source, not tracked attribution.';
+
+  // ---------- 2.1 spend ----------
+  zebra = 0;
+  h = title('Marketing spend, 2026 (&#8382;)') + head('Category');
+  h += sub('Media (paid advertising)');
+  D.media.forEach(c => { h += row(esc(c), D.spend[c], n0); });
+  h += row('<b>Media total</b>', media, n0);
+  h += sub('Non-media (agency, content, tools, events)');
+  D.nonMedia.forEach(c => { h += row(esc(c), D.spend[c], n0); });
+  h += row('<b>Non-media total</b>', nonm, n0);
+  h += '<tr class="logi-total"><td>Total marketing</td>' + total.map(v => '<td>' + n0(v) + '</td>').join('') + '<td>' + n0(sumI(total, ACT)) + '</td><td>' + n0(sumI(total, Y)) + '</td></tr>';
+  h += rrow('Non-media share', nonm, total);
+  h += sub('Cross-check: what the platforms charged vs what Oris booked');
+  const OC = D.orisCheck, pad = a => [...a, null];
+  h += row('Meta &mdash; platform (API)', pad(OC['Meta (platform)']), n0) + row('Meta &mdash; Oris (ფეისბუქის ხარჯები)', pad(OC['Meta (Oris)']), n0);
+  h += row('Google &mdash; platform (API)', pad(OC['Google (platform)']), n0) + row('Google &mdash; Oris (GOOGLE)', pad(OC['Google (Oris)']), n0);
+  document.querySelector('#mbSpendT tbody').innerHTML = h;
+  const gapMeta = sumI(OC['Meta (platform)'], ACT) - sumI(OC['Meta (Oris)'], ACT), gapG = sumI(OC['Google (platform)'], ACT) - sumI(OC['Google (Oris)'], ACT);
+  document.getElementById('mbSpendNote').innerHTML = '<b>Media</b> = the platforms&rsquo; own spend (Meta Ads and Google Ads APIs, USD converted at the NBG rate of each day; Meta January from Oris, the ad account starts on 6 February), plus outdoor advertising (ALMA, booked under &ldquo;advertising services&rdquo;; the GA4 source <i>outdoor_banners / metro</i> suggests metro banners &mdash; to confirm) and the SMS panel. <b>Non-media</b> = Oris marketing accounts by counterparty: Claret Horizon service fees (largest item; to confirm whether these include any media buying), Web Expert (digital agency), video production / influencers / content creators, software, events, branding and print. Oris is booked through 30 November; non-media costs are by booking date (e.g. Claret&rsquo;s December 2025 fee is booked in February), so single months are lumpy &mdash; read CAC over several months. <b>Gap:</b> the platforms charged ' + gelK(gapMeta) + ' (Meta) and ' + gelK(gapG) + ' (Google) more than Oris shows on those lines in Jan&ndash;Nov &mdash; part of the ad spend is paid in a way Oris does not record under marketing (another card / entity?); the media figures here use the platforms&rsquo; numbers.';
+
+  // ---------- 2.2 CAC ----------
+  zebra = 0;
+  const newGp = F.new.amt.map((a, i) => a * gpPct[i]);
+  h = title('Acquisition cost, 2026 (&#8382;) &mdash; media only and total marketing') + head('Metric');
+  h += sub('Media only');
+  h += rrow('Cost per paid session (CPS)', media, paidSess, v => fin(v) ? '&#8382;' + v.toFixed(2) : DASH);
+  h += rrow('Cost per session (all sessions)', media, D.sessions, v => fin(v) ? '&#8382;' + v.toFixed(2) : DASH);
+  h += rrow('Cost per application (CPA)', media, F.all.apps, n1);
+  h += rrow('Cost per approval', media, F.all.appr, n0);
+  h += rrow('CAC &mdash; per new-client disbursement', media, F.new.disb, n0);
+  h += rrow('CAC as % of new clients&rsquo; disbursed amount', media, F.new.amt);
+  h += rrow('CAC as % of new clients&rsquo; gross profit', media, newGp);
+  h += sub('Total marketing (media + non-media)');
+  h += rrow('Cost per application (CPA)', total, F.all.apps, n1);
+  h += rrow('Cost per approval', total, F.all.appr, n0);
+  h += rrow('CAC &mdash; per new-client disbursement', total, F.new.disb, n0);
+  h += rrow('CAC as % of new clients&rsquo; disbursed amount', total, F.new.amt);
+  h += rrow('CAC as % of new clients&rsquo; gross profit', total, newGp);
+  h += rrow('Blended cost per disbursement (new + repeat)', total, F.all.disb, n0);
+  document.querySelector('#mbCacT tbody').innerHTML = h;
+  document.getElementById('mbCacNote').innerHTML = '<b>CAC</b> counts only disbursements to <b>new clients</b> &mdash; repeat clients come back with almost no marketing cost (' + pct(Rp('disb') / A('disb'), 0) + ' of all disbursements), and including them would make CAC look ' + pct(1 - cacBlend / cacTotal, 0) + ' cheaper than it is. <b>Gross profit</b> of a loan = retail margin (sale price &minus; cost of goods, Sales Monthly) + the installment markup (from September, when the schedule markup is separate from the price) &mdash; contractual, before credit losses. Cohort months: cost of the month &divide; the month&rsquo;s applications that were disbursed.';
+
+  // ---------- 2.3 channel ranking ----------
+  const U = D.utmLast;
+  const rk = [];
+  [['Meta (paid social)', 'Meta Ads'], ['Google Ads', 'Google Ads']].forEach(([ch, sp]) => { const s = sumI(D.spend[sp], [9, 10]); rk.push({ ch, basis: 'UTM last click, Oct&ndash;Nov', spend: s, nd: U[ch] ? U[ch].new.disb : 0, apps: U[ch] ? U[ch].new.apps + U[ch].repeat.apps : 0 }); });
+  // first-click view of the same two channels
+  [['Meta (paid social)', 'Meta Ads'], ['Google Ads', 'Google Ads']].forEach(([ch, sp]) => { const s = sumI(D.spend[sp], [9, 10]); const u = D.utmFirst[ch]; rk.push({ ch: ch, basis: 'UTM first click, Oct&ndash;Nov', spend: s, nd: u ? u.new.disb : 0, apps: u ? u.new.apps + u.repeat.apps : 0 }); });
+  // self-reported, April-August: Facebook + Instagram vs Meta; Google vs Google Ads
+  const AU = [3, 4, 5, 6, 7];
+  const sr = k => D.self[k] ? sumI(D.self[k].newDisb, AU) : 0;
+  rk.push({ ch: 'Facebook + Instagram (stated)', basis: 'Self-reported, Apr&ndash;Aug', spend: sumI(D.spend['Meta Ads'], AU), nd: sr('Facebook') + sr('Instagram'), apps: null });
+  rk.push({ ch: 'Google (stated)', basis: 'Self-reported, Apr&ndash;Aug', spend: sumI(D.spend['Google Ads'], AU), nd: sr('Google'), apps: null });
+  rk.push({ ch: 'TikTok (stated)', basis: 'Self-reported, Apr&ndash;Aug', spend: 0, nd: sr('TikTok'), apps: null, note: 'no TikTok spend found in the ad APIs or Oris' });
+  rk.push({ ch: 'Outdoor banners (stated)', basis: 'Self-reported, Apr&ndash;Aug', spend: sumI(D.spend['Outdoor (ALMA)'], AU), nd: sr('Outdoor banner'), apps: null });
+  ['SEO / organic search', 'Organic social', 'Direct', 'Referral / partners', 'SMS / Email'].forEach(ch => { if (U[ch]) rk.push({ ch, basis: 'UTM last click, Oct&ndash;Nov', spend: ch === 'SMS / Email' ? sumI(D.spend['SMS'], [9, 10]) : 0, nd: U[ch].new.disb, apps: U[ch].new.apps + U[ch].repeat.apps }); });
+  rk.forEach(r => { r.cac = r.nd ? r.spend / r.nd : null; });
+  zebra = 0;
+  h = title('Channels ranked by media CAC within each attribution source (cheapest first); channels without media cost below', 7);
+  h += '<tr class="logi-head"><td>Channel</td><td>Basis</td><td>Media spend</td><td>New-client disbursements</td><td>CAC (media)</td><td>Applications</td><td>Comment</td></tr>';
+  ['UTM last click, Oct&ndash;Nov', 'UTM first click, Oct&ndash;Nov', 'Self-reported, Apr&ndash;Aug'].forEach(basis => {
+    h += sub(basis.replace('UTM', 'Tracked UTM,').replace('Self-reported', 'Client&rsquo;s own answer,'), 7);
+    const grp = rk.filter(r => r.basis === basis);
+    const paidRk = grp.filter(r => r.spend > 0 && r.cac !== null).sort((a, b) => a.cac - b.cac);
+    paidRk.forEach((r, k) => { h += '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + (k + 1) + '. ' + r.ch + '</td><td>' + r.basis + '</td><td>' + gel(r.spend) + '</td><td>' + n0(r.nd) + '</td><td' + (paidRk.length > 1 && k === 0 ? ' class="mb-best"' : (paidRk.length > 1 && k === paidRk.length - 1 ? ' class="mb-worst"' : '')) + '>' + gel(r.cac) + '</td><td>' + (r.apps === null ? DASH : n0(r.apps)) + '</td><td class="mb-l">' + (r.note || '') + '</td></tr>'; });
+    grp.filter(r => !(r.spend > 0 && r.cac !== null)).forEach(r => { h += '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + r.ch + '</td><td>' + r.basis + '</td><td>' + gel(r.spend) + '</td><td>' + n0(r.nd) + '</td><td>' + (r.spend ? DASH : '&#8382;0 media') + '</td><td>' + (r.apps === null ? DASH : n0(r.apps)) + '</td><td class="mb-l">' + (r.note || (r.spend ? 'almost nobody names it as their source' : 'no direct media cost; partly driven by paid exposure (brand search, retargeting)')) + '</td></tr>'; });
+  });
+  document.querySelector('#mbRankT tbody').innerHTML = h;
+  document.getElementById('mbRankNote').innerHTML = 'Two independent attribution sources are shown side by side because neither covers the whole year: tracked UTM (reliable from October) and the client&rsquo;s own answer (April&ndash;August). They agree on the order: <b>Meta brings new clients far cheaper than Google Ads</b>. Non-media costs are not attributable to channels and are left out of channel CAC.';
+
+  // ---------- 2.4 seasonality ----------
+  const disbIdx = F.all.disb.map(v => v / (sumI(F.all.disb, Y) / 12));
+  const e2e = F.all.disb.map((v, i) => div(v, D.sessions[i]));
+  const cacM = total.map((v, i) => div(v, F.new.disb[i]));
+  const crM = F.all.apps.map((v, i) => div(v, D.sessions[i]));
+  const ext = (arr, idx, best) => { let b = null; idx.forEach(i => { if (fin(arr[i]) && (b === null || (best ? arr[i] > arr[b] : arr[i] < arr[b]))) b = i; }); return b; };
+  const markOf = (arr, lowGood) => { const m = {}; const hi = ext(arr, ACT, true), lo = ext(arr, ACT, false); m[hi] = lowGood ? 'mb-worst' : 'mb-best'; m[lo] = lowGood ? 'mb-best' : 'mb-worst'; return m; };
+  zebra = 0;
+  h = title('Seasonality, 2026 &mdash; green = best month, red = worst (January&ndash;November; December forecast)') + head('Metric', '<td>Jan&ndash;Nov</td><td></td>');
+  const srow = (label, arr, f, mark, aggv) => '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + label + '</td>' + arr.map((v, i) => '<td class="' + (i === FC ? 'mb-fc ' : '') + (mark[i] || '') + '">' + f(v) + '</td>').join('') + '<td>' + f(aggv) + '</td><td></td></tr>';
+  h += srow('Disbursements (seasonality index, average month = 1.00)', disbIdx, v => fin(v) ? v.toFixed(2) : DASH, markOf(disbIdx), null);
+  h += srow('Visit &rarr; application', crM, v => pct(v, 2), markOf(crM), crA);
+  h += srow('End-to-end (disb. &divide; sessions)', e2e, v => pct(v, 2), markOf(e2e), A('disb') / sessA);
+  h += srow('Approval rate &mdash; new clients', F.new.appr.map((v, i) => div(v, F.new.apps[i])), pct, markOf(F.new.appr.map((v, i) => div(v, F.new.apps[i]))), arNew);
+  h += srow('CAC, total marketing (&#8382;)', cacM, n0, markOf(cacM, true), cacTotal);
+  document.querySelector('#mbSeasT tbody').innerHTML = h;
+
+  // ---------- 2.5 LTV ----------
+  zebra = 0;
+  h = title('Revenue per client and LTV / CAC', 3) + '<tr class="logi-head"><td>Item</td><td>Value</td><td>How it is calculated</td></tr>';
+  const lrow = (a, b, c) => '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + a + '</td><td>' + b + '</td><td class="mb-l">' + c + '</td></tr>';
+  h += lrow('Average loan (sale amount)', gel(avgLoan), 'Disbursed amount &divide; disbursements, Jan&ndash;Nov 2026');
+  h += lrow('Retail gross margin', pct(div(sumI(D.gmPct.map((g, i) => g * F.all.amt[i]), ACT), A('amt'))), '(sale price &minus; cost of goods) &divide; sale price, installment sales, Sales Monthly');
+  h += lrow('Installment markup (Sep&ndash;Nov)', pct(div(sumI(D.mkPct.map((g, i) => g * F.all.amt[i]), [8, 9, 10]), sumI(F.all.amt, [8, 9, 10]))), 'Schedule + advance &minus; price, as % of the price (before September the markup is inside the price, so it is already in the margin)');
+  h += lrow('Gross profit per loan', gel(gpLoan) + ' <small>(' + pct(gpYear) + ')</small>', 'Jan&ndash;Nov weighted; current pricing (Sep&ndash;Nov) gives ' + pct(gpRecent) + ' = ' + gel(avgLoan * gpRecent) + ' per loan');
+  h += lrow('Loans per client in 24 months', loansPerCust.toFixed(2), 'Clients whose first loan was in 2023&ndash;2024: all their loans within 24 months of the first (' + pct(cameBack, 0) + ' came back for at least one more)');
+  h += lrow('LTV (gross profit, 24 months)', gel(ltv), 'Gross profit per loan &times; loans per client; before credit losses and funding cost');
+  h += lrow('CAC &mdash; total marketing / media only', gel(cacTotal) + ' / ' + gel(cacMedia), 'Jan&ndash;Nov 2026, new-client disbursements');
+  h += lrow('<b>LTV / CAC</b>', '<b>' + (ltv / cacTotal).toFixed(1) + '&times;</b> / ' + (ltv / cacMedia).toFixed(1) + '&times;', 'Rule of thumb: above 3&times; acquisition is profitable; here even the first loan&rsquo;s gross profit covers CAC ' + (gpLoan / cacTotal).toFixed(1) + '&times;');
+  document.querySelector('#mbLtvT tbody').innerHTML = h;
+  document.getElementById('mbLtvNote').innerHTML = 'Volta earns on a client mainly through the <b>retail margin</b> on the goods and, since September, the <b>installment markup</b>; there is no separate interest or commission line. Credit losses are not deducted (the portfolio carries about 12% of loans 90+ days overdue) &mdash; LTV here is an upper bound.';
+
+  // ---------- Findings ----------
+  const newApprBefore = div(sumI(F.new.appr, [0, 1, 2, 3, 4, 5, 6, 7]), sumI(F.new.apps, [0, 1, 2, 3, 4, 5, 6, 7])), newApprAfter = div(sumI(F.new.appr, [8, 9]), sumI(F.new.apps, [8, 9]));
+  const metaR = rk[0], gR = rk[1];
+  const best = ext(disbIdx, ACT, true), worst = ext(disbIdx, ACT, false), cBest = ext(cacM, ACT, false), cWorst = ext(cacM, ACT, true);
+  const fnd = [
+    '<b>The funnel leaks most at approval.</b> Of every 100 applications ' + Math.round(arAll * 100) + ' are approved and ' + Math.round(arAll * tuAll * 100) + ' become a loan; ' + pct(crA, 1) + ' of sessions turn into an application. New clients are approved far less often than repeat clients (' + pct(arNew, 0) + ' vs ' + pct(arRep, 0) + ') &mdash; most marketing-driven applications are rejected or withdrawn before underwriting.',
+    '<b>Approval of new clients fell from ' + pct(newApprBefore, 0) + ' (Jan&ndash;Aug) to ' + pct(newApprAfter, 0) + ' (Sep&ndash;Oct)</b> after the new CRM / scoring went live, while applications kept growing &mdash; so the same spend now buys fewer loans and CAC rose from ' + gel(div(sumI(total, [0, 1, 2, 3, 4, 5, 6, 7]), sumI(F.new.disb, [0, 1, 2, 3, 4, 5, 6, 7]))) + ' to ' + gel(div(sumI(total, [8, 9, 10]), sumI(F.new.disb, [8, 9, 10]))) + '. The biggest 2027 lever is pre-qualifying traffic (eligibility check on the site, targeting) rather than buying more sessions.',
+    '<b>Repeat clients are ' + pct(Rp('disb') / A('disb'), 0) + ' of disbursements and cost almost nothing to bring.</b> CAC on new clients is ' + gel(cacTotal) + ' (total marketing) vs a misleading blended ' + gel(cacBlend) + '. ' + pct(cameBack, 0) + ' of first-time clients take another loan within two years; a re-offer program at payoff (SMS, call-backs, pre-approved limits) is the cheapest way to grow volume.',
+    '<b>Meta is the cheapest paid channel, Google Ads the most expensive:</b> ' + gel(metaR.cac) + ' vs ' + gel(gR.cac) + ' per new-client loan (last click, Oct&ndash;Nov); first-click UTM and the client&rsquo;s own answers (Apr&ndash;Aug) give the same order. Grow Meta; cut Google Shopping / Performance Max back to search on brand and high-intent terms and re-test.',
+    '<b>Non-media costs are ' + pct(nonmA / totA, 0) + ' of marketing spend</b> (agency fees alone ' + gelK(sumI(D.spend['Agency fee (Claret Horizon)'], ACT)) + '), which doubles CAC from ' + gel(cacMedia) + ' (media) to ' + gel(cacTotal) + '. The 2027 budget should plan media and fixed costs separately: fixed costs do not scale with volume.',
+    '<b>Seasonality:</b> the strongest month was ' + MN[best] + ' (index ' + disbIdx[best].toFixed(2) + '), the weakest ' + MN[worst] + ' (' + disbIdx[worst].toFixed(2) + '); CAC was best in ' + MN[cBest] + ' (' + gel(cacM[cBest]) + ') and worst in ' + MN[cWorst] + ' (' + gel(cacM[cWorst]) + '). 2026 is a growth year, so part of the low January&ndash;March level is growth, not season.',
+    '<b>Unit economics are healthy:</b> gross profit per loan ' + gel(gpLoan) + ' covers total CAC ' + (gpLoan / cacTotal).toFixed(1) + '&times; on the first loan; LTV / CAC ' + (ltv / cacTotal).toFixed(1) + '&times; before credit losses. There is room to spend more per client if approval rates hold. <b>Fix tracking first</b>: platform spend vs Oris differs by ' + gelK(gapMeta + gapG) + ', TikTok spend is not recorded anywhere, and UTM only became reliable in late September.'
+  ];
+  document.getElementById('mbFindings').innerHTML = fnd.map(x => '<li>' + x + '</li>').join('');
+
+  // ---------- 3. 2027 model ----------
+  const recent = [8, 9, 10];
+  const R3 = [7, 8, 9];   // last three mature months for approval / take-up
+  const base = {
+    cr: crA, ar: arAll, tu: tuAll, loan: avgLoan, gp: gpRecent, cac: cacMedia,
+    newShare: Nw('disb') / A('disb'), paidShare: sumI(paidSess, ACT) / sessA, cps: mediaA / sumI(paidSess, ACT),
+    nonMedia: sumI(nonm, Y)
+  };
+  const SC = {
+    cons: { name: 'Conservative', cr: div(sumI(F.all.apps, recent), sumI(D.sessions, recent)), ar: div(sumI(F.all.appr, R3), sumI(F.all.apps, R3)), tu: div(sumI(F.all.disb, R3), sumI(F.all.appr, R3)), cac: div(sumI(media, recent), sumI(F.new.disb, recent)) * 1.1, loan: div(sumI(F.all.amt, recent), sumI(F.all.disb, recent)),
+      why: 'Today&rsquo;s run-rate carried into 2027: conversion and approval as in the last mature months (after the new scoring), CAC = Sep&ndash;Nov level +10% (rising auction prices, no channel shift), average loan as in Sep&ndash;Nov (smaller tickets, so more loans for the same volume).' },
+    base: { name: 'Base', cr: base.cr, ar: base.ar, tu: base.tu, cac: base.cac, loan: base.loan,
+      why: '2026 full-year actuals (approval / take-up on the mature months Jan&ndash;Oct): assumes the post-September dip in approvals is partly recovered by scoring calibration.' },
+    amb: { name: 'Ambitious', cr: base.cr * 1.15, ar: base.ar * 1.10, tu: Math.min(0.95, base.tu + 0.05), cac: base.cac * 0.85, loan: base.loan,
+      why: 'Site / form optimization and an on-site eligibility pre-check (+15% visit &rarr; application), scoring tuned for repeat and pre-qualified clients (+10% approval), faster signing and delivery (+5 pp take-up), budget shifted from Google to Meta and retention (&minus;15% CAC).' }
+  };
+  const seasDef = disbIdx.slice();
+  const st = window.__mbState || (window.__mbState = { mode: 'target', ttype: 'volume', target: '', budget: '', cr: base.cr, ar: base.ar, tu: base.tu, loan: base.loan, gp: base.gp, cac: base.cac, newShare: base.newShare, paidShare: base.paidShare, cps: base.cps, nonMedia: base.nonMedia, seas: seasDef.slice(), chShare: null });
+  // channel shares (Oct-Nov): sessions from GA4, applications / new disbursements from UTM last click
+  const CHS = ['Meta (paid social)', 'Google Ads', 'SEO / organic search', 'Organic social', 'Direct', 'Referral / partners', 'SMS / Email', 'Other / unassigned'];
+  const chKey = c => (c === 'No UTM' || c === 'Other / unassigned') ? 'Other / unassigned' : c;
+  const shS = {}, shA = {}, shN = {};
+  CHS.forEach(c => { shS[c] = 0; shA[c] = 0; shN[c] = 0; });
+  let tS = 0, tA = 0, tN = 0;
+  Object.keys(D.gaCh).forEach(c => { const v = sumI(D.gaCh[c], [9, 10]); shS[chKey(c)] += v; tS += v; });
+  Object.keys(D.utmLast).forEach(c => { const u = D.utmLast[c]; shA[chKey(c)] += u.new.apps + u.repeat.apps; shN[chKey(c)] += u.new.disb; tA += u.new.apps + u.repeat.apps; tN += u.new.disb; });
+  CHS.forEach(c => { shS[c] /= tS; shA[c] /= tA; shN[c] /= tN; });
+  if (!st.chShare) { const m = sumI(D.spend['Meta Ads'], [9, 10]), g = sumI(D.spend['Google Ads'], [9, 10]); st.chShare = { 'Meta (paid social)': m / (m + g), 'Google Ads': g / (m + g) }; }
+
+  const FIELDS = [
+    ['loan', 'Average loan (&#8382;)', '2026: ' + gel(base.loan), 1, 0],
+    ['gp', 'Gross profit per loan, % of loan', 'Sep&ndash;Nov 2026: ' + pct(base.gp), 100, 1],
+    ['cr', 'Visit &rarr; Application CR, %', '2026: ' + pct(base.cr, 2), 100, 2],
+    ['ar', 'Approval rate, %', '2026 (Jan&ndash;Oct): ' + pct(base.ar), 100, 1],
+    ['tu', 'Take-up (approval &rarr; disbursement), %', '2026 (Jan&ndash;Oct): ' + pct(base.tu), 100, 1],
+    ['newShare', 'New clients&rsquo; share of disbursements, %', '2026: ' + pct(base.newShare), 100, 1],
+    ['cac', 'Target CAC, media (&#8382; per new client)', '2026: ' + gel(base.cac) + ' (total incl. non-media ' + gel(cacTotal) + ')', 1, 0],
+    ['paidShare', 'Paid share of sessions, %', '2026: ' + pct(base.paidShare), 100, 1],
+    ['cps', 'Media cost per paid session (&#8382;)', '2026: &#8382;' + base.cps.toFixed(2), 1, 2],
+    ['nonMedia', 'Non-media budget 2027 (&#8382;, year)', '2026 incl. Dec F: ' + gel(base.nonMedia), 1, 0]
+  ];
+  const inp = (k, v, dec) => '<input type="number" step="any" data-k="' + k + '" value="' + (v === '' || v === null ? '' : (+v).toFixed(dec)) + '">';
+  const renderInputs = () => {
+    let t = '<h4>Inputs &mdash; change the yellow cells</h4>';
+    t += '<div class="mb-row"><span>Mode</span><select data-k="mode"><option value="target"' + (st.mode === 'target' ? ' selected' : '') + '>Target &rarr; budget</option><option value="budget"' + (st.mode === 'budget' ? ' selected' : '') + '>Fixed budget &rarr; result</option></select></div>';
+    t += '<div class="mb-row"><span>Target type</span><select data-k="ttype"><option value="volume"' + (st.ttype === 'volume' ? ' selected' : '') + '>Disbursed volume (&#8382;)</option><option value="gp"' + (st.ttype === 'gp' ? ' selected' : '') + '>Gross profit (&#8382;)</option><option value="count"' + (st.ttype === 'count' ? ' selected' : '') + '>Number of disbursements</option></select></div>';
+    t += '<div class="mb-row"><span><b>Target 2027</b><small>empty = enter your own figure</small></span>' + inp('target', st.target, 0) + '</div>';
+    t += '<div class="mb-row"><span><b>Total marketing budget 2027 (&#8382;)</b><small>used in &ldquo;Fixed budget&rdquo; mode</small></span>' + inp('budget', st.budget, 0) + '</div>';
+    t += '<div class="mb-btns"><button type="button" class="mb-btn alt" data-fill="1">Target = 2026 level</button><button type="button" class="mb-btn alt" data-fill="1.25">2026 +25%</button><button type="button" class="mb-btn alt" data-fill="1.5">2026 +50%</button></div>';
+    t += '<div class="mb-sep"></div>';
+    FIELDS.forEach(([k, l, s, mul, dec]) => { t += '<div class="mb-row"><span>' + l + '<small>' + s + '</small></span>' + inp(k, st[k] * mul, dec) + '</div>'; });
+    t += '<div class="mb-btns"><span style="font-size:11.5px;align-self:center">Load scenario:</span><button type="button" class="mb-btn" data-sc="cons">Conservative</button><button type="button" class="mb-btn" data-sc="base">Base</button><button type="button" class="mb-btn" data-sc="amb">Ambitious</button></div>';
+    document.getElementById('mbInputs').innerHTML = t;
+  };
+  const mulOf = k => { const f = FIELDS.find(x => x[0] === k); return f ? f[3] : 1; };
+  const y26 = { volume: sumI(F.all.amt, Y), gp: sumI(F.all.amt.map((a, i) => a * gpPct[i]), Y), count: sumI(F.all.disb, Y) };
+  // the chain for a parameter set p and target t -> everything
+  const calc = (p, t, ttype) => {
+    const disb = ttype === 'count' ? t : ttype === 'gp' ? t / (p.loan * p.gp) : t / p.loan;
+    const nw = disb * p.newShare, appr = disb / p.tu, apps = appr / p.ar, sess = apps / p.cr, paid = sess * p.paidShare;
+    const mCac = nw * p.cac, mCps = paid * p.cps;
+    return { disb, nw, rep: disb - nw, appr, apps, sess, paid, mCac, mCps, total: mCac + p.nonMedia, vol: disb * p.loan, gpv: disb * p.loan * p.gp, cacT: (mCac + p.nonMedia) / nw };
+  };
+  const calcBudget = (p, B) => {
+    const m = Math.max(0, B - p.nonMedia), nw = m / p.cac, disb = nw / p.newShare, appr = disb / p.tu, apps = appr / p.ar, sess = apps / p.cr, paid = sess * p.paidShare;
+    return { disb, nw, rep: disb - nw, appr, apps, sess, paid, mCac: m, mCps: paid * p.cps, total: B, vol: disb * p.loan, gpv: disb * p.loan * p.gp, cacT: B / nw };
+  };
+  const step = (l, v, s, key) => '<div class="mb-step' + (key ? ' key' : '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="s">' + (s || '') + '</div></div>';
+  const arrow = '<span class="mb-arrow">&rarr;</span>';
+  const renderPlan = () => {
+    const p = st, t = +st.target, B = +st.budget;
+    const haveT = st.target !== '' && t > 0, haveB = st.budget !== '' && B > 0;
+    let r = null;
+    if (st.mode === 'target' && haveT) r = calc(p, t, st.ttype);
+    if (st.mode === 'budget' && haveB) r = calcBudget(p, B);
+    const ch = document.getElementById('mbChain'), ck = document.getElementById('mbCheck');
+    if (!r) {
+      ch.innerHTML = '<div class="mb-warn">' + (st.mode === 'target' ? 'Enter the 2027 target (or click &ldquo;Target = 2026 level&rdquo;): 2026 incl. the December forecast = ' + gel(y26.volume) + ' disbursed, ' + gel(y26.gp) + ' gross profit, ' + n0(y26.count) + ' disbursements.' : 'Enter the total 2027 marketing budget (2026 incl. December forecast: ' + gel(sumI(total, Y)) + ').') + '</div>';
+      ck.innerHTML = ''; ['mbMonthT', 'mbChanT', 'mbScenT', 'mbSensT'].forEach(id => { document.querySelector('#' + id + ' tbody').innerHTML = ''; });
+      return;
+    }
+    ch.innerHTML = '<h3 style="margin-top:0">' + (st.mode === 'target' ? 'Backwards from the target' : 'Forward from the budget') + '</h3><div class="mb-chain">' +
+      step('Website sessions', n0(r.sess), 'paid ' + n0(r.paid)) + arrow + step('Applications', n0(r.apps), 'CR ' + pct(p.cr, 2)) + arrow + step('Approvals', n0(r.appr), 'approval ' + pct(p.ar)) + arrow +
+      step('Disbursements', n0(r.disb), 'new ' + n0(r.nw) + ' &middot; repeat ' + n0(r.rep), true) + arrow + step('Disbursed volume', gelK(r.vol), 'gross profit ' + gelK(r.gpv)) + '</div><div class="mb-chain">' +
+      step('Media budget (new clients &times; CAC)', gelK(r.mCac), 'CAC ' + gel(p.cac)) + step('+ Non-media', gelK(p.nonMedia), '') + step('= Total marketing budget', gelK(r.total), 'total CAC ' + gel(r.cacT), true) +
+      step('Budget per month', gelK(r.total / 12), 'average') + step('Marketing % of volume', pct(r.total / r.vol), 'LTV / CAC ' + (loansPerCust * p.loan * p.gp / r.cacT).toFixed(1) + '&times;') + '</div>';
+    const gap = r.mCps / r.mCac - 1;
+    let c = '<div class="' + (Math.abs(gap) <= 0.1 ? 'mb-ok' : 'mb-warn') + '"><b>Check:</b> paid sessions &times; CPS = ' + gelK(r.mCps) + ' vs new clients &times; CAC = ' + gelK(r.mCac) + ' (' + (gap >= 0 ? '+' : '') + pct(gap, 0) + '). ' + (Math.abs(gap) <= 0.1 ? 'The two ways agree.' : 'They disagree: with these conversion rates the sessions you need cost ' + (gap > 0 ? 'more' : 'less') + ' than the CAC allows &mdash; either CAC ' + gel(p.cac * (1 + gap)) + ' is realistic, or the conversions must change (visit &rarr; application ' + pct(p.cr * (1 + gap), 2) + ' would close the gap at this CAC).') + '</div>';
+    if (st.mode === 'budget' && haveT) {
+      const need = calc(p, t, st.ttype), sessB = r.sess;
+      c += '<div class="' + (r.disb >= need.disb ? 'mb-ok' : 'mb-warn') + '"><b>Against the target:</b> this budget gives ' + n0(r.disb) + ' disbursements / ' + gelK(r.vol) + ' vs the target&rsquo;s ' + n0(need.disb) + ' / ' + gelK(need.vol) + '. To reach the target with this budget you need CAC ' + gel(r.mCac / need.nw) + ' (now ' + gel(p.cac) + '), or &mdash; keeping CAC and the traffic this budget buys (' + n0(sessB) + ' sessions) &mdash; visit &rarr; application ' + pct(need.apps / sessB, 2) + ' (now ' + pct(p.cr, 2) + '), or approval ' + pct(p.ar * need.disb / r.disb) + ' (now ' + pct(p.ar) + ').</div>';
+    }
+    ck.innerHTML = c;
+
+    // scenarios
+    const tgtFor = () => st.mode === 'target' ? [t, st.ttype] : [r.vol, 'volume'];
+    const [tt, ty] = tgtFor();
+    let s = title('The three scenarios ' + (st.mode === 'target' ? 'for the target entered' : 'for the volume this budget gives') + ' (other inputs as on the left)', 5);
+    s += '<tr class="logi-head"><td>Item</td><td>Conservative</td><td>Base</td><td>Ambitious</td><td>Current inputs</td></tr>';
+    const P = k => Object.assign({}, st, { cr: SC[k].cr, ar: SC[k].ar, tu: SC[k].tu, cac: SC[k].cac, loan: SC[k].loan });
+    const res = { cons: calc(P('cons'), tt, ty), base: calc(P('base'), tt, ty), amb: calc(P('amb'), tt, ty), cur: calc(st, tt, ty) };
+    zebra = 0;
+    const scr = (l, f) => '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + l + '</td>' + ['cons', 'base', 'amb', 'cur'].map(k => '<td>' + f(k) + '</td>').join('') + '</tr>';
+    const pv = k => k === 'cur' ? st : SC[k];
+    s += scr('Visit &rarr; application', k => pct(pv(k).cr, 2)) + scr('Approval rate', k => pct(pv(k).ar)) + scr('Take-up', k => pct(pv(k).tu)) + scr('CAC, media (&#8382;)', k => gel(pv(k).cac)) + scr('Average loan (&#8382;)', k => gel(pv(k).loan));
+    s += scr('Disbursements', k => n0(res[k].disb)) + scr('Applications needed', k => n0(res[k].apps)) + scr('Sessions needed', k => n0(res[k].sess)) + scr('Media budget', k => gel(res[k].mCac)) + scr('<b>Total budget</b>', k => '<b>' + gel(res[k].total) + '</b>') + scr('Total CAC', k => gel(res[k].cacT));
+    s += '<tr class="logi-white"><td>Rationale</td><td class="mb-l">' + SC.cons.why + '</td><td class="mb-l">' + SC.base.why + '</td><td class="mb-l">' + SC.amb.why + '</td><td class="mb-l">Your own inputs.</td></tr>';
+    document.querySelector('#mbScenT tbody').innerHTML = s;
+
+    // sensitivity
+    const SENS = [['cr', 'Visit &rarr; application CR'], ['ar', 'Approval rate'], ['tu', 'Take-up'], ['loan', 'Average loan'], ['newShare', 'New clients&rsquo; share'], ['cac', 'CAC'], ['paidShare', 'Paid share of sessions'], ['cps', 'Cost per paid session']];
+    const b0 = calc(st, tt, ty);
+    zebra = 0;
+    s = title('Total budget needed for the same target when one input changes (others unchanged)', 7) + '<tr class="logi-head"><td>Input</td><td>&minus;10%</td><td>Base</td><td>+10%</td><td>Budget via CAC: &minus;10% / +10%</td><td>Budget via sessions &times; CPS: &minus;10%</td><td>+10%</td></tr>';
+    SENS.forEach(([k, l]) => {
+      const lo = calc(Object.assign({}, st, { [k]: st[k] * 0.9 }), tt, ty), hi = calc(Object.assign({}, st, { [k]: st[k] * 1.1 }), tt, ty);
+      const d = (x, y) => (x / y - 1 >= 0 ? '+' : '') + pct(x / y - 1, 1);
+      s += '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + l + '</td><td>' + gelK(lo.total) + '</td><td>' + gelK(b0.total) + '</td><td>' + gelK(hi.total) + '</td><td>' + d(lo.total, b0.total) + ' / ' + d(hi.total, b0.total) + '</td><td>' + gelK(lo.mCps + st.nonMedia) + ' <small>(' + d(lo.mCps, b0.mCps) + ')</small></td><td>' + gelK(hi.mCps + st.nonMedia) + ' <small>(' + d(hi.mCps, b0.mCps) + ')</small></td></tr>';
+    });
+    document.querySelector('#mbSensT tbody').innerHTML = s;
+
+    // months
+    const cs = st.seas.reduce((a, b) => a + b, 0) || 12;
+    const w = st.seas.map(v => v / cs);
+    zebra = 0;
+    s = title('2027 by month') + '<tr class="logi-head"><td>Item</td>' + MN.map(m => '<td>' + m + '</td>').join('') + '<td>Total</td><td></td></tr>';
+    s += '<tr class="mb-rate"><td>Seasonality coefficient <small>(2026 disbursement index)</small></td>' + st.seas.map((v, i) => '<td><input class="mb-cell" type="number" step="0.01" data-seas="' + i + '" value="' + v.toFixed(2) + '"></td>').join('') + '<td>' + cs.toFixed(2) + '</td><td><button type="button" class="mb-btn alt" data-seasreset="1" style="padding:2px 7px">Reset</button> <button type="button" class="mb-btn alt" data-seasflat="1" style="padding:2px 7px">Flat</button></td></tr>';
+    const mrow = (l, tot, f) => '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + l + '</td>' + w.map(x => '<td>' + f(tot * x) + '</td>').join('') + '<td>' + f(tot) + '</td><td></td></tr>';
+    s += mrow('Sessions', r.sess, n0) + mrow('Paid sessions', r.paid, n0) + mrow('Applications', r.apps, n0) + mrow('Approvals', r.appr, n0) + mrow('Disbursements', r.disb, n0) + mrow('&nbsp;&nbsp;new clients', r.nw, n0) + mrow('Disbursed volume (&#8382;)', r.vol, n0) + mrow('Media budget (&#8382;)', r.mCac, n0);
+    s += '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>Non-media (&#8382;, flat)</td>' + w.map(() => '<td>' + n0(st.nonMedia / 12) + '</td>').join('') + '<td>' + n0(st.nonMedia) + '</td><td></td></tr>';
+    s += '<tr class="logi-total"><td>Total budget (&#8382;)</td>' + w.map(x => '<td>' + n0(r.mCac * x + st.nonMedia / 12) + '</td>').join('') + '<td>' + n0(r.total) + '</td><td></td></tr>';
+    document.querySelector('#mbMonthT tbody').innerHTML = s;
+
+    // channels
+    zebra = 0;
+    s = title('2027 by channel (shares from Oct&ndash;Nov 2026: sessions = GA4, applications and new-client loans = UTM last click)', 9) + '<tr class="logi-head"><td>Channel</td><td>Media budget share</td><td>Media budget</td><td>Sessions</td><td>Applications</td><td>Approvals</td><td>New-client loans</td><td>CAC (media)</td><td>Cost per application</td></tr>';
+    const sumSh = Object.values(st.chShare).reduce((a, b) => a + b, 0) || 1;
+    CHS.forEach(c => {
+      const paidc = c in st.chShare, bsh = paidc ? st.chShare[c] / sumSh : 0, bud = r.mCac * bsh;
+      const apps = r.apps * shA[c], nwc = r.nw * shN[c];
+      s += '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + esc(c) + '</td><td>' + (paidc ? '<input class="mb-cell" type="number" step="1" data-ch="' + esc(c) + '" value="' + (st.chShare[c] * 100).toFixed(0) + '">%' : DASH) + '</td><td>' + (paidc ? n0(bud) : DASH) + '</td><td>' + n0(r.sess * shS[c]) + '</td><td>' + n0(apps) + '</td><td>' + n0(apps * div(r.appr, r.apps)) + '</td><td>' + n0(nwc) + '</td><td>' + (paidc ? gel(div(bud, nwc)) : '&#8382;0') + '</td><td>' + (paidc ? gel(div(bud, apps)) : '&#8382;0') + '</td></tr>';
+    });
+    s += '<tr class="logi-total"><td>Total</td><td>100%</td><td>' + n0(r.mCac) + '</td><td>' + n0(r.sess) + '</td><td>' + n0(r.apps) + '</td><td>' + n0(r.appr) + '</td><td>' + n0(r.nw) + '</td><td>' + gel(r.mCac / r.nw) + '</td><td>' + gel(r.mCac / r.apps) + '</td></tr>';
+    document.querySelector('#mbChanT tbody').innerHTML = s;
+    document.getElementById('mbPlanNote').innerHTML = 'The chain follows the brief: disbursements = target &divide; revenue per disbursement; approvals = disbursements &divide; take-up; applications = approvals &divide; approval rate; sessions = applications &divide; visit &rarr; application CR; paid sessions = sessions &times; paid share; media budget = new-client disbursements &times; target CAC, checked against paid sessions &times; CPS. Gross-profit targets use average loan &times; gross-profit %. Channel rows split the totals by the October&ndash;November shares; a paid channel&rsquo;s budget share changes only its budget and CAC, not the volumes (the volume mix would follow in practice &mdash; use the shares as a starting allocation).';
+  };
+  const rerender = () => renderPlan();
+  renderInputs(); renderPlan();
+  const pi = document.getElementById('mbInputs');
+  pi.addEventListener('change', e => {
+    const k = e.target.dataset.k; if (!k) return;
+    if (k === 'mode' || k === 'ttype') st[k] = e.target.value;
+    else if (k === 'target' || k === 'budget') st[k] = e.target.value === '' ? '' : +e.target.value;
+    else if (e.target.value !== '' && +e.target.value > 0) st[k] = +e.target.value / mulOf(k);
+    rerender();
+  });
+  pi.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.fill) { st.target = Math.round(y26[st.ttype] * +b.dataset.fill); if (st.mode === 'budget') st.budget = Math.round(sumI(total, Y) * +b.dataset.fill); }
+    if (b.dataset.sc) { const S = SC[b.dataset.sc]; Object.assign(st, { cr: S.cr, ar: S.ar, tu: S.tu, cac: S.cac, loan: S.loan }); }
+    renderInputs(); rerender();
+  });
+  root.querySelector('[data-sec="plan"]').addEventListener('change', e => {
+    if (e.target.dataset.seas !== undefined) { st.seas[+e.target.dataset.seas] = Math.max(0, +e.target.value || 0); rerender(); }
+    if (e.target.dataset.ch !== undefined) { st.chShare[e.target.dataset.ch] = Math.max(0, +e.target.value || 0) / 100; rerender(); }
+  });
+  root.querySelector('[data-sec="plan"]').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.seasreset) { st.seas = seasDef.slice(); rerender(); }
+    if (b.dataset.seasflat) { st.seas = seasDef.map(() => 1); rerender(); }
+  });
+
+  // ---------- data gaps ----------
+  zebra = 0;
+  const gp = [
+    ['Attribution model', 'Tracked UTM (website, <code>utm_conversions</code>): <b>last click</b> for the channel tables and channel CAC, first click shown for comparison. Reliable from 23 September 2026 (cookie / customer stitching, ' + pct(covOct, 0) + ' of Oct&ndash;Nov applications matched); before that IP-based, low confidence, ' + pct(div(sumI(D.utmCov, [3, 4, 5, 6, 7]), sumI(F.all.apps, [3, 4, 5, 6, 7])), 0) + ' coverage Apr&ndash;Aug and none before 15 April. For the spring&ndash;summer months the client&rsquo;s own answer (application form / call interview) is used instead. Not data-driven attribution: GA4 is not linked to applications.'],
+    ['Application month vs disbursement month', '<b>Cohort</b>: an application and everything that happened to it count in the month it was submitted. Recent cohorts (November) are not final yet; the model&rsquo;s approval and take-up defaults use January&ndash;October.'],
+    ['New vs repeat', 'Matched by personal number across all applications since 2019 (VoltaStoreDB keeps the full history). Applications without a personal number fall back to the customer account / e-mail and may be counted as new.'],
+    ['Missing UTM', pct(1 - sumI(D.utmCov, ACT) / A('apps'), 0) + ' of Jan&ndash;Nov applications have no UTM record (all of January&ndash;mid-April). GA4 also has ' + n0(sumI(D.gaCh['Other / unassigned'] || zero(), ACT)) + ' sessions in Unassigned / AI-assistant / other groups. Paid social traffic in January&ndash;March was barely tagged (GA4 shows Paid Social from February, almost none in March), so early Meta traffic sits in Organic social / Referral.'],
+    ['Bot / low-quality traffic', 'GA4 engaged sessions are about two thirds of all sessions; the rest bounce within 10 seconds. No separate bot filter was applied beyond GA4&rsquo;s own.'],
+    ['Duplicate applications', pct(sumI(D.dup7, ACT) / A('apps')) + ' of applications are a repeat application by the same person within 7 days; they are kept (the CRM counts them), which lowers the approval rate per application. The CRM also rejects some as &ldquo;duplicate application&rdquo;.'],
+    ['Spend completeness', 'Meta / Google spend from the platforms; Oris shows ' + gelK(sumI(OC['Meta (Oris)'], ACT) + sumI(OC['Google (Oris)'], ACT)) + ' on those lines against the platforms&rsquo; ' + gelK(sumI(OC['Meta (platform)'], ACT) + sumI(OC['Google (platform)'], ACT)) + '. <b>TikTok</b>: clients name it as a source but no TikTok spend was found (no API access, nothing in Oris). Claret Horizon fees treated as non-media agency fees &mdash; to confirm with finance. Oris through 30 November.'],
+    ['December', 'Forecast = average of October and November for every series (funnel, sessions, spend); month-to-date actuals are in the banner.'],
+    ['Revenue', 'Gross profit = retail margin + installment markup (contractual), before credit losses, funding cost and VAT effects; no separate interest / commission income exists for Volta loans.']
+  ];
+  h = title('Method, definitions and data gaps', 2) + '<tr class="logi-head"><td>Topic</td><td>Detail</td></tr>';
+  gp.forEach(([a, b]) => { h += '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + a + '</td><td class="mb-l" style="max-width:900px">' + b + '</td></tr>'; });
+  document.querySelector('#mbGapsT tbody').innerHTML = h;
+
+  // ---------- view switch + Excel ----------
+  const showSec = v => {
+    document.querySelectorAll('#mbViews button').forEach(x => x.classList.toggle('active', x.dataset.v === v));
+    root.querySelectorAll('.mb-sec').forEach(s => s.classList.toggle('active', s.dataset.sec === v));
+  };
+  document.getElementById('mbViews').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showSec(b.dataset.v); });
+  // contents links: open the section first; the dashboard's shared tab-toc handler (on document, runs after this) then scrolls to data-tgo
+  root.addEventListener('click', e => { const a = e.target.closest('a[data-mbsec]'); if (a) showSec(a.dataset.mbsec); });
+  document.getElementById('mbXlsx').addEventListener('click', () => {
+    if (typeof MKTB_XLSX === 'undefined' || !MKTB_XLSX) { alert('The Excel model is not embedded in this copy.'); return; }
+    const bin = atob(MKTB_XLSX), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([u8], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = 'Volta_Marketing_Budget_2027.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+});
+/* ---------- /Marketing Budget 2027 ---------- */
+
+</script>
+<!-- mktb-script-end -->
 </body></html>

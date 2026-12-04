@@ -1,0 +1,120 @@
+<div class="page" data-page="mktbudget" id="page-mktbudget">
+<div class="wrap">
+  <style>
+    #page-mktbudget .mb-views{margin:4px 0 14px;flex-wrap:wrap}
+    #page-mktbudget .mb-sec{display:none}
+    #page-mktbudget .mb-sec.active{display:block}
+    #page-mktbudget h3{font-size:13.5px;margin:18px 0 6px;color:var(--text-primary)}
+    #page-mktbudget .report-card{margin-bottom:10px}
+    #page-mktbudget .mb-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:6px 0 14px}
+    #page-mktbudget .mb-kpi{background:#1a1a34;color:#c2ff00;border-radius:10px;padding:10px 12px}
+    #page-mktbudget .mb-kpi .l{color:#fff;font-size:11px;font-weight:600;opacity:.85}
+    #page-mktbudget .mb-kpi .v{color:#c2ff00;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+    #page-mktbudget .mb-kpi .s{color:#fff;font-size:11px;opacity:.8;margin-top:2px}
+    #page-mktbudget ol.mb-find{margin:4px 0 14px 18px;padding:0;font-size:12.5px;line-height:1.6;color:var(--text-primary)}
+    #page-mktbudget ol.mb-find li{margin-bottom:6px}
+    #page-mktbudget table.logi-table td.mb-fc{font-style:italic}
+    #page-mktbudget table.logi-table tr.logi-head td.mb-fc{background:#4a4a73;color:#fff}
+    #page-mktbudget table.logi-table td.mb-best{background:#d9f7c7;color:#1a1a34;font-weight:700}
+    #page-mktbudget table.logi-table td.mb-worst{background:#ffd9d2;color:#1a1a34;font-weight:700}
+    #page-mktbudget table.logi-table tr.mb-rate td{background:#fff;color:#1a1a34;font-style:italic}
+    #page-mktbudget table.logi-table tr.mb-rate td:first-child{font-weight:700}
+    #page-mktbudget table.logi-table td.mb-l{text-align:left;white-space:normal;min-width:220px;max-width:420px}
+    #page-mktbudget .mb-grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;align-items:start}
+    @media (max-width:980px){#page-mktbudget .mb-grid{grid-template-columns:1fr}}
+    #page-mktbudget .mb-inputs{background:#fffbe6;color:#1a1a34;border:1px solid #e6d27a;border-radius:10px;padding:12px 14px}
+    #page-mktbudget .mb-inputs h4{margin:2px 0 8px;font-size:13px;color:#1a1a34}
+    #page-mktbudget .mb-row{display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center;margin:5px 0;font-size:12px;color:#1a1a34}
+    #page-mktbudget .mb-row small{display:block;color:#6b6b80;font-size:10.5px}
+    #page-mktbudget .mb-inputs input,#page-mktbudget .mb-inputs select{font:inherit;font-size:12.5px;padding:5px 7px;border:1px solid #c9b45a;border-radius:6px;background:#fff3b0;color:#1a1a34;width:100%;box-sizing:border-box;text-align:right}
+    #page-mktbudget .mb-inputs select{text-align:left}
+    #page-mktbudget .mb-inputs .mb-sep{border-top:1px dashed #d9c77a;margin:9px 0 6px}
+    #page-mktbudget .mb-btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+    #page-mktbudget .mb-btn{font:inherit;font-size:12px;font-weight:600;padding:5px 11px;border:1px solid #1a1a34;border-radius:6px;background:#1a1a34;color:#c2ff00;cursor:pointer}
+    #page-mktbudget .mb-btn.alt{background:#fff;color:#1a1a34}
+    #page-mktbudget .mb-chain{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:2px 0 12px}
+    #page-mktbudget .mb-step{background:#fff;color:#1a1a34;border:1px solid #d4d4de;border-radius:8px;padding:7px 10px;min-width:118px}
+    #page-mktbudget .mb-step .l{font-size:10.5px;color:#5a5a75;font-weight:600}
+    #page-mktbudget .mb-step .v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+    #page-mktbudget .mb-step .s{font-size:10.5px;color:#5a5a75}
+    #page-mktbudget .mb-step.key{background:#c2ff00;border-color:#9ccc00}
+    #page-mktbudget .mb-arrow{align-self:center;color:var(--text-muted);font-size:16px}
+    #page-mktbudget .mb-warn{background:#fff1b8;color:#1a1a34;border-radius:6px;padding:6px 10px;font-size:12px;margin:4px 0 10px}
+    #page-mktbudget .mb-ok{background:#d9f7c7;color:#1a1a34;border-radius:6px;padding:6px 10px;font-size:12px;margin:4px 0 10px}
+    #page-mktbudget table.logi-table td input.mb-cell{font:inherit;font-size:11.5px;width:62px;padding:2px 4px;border:1px solid #c9b45a;border-radius:4px;background:#fff3b0;color:#1a1a34;text-align:right}
+  </style>
+  <p class="section-title">Marketing Budget 2027 &mdash; 2026 funnel &amp; acquisition cost, and the 2027 planning model</p>
+  <div class="banner" id="mbBanner"></div>
+  <div class="tab-toc" id="tabToc-mktbudget"><div class="tab-toc-head">What&rsquo;s on this tab &mdash; click a link to jump to the report</div><div class="tab-toc-grid"><div class="tab-toc-card"><div class="tab-toc-title">1. Summary</div><div class="tab-toc-desc">Headline 2026 figures (traffic, applications, loans, spend, CAC, LTV / CAC), 7 key findings and recommendations, and the Excel model download.</div><div class="tab-toc-links"><a href="#" data-mbsec="sum" data-tgo="mbKpis">Key figures</a><a href="#" data-mbsec="sum" data-tgo="mbH1">Findings</a><a href="#" data-mbsec="sum" data-tgo="mbXlsx">Excel model</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">2. 2026 Funnel</div><div class="tab-toc-desc">Sessions &rarr; applications &rarr; approvals &rarr; loans by month, new vs repeat clients, with every conversion rate; traffic and loans by channel.</div><div class="tab-toc-links"><a href="#" data-mbsec="funnel" data-tgo="mbH2">Monthly funnel</a><a href="#" data-mbsec="funnel" data-tgo="mbH3">Sessions by channel</a><a href="#" data-mbsec="funnel" data-tgo="mbH4">UTM by channel</a><a href="#" data-mbsec="funnel" data-tgo="mbH5">Self-reported source</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">3. 2026 Budget &amp; CAC</div><div class="tab-toc-desc">Media and non-media spend by month, CPS / CPA / CAC both ways, channels ranked by CAC, best and worst months, revenue per client and LTV / CAC.</div><div class="tab-toc-links"><a href="#" data-mbsec="cac" data-tgo="mbH6">Spend</a><a href="#" data-mbsec="cac" data-tgo="mbH7">CAC by month</a><a href="#" data-mbsec="cac" data-tgo="mbH8">Channel ranking</a><a href="#" data-mbsec="cac" data-tgo="mbH9">Seasonality</a><a href="#" data-mbsec="cac" data-tgo="mbH10">LTV / CAC</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">4. 2027 Plan model</div><div class="tab-toc-desc">Enter a target (or a fixed budget): sessions, applications, approvals, loans and the budget are calculated backwards; three scenarios, &plusmn;10% sensitivity, split by month and by channel.</div><div class="tab-toc-links"><a href="#" data-mbsec="plan" data-tgo="mbInputs">Inputs &amp; result</a><a href="#" data-mbsec="plan" data-tgo="mbH11">Scenarios</a><a href="#" data-mbsec="plan" data-tgo="mbH12">Sensitivity</a><a href="#" data-mbsec="plan" data-tgo="mbH13">By month</a><a href="#" data-mbsec="plan" data-tgo="mbH14">By channel</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">5. Method &amp; data gaps</div><div class="tab-toc-desc">Attribution model, cohort vs calendar, new vs repeat matching, missing UTM, duplicates, spend completeness.</div><div class="tab-toc-links"><a href="#" data-mbsec="notes" data-tgo="mbGapsT">Notes</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">6. Also in Marketing</div><div class="tab-toc-desc">Leads by status, form step and city; ad-platform figures; the good-payers list.</div><div class="tab-toc-links"><a href="#" data-tnav="leads">Leads</a><a href="https://volta-ge.github.io/reporting/ad-channels.html" target="_blank" rel="noopener">Ad Channels &#8599;</a><a href="https://reporting.volta.ge/for_marketing.php?refresh=1" target="_blank" rel="noopener">For Marketing &#8599;</a></div></div></div></div>
+  <div class="page-nav mb-views" id="mbViews">
+    <button type="button" data-v="sum" class="active">Summary</button>
+    <button type="button" data-v="funnel">1. 2026 Funnel</button>
+    <button type="button" data-v="cac">2. 2026 Budget &amp; CAC</button>
+    <button type="button" data-v="plan">3. 2027 Plan model</button>
+    <button type="button" data-v="notes">Method &amp; data gaps</button>
+  </div>
+
+  <div class="mb-sec active" data-sec="sum">
+    <div class="mb-kpis tab-toc-target" id="mbKpis"></div>
+    <h3 id="mbH1" class="tab-toc-target">Key findings &amp; recommendations<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <ol class="mb-find" id="mbFindings"></ol>
+    <div class="mb-btns"><button type="button" class="mb-btn" id="mbXlsx">Download the Excel model (Inputs &middot; 2026 Funnel &middot; 2026 CAC &middot; 2027 Plan &middot; Scenarios)</button></div>
+    <p class="note">The Excel file has the same model as tab 3: the input cells are on the <b>Inputs</b> sheet (yellow), every other figure is a formula.</p>
+  </div>
+
+  <div class="mb-sec" data-sec="funnel">
+    <h3 id="mbH2" class="tab-toc-target">1.1 Monthly funnel, 2026 &mdash; all clients, new and repeat<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbFunnelT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbFunnelNote"></p>
+    <h3 id="mbH3" class="tab-toc-target">1.2 Website sessions by channel (GA4, default channel group)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbGaT"><tbody></tbody></table></div></div>
+    <h3 id="mbH4" class="tab-toc-target">1.3 Applications &amp; disbursements by channel &mdash; UTM attribution, October&ndash;November 2026<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="page-nav" id="mbAttr" style="margin:0 0 8px"><button type="button" data-v="last" class="active">Last click</button><button type="button" data-v="first">First click</button></div>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbUtmT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbUtmNote"></p>
+    <h3 id="mbH5" class="tab-toc-target">1.4 Disbursements by self-reported source (&ldquo;How did you hear about us?&rdquo;)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbSelfT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbSelfNote"></p>
+  </div>
+
+  <div class="mb-sec" data-sec="cac">
+    <h3 id="mbH6" class="tab-toc-target">2.1 Marketing spend by month &mdash; media and non-media (&#8382;)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbSpendT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbSpendNote"></p>
+    <h3 id="mbH7" class="tab-toc-target">2.2 Acquisition cost by month<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbCacT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbCacNote"></p>
+    <h3 id="mbH8" class="tab-toc-target">2.3 Channel ranking by CAC (new clients)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbRankT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbRankNote"></p>
+    <h3 id="mbH9" class="tab-toc-target">2.4 Seasonality &mdash; best and worst months<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbSeasT"><tbody></tbody></table></div></div>
+    <h3 id="mbH10" class="tab-toc-target">2.5 Revenue per client and LTV / CAC<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbLtvT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbLtvNote"></p>
+  </div>
+
+  <div class="mb-sec" data-sec="plan">
+    <div class="mb-grid">
+      <div class="mb-inputs tab-toc-target" id="mbInputs"></div>
+      <div>
+        <div id="mbChain"></div>
+        <div id="mbCheck"></div>
+        <h3 id="mbH11" class="tab-toc-target" style="margin-top:6px">Scenarios<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+        <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbScenT"><tbody></tbody></table></div></div>
+        <h3 id="mbH12" class="tab-toc-target">Sensitivity &mdash; required budget if one rate moves &plusmn;10%<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+        <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbSensT"><tbody></tbody></table></div></div>
+      </div>
+    </div>
+    <h3 id="mbH13" class="tab-toc-target">2027 by month (seasonality coefficients are editable)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbMonthT"><tbody></tbody></table></div></div>
+    <h3 id="mbH14" class="tab-toc-target">2027 by channel (paid channels&rsquo; budget shares are editable)<a href="#" class="tab-top" data-tgo="tabToc-mktbudget">&uarr; Contents</a></h3>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbChanT"><tbody></tbody></table></div></div>
+    <p class="note" id="mbPlanNote"></p>
+  </div>
+
+  <div class="mb-sec" data-sec="notes">
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="mbGapsT"><tbody></tbody></table></div></div>
+  </div>
+</div>
+</div>
