@@ -25,5 +25,5 @@ SELECT DATE_FORMAT(a.created_at,'%Y-%m') m,
   COALESCE(ci.cis,'') cis, (a.prev_at IS NOT NULL AND a.prev_at > a.created_at - INTERVAL 7 DAY) dup7,
   COUNT(*) n, ROUND(SUM(CASE WHEN a.st IN (1,5,11) THEN a.amt ELSE 0 END),2) signed_amt
 FROM app a LEFT JOIN ci ON ci.installment_id=a.id LEFT JOIN utm_conversions u ON u.conversion_type='order' AND u.conversion_id=a.id
-WHERE a.created_at >= '2026-01-01' AND a.created_at < CURDATE()
+WHERE a.created_at >= '2026-01-01' AND a.created_at < LEAST(CURDATE(), DATE('2027-01-01'))
 GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12 ORDER BY 1

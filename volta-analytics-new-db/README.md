@@ -24,7 +24,7 @@ old-DB dashboard shows zeros there — this one has the real numbers.
 
 Field mapping on the new DB: Applications = `orders` by `created_at`; Terms Approved =
 `crm_underwriter_status_id IS NOT NULL`; Underwriting Approved = `= 16`; Deals Closed / Amount Sold =
-`crm_active = 1` by `crm_creator_date`, amount `base_grand_total` (**not** `grand_total`, which is the
+`crm_active = 1` by `crm_creator_date`, amount `base_grand_total` (Daily Mail **Items Sold** = `SUM(order_items.qty_ordered)` of those deals, top-level lines; pre-cutover from the frozen `old_daily_items.tsv`, one old `instalment_products` row per unit; **Items per Deal** = Items ÷ Deals Closed, added 2026-12-07) (**not** `grand_total`, which is the
 remaining balance and shrinks as payments post); Downpayment = `crm_advance_amount`; sales lines =
 `order_items.base_total`, real sales `crm_order_status IN (5, 99)` (99 = single payment). The new DB has
 **no cost data** (Cogs/Mrg show `–` from the cutover, mixed cells are marked `*`), and the category mapping

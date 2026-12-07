@@ -19,8 +19,8 @@ function parseTsv(file) {
   });
 }
 
-const METRICS = ['closed', 'amount', 'applications', 'terms', 'uw', 'dp'];
-function emptySeg() { return { closed: 0, amount: 0, applications: 0, terms: 0, uw: 0, dp: 0 }; }
+const METRICS = ['closed', 'amount', 'applications', 'terms', 'uw', 'dp', 'items'];
+function emptySeg() { return { closed: 0, amount: 0, applications: 0, terms: 0, uw: 0, dp: 0, items: 0 }; }
 function emptyDay(d) { return { d, source: d >= CUTOVER ? 'new' : 'old', A: emptySeg(), B: emptySeg() }; }
 
 const byDay = {};
@@ -28,7 +28,9 @@ function day(d) { return byDay[d] || (byDay[d] = emptyDay(d)); }
 
 // Order_Date-keyed
 for (const r of parseTsv('old_daily_seg.tsv')) { const s = day(r.d)[r.seg]; s.closed += +r.deals; s.amount += +r.amount; }
-for (const r of parseTsv('new_daily_seg.tsv')) { const s = day(r.d)[r.seg]; s.closed += +r.deals; s.amount += +r.amount; }
+for (const r of parseTsv('new_daily_seg.tsv')) { const s = day(r.d)[r.seg]; s.closed += +r.deals; s.amount += +r.amount; s.items += +(r.items || 0); }
+// Items in the closed deals (Daily Mail Items Sold / Items per Deal): pre-cutover from the frozen old_daily_items.tsv
+for (const r of parseTsv('old_daily_items.tsv')) { if (r.d >= CUTOVER) throw new Error('old-DB items row past cutover: ' + r.d); day(r.d)[r.seg].items += +r.items; }
 // Aplication_Date-keyed
 for (const r of parseTsv('old_daily_apps.tsv')) { const s = day(r.d)[r.seg]; s.applications += +r.applications; s.terms += +r.terms; s.uw += +r.uw; s.dp += +r.dp; }
 for (const r of parseTsv('new_daily_apps.tsv')) { const s = day(r.d)[r.seg]; s.applications += +r.applications; s.terms += +r.terms; s.uw += +r.uw; }

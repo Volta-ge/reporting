@@ -4,8 +4,11 @@ window.__registerPage(['mktbudget'], function () {
   const root = document.getElementById('page-mktbudget');
   if (!D || !root) return;
   const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const FC = D.forecastIdx;             // December = forecast column
-  const ACT = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];            // Jan..Nov actual
+  // December is a forecast column until the year closes (forecastIdx = 11); from January 2027 the weekly refresh
+  // sends forecastIdx = null and every month is actual
+  const FC = (D.forecastIdx === null || D.forecastIdx === undefined) ? -1 : D.forecastIdx;
+  const ACT = FC < 0 ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];   // actual months
+  const ACTL = FC < 0 ? 'Jan&ndash;Dec' : 'Jan&ndash;Nov', YL = FC < 0 ? '2026' : '2026 (Dec F)';
   const MAT = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];               // Jan..Oct: cohorts mature enough for approval / take-up
   const DASH = '&ndash;';
   const fin = v => v !== null && v !== undefined && isFinite(v);
@@ -16,7 +19,7 @@ window.__registerPage(['mktbudget'], function () {
   const pct = (v, d) => fin(v) ? (v * 100).toFixed(d === undefined ? 1 : d) + '%' : DASH;
   const div = (a, b) => b ? a / b : null;
   const sumI = (a, idx) => idx.reduce((s, i) => s + (a[i] || 0), 0);
-  const Y = [...ACT, FC];
+  const Y = FC < 0 ? ACT.slice() : [...ACT, FC];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const F = D.funnel;
   const add = (a, b) => a.map((x, i) => x + b[i]);
@@ -26,7 +29,7 @@ window.__registerPage(['mktbudget'], function () {
   const total = add(media, nonm);
   const paidSess = D.paidCh.reduce((s, c) => add(s, D.gaCh[c] || zero()), zero());
   const gpPct = D.gmPct.map((g, i) => g + (D.mkPct[i] || 0));
-  const head = (label, extra) => '<tr class="logi-head"><td>' + label + '</td>' + D.months.map((m, i) => '<td' + (i === FC ? ' class="mb-fc" title="Forecast: average of October and November"' : '') + '>' + MN[i] + (i === FC ? ' (F)' : '') + '</td>').join('') + (extra || '<td>Jan&ndash;Nov</td><td>2026 (Dec F)</td>') + '</tr>';
+  const head = (label, extra) => '<tr class="logi-head"><td>' + label + '</td>' + D.months.map((m, i) => '<td' + (i === FC ? ' class="mb-fc" title="Forecast: average of October and November"' : '') + '>' + MN[i] + (i === FC ? ' (F)' : '') + '</td>').join('') + (extra || '<td>' + ACTL + '</td><td>' + YL + '</td>') + '</tr>';
   const title = (t, cols) => '<tr class="logi-title"><td colspan="' + (cols || 15) + '">' + t + '</td></tr>';
   const sub = (t, cols) => '<tr class="logi-sub"><td colspan="' + (cols || 15) + '">' + t + '</td></tr>';
   let zebra = 0;
@@ -59,12 +62,12 @@ window.__registerPage(['mktbudget'], function () {
   const cameBack = L.reduce((s, r) => s + r.came_back_24m, 0) / L.reduce((s, r) => s + r.customers, 0);
   const ltv = loansPerCust * gpLoan;
 
-  document.getElementById('mbBanner').innerHTML = '<b>Period:</b> 1 January &ndash; ' + Number(D.through.slice(8, 10)) + ' ' + MN[Number(D.through.slice(5, 7)) - 1] + ' 2026; <b>January&ndash;November are actuals, December is a forecast</b> (the average of October and November, columns marked <i>(F)</i>; December month-to-date: ' + n0(D.decMtd.all.apps) + ' applications, ' + n0(D.decMtd.all.disb) + ' disbursements, ' + n0(D.gaDecMtd.sessions) + ' sessions). Sources: VoltaStoreDB (applications, approvals, disbursements, UTM conversions, application-form / call-interview source), GA4 (sessions), Meta Ads &amp; Google Ads APIs (media spend, USD &rarr; GEL at the NBG daily rate), Oris accounting (non-media marketing costs, accounts 7&nbsp;4&nbsp;90&nbsp;10 / 7&nbsp;4&nbsp;90&nbsp;39). Snapshot built ' + esc(D.generatedAt) + '.';
+  document.getElementById('mbBanner').innerHTML = '<b>Period:</b> 1 January &ndash; ' + Number(D.through.slice(8, 10)) + ' ' + MN[Number(D.through.slice(5, 7)) - 1] + ' 2026; ' + (FC < 0 ? '<b>all months are actuals</b>.' : '<b>January&ndash;November are actuals, December is a forecast</b> (the average of October and November, columns marked <i>(F)</i>; December month-to-date: ' + n0(D.decMtd.all.apps) + ' applications, ' + n0(D.decMtd.all.disb) + ' disbursements, ' + n0(D.gaDecMtd.sessions) + ' sessions).') + ' <b>Refreshed weekly.</b> Sources: VoltaStoreDB (applications, approvals, disbursements, UTM conversions, application-form / call-interview source), GA4 (sessions), Meta Ads &amp; Google Ads APIs (media spend, USD &rarr; GEL at the NBG daily rate), Oris accounting (non-media marketing costs, accounts 7&nbsp;4&nbsp;90&nbsp;10 / 7&nbsp;4&nbsp;90&nbsp;39). Snapshot built ' + esc(D.generatedAt) + '.';
 
   // ---------- Summary ----------
   const kpi = (l, v, s) => '<div class="mb-kpi"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="s">' + (s || '') + '</div></div>';
   document.getElementById('mbKpis').innerHTML = [
-    kpi('Sessions (Jan&ndash;Nov)', n0(sessA), n0(sumI(D.users, ACT)) + ' users (sum of months)'),
+    kpi('Sessions (' + ACTL + ')', n0(sessA), n0(sumI(D.users, ACT)) + ' users (sum of months)'),
     kpi('Applications', n0(A('apps')), 'Visit &rarr; application ' + pct(crA, 2)),
     kpi('Approvals', n0(A('appr')), 'Approval rate ' + pct(arAll) + ' (Jan&ndash;Oct)'),
     kpi('Disbursements', n0(A('disb')), 'Take-up ' + pct(tuAll) + ' &middot; ' + pct(Nw('disb') / A('disb'), 0) + ' new clients'),
@@ -94,12 +97,12 @@ window.__registerPage(['mktbudget'], function () {
   h += rrow('Average loan (&#8382;)', F.all.amt, F.all.disb, n0);
   h += rrow('Repeat clients&rsquo; share of disbursements', F.repeat.disb, F.all.disb);
   document.querySelector('#mbFunnelT tbody').innerHTML = h;
-  document.getElementById('mbFunnelNote').innerHTML = '<b>Cohort view:</b> every application is counted in the month it was submitted, and its approval / disbursement in that same month, whatever day it happened (so November&rsquo;s approvals and take-up are still moving; approval and take-up defaults for the model use the mature months January&ndash;October). <b>New client</b> = no earlier loan with Volta (first application, or re-application after earlier applications that never became a loan); <b>repeat</b> = had at least one earlier loan (VoltaStoreDB history back to 2019, matched by personal number). <b>Approval</b> = underwriting approved (status 16) or signed; <b>disbursement</b> = signed loan (CRM status 1 / 5 / 11), amount = the fixed sale amount (<code>base_grand_total</code>). Single-payment sales (' + n0(sumI(D.single, ACT)) + ' in Jan&ndash;Nov) are outside the loan funnel. Applications are not de-duplicated: ' + pct(sumI(D.dup7, ACT) / A('apps')) + ' are a repeat application by the same person within 7 days.';
+  document.getElementById('mbFunnelNote').innerHTML = '<b>Cohort view:</b> every application is counted in the month it was submitted, and its approval / disbursement in that same month, whatever day it happened (so November&rsquo;s approvals and take-up are still moving; approval and take-up defaults for the model use the mature months January&ndash;October). <b>New client</b> = no earlier loan with Volta (first application, or re-application after earlier applications that never became a loan); <b>repeat</b> = had at least one earlier loan (VoltaStoreDB history back to 2019, matched by personal number). <b>Approval</b> = underwriting approved (status 16) or signed; <b>disbursement</b> = signed loan (CRM status 1 / 5 / 11), amount = the fixed sale amount (<code>base_grand_total</code>). Single-payment sales (' + n0(sumI(D.single, ACT)) + ' in ' + ACTL + ') are outside the loan funnel. Applications are not de-duplicated: ' + pct(sumI(D.dup7, ACT) / A('apps')) + ' are a repeat application by the same person within 7 days.';
 
   // ---------- 1.2 GA4 ----------
   zebra = 0;
   const gaOrder = Object.keys(D.gaCh).sort((a, b) => sumI(D.gaCh[b], ACT) - sumI(D.gaCh[a], ACT));
-  h = title('GA4 sessions by channel, 2026') + head('Channel', '<td>Jan&ndash;Nov</td><td>Share</td>');
+  h = title('GA4 sessions by channel, 2026') + head('Channel', '<td>' + ACTL + '</td><td>Share</td>');
   const gaRow = (label, arr, cls) => '<tr class="' + (cls || (zebra++ % 2 ? 'logi-light' : 'logi-white')) + '"><td>' + label + '</td>' + arr.map((v, i) => '<td' + (i === FC ? ' class="mb-fc"' : '') + '>' + n0(v) + '</td>').join('') + '<td>' + n0(sumI(arr, ACT)) + '</td><td>' + pct(sumI(arr, ACT) / sessA) + '</td></tr>';
   gaOrder.forEach(c => { h += gaRow(esc(c) + (D.paidCh.includes(c) ? ' <small>(paid)</small>' : ''), D.gaCh[c]); });
   h += gaRow('Total', D.sessions, 'logi-total');
@@ -131,7 +134,7 @@ window.__registerPage(['mktbudget'], function () {
   // ---------- 1.4 self-reported ----------
   const SRC = Object.keys(D.self).sort((a, b) => sumI(D.self[b].disb, ACT) - sumI(D.self[a].disb, ACT));
   zebra = 0;
-  h = title('Disbursements by self-reported source &mdash; all clients (new clients in brackets)') + head('Source', '<td>Jan&ndash;Nov</td><td>Share</td>');
+  h = title('Disbursements by self-reported source &mdash; all clients (new clients in brackets)') + head('Source', '<td>' + ACTL + '</td><td>Share</td>');
   const selfTot = sumI(SRC.reduce((s, c) => add(s, D.self[c].disb), zero()), ACT);
   SRC.forEach(c => {
     const d = D.self[c];
@@ -158,7 +161,7 @@ window.__registerPage(['mktbudget'], function () {
   h += row('Google &mdash; platform (API)', pad(OC['Google (platform)']), n0) + row('Google &mdash; Oris (GOOGLE)', pad(OC['Google (Oris)']), n0);
   document.querySelector('#mbSpendT tbody').innerHTML = h;
   const gapMeta = sumI(OC['Meta (platform)'], ACT) - sumI(OC['Meta (Oris)'], ACT), gapG = sumI(OC['Google (platform)'], ACT) - sumI(OC['Google (Oris)'], ACT);
-  document.getElementById('mbSpendNote').innerHTML = '<b>Media</b> = the platforms&rsquo; own spend (Meta Ads and Google Ads APIs, USD converted at the NBG rate of each day; Meta January from Oris, the ad account starts on 6 February), plus outdoor advertising (ALMA, booked under &ldquo;advertising services&rdquo;; the GA4 source <i>outdoor_banners / metro</i> suggests metro banners &mdash; to confirm) and the SMS panel. <b>Non-media</b> = Oris marketing accounts by counterparty: Claret Horizon service fees (largest item; to confirm whether these include any media buying), Web Expert (digital agency), video production / influencers / content creators, software, events, branding and print. Oris is booked through 30 November; non-media costs are by booking date (e.g. Claret&rsquo;s December 2025 fee is booked in February), so single months are lumpy &mdash; read CAC over several months. <b>Gap:</b> the platforms charged ' + gelK(gapMeta) + ' (Meta) and ' + gelK(gapG) + ' (Google) more than Oris shows on those lines in Jan&ndash;Nov &mdash; part of the ad spend is paid in a way Oris does not record under marketing (another card / entity?); the media figures here use the platforms&rsquo; numbers.';
+  document.getElementById('mbSpendNote').innerHTML = '<b>Media</b> = the platforms&rsquo; own spend (Meta Ads and Google Ads APIs, USD converted at the NBG rate of each day; Meta January from Oris, the ad account starts on 6 February), plus outdoor advertising (ALMA, booked under &ldquo;advertising services&rdquo;; the GA4 source <i>outdoor_banners / metro</i> suggests metro banners &mdash; to confirm) and the SMS panel. <b>Non-media</b> = Oris marketing accounts by counterparty: Claret Horizon service fees (largest item; to confirm whether these include any media buying), Web Expert (digital agency), video production / influencers / content creators, software, events, branding and print. Oris is booked through ' + esc(D.orisThrough || '') + '; non-media costs are by booking date (e.g. Claret&rsquo;s December 2025 fee is booked in February), so single months are lumpy &mdash; read CAC over several months. <b>Gap:</b> the platforms charged ' + gelK(gapMeta) + ' (Meta) and ' + gelK(gapG) + ' (Google) more than Oris shows on those lines in ' + ACTL + ' &mdash; part of the ad spend is paid in a way Oris does not record under marketing (another card / entity?); the media figures here use the platforms&rsquo; numbers.';
 
   // ---------- 2.2 CAC ----------
   zebra = 0;
@@ -218,7 +221,7 @@ window.__registerPage(['mktbudget'], function () {
   const ext = (arr, idx, best) => { let b = null; idx.forEach(i => { if (fin(arr[i]) && (b === null || (best ? arr[i] > arr[b] : arr[i] < arr[b]))) b = i; }); return b; };
   const markOf = (arr, lowGood) => { const m = {}; const hi = ext(arr, ACT, true), lo = ext(arr, ACT, false); m[hi] = lowGood ? 'mb-worst' : 'mb-best'; m[lo] = lowGood ? 'mb-best' : 'mb-worst'; return m; };
   zebra = 0;
-  h = title('Seasonality, 2026 &mdash; green = best month, red = worst (January&ndash;November; December forecast)') + head('Metric', '<td>Jan&ndash;Nov</td><td></td>');
+  h = title('Seasonality, 2026 &mdash; green = best month, red = worst (' + (FC < 0 ? 'January&ndash;December' : 'January&ndash;November; December forecast') + ')') + head('Metric', '<td>' + ACTL + '</td><td></td>');
   const srow = (label, arr, f, mark, aggv) => '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + label + '</td>' + arr.map((v, i) => '<td class="' + (i === FC ? 'mb-fc ' : '') + (mark[i] || '') + '">' + f(v) + '</td>').join('') + '<td>' + f(aggv) + '</td><td></td></tr>';
   h += srow('Disbursements (seasonality index, average month = 1.00)', disbIdx, v => fin(v) ? v.toFixed(2) : DASH, markOf(disbIdx), null);
   h += srow('Visit &rarr; application', crM, v => pct(v, 2), markOf(crM), crA);
@@ -231,13 +234,13 @@ window.__registerPage(['mktbudget'], function () {
   zebra = 0;
   h = title('Revenue per client and LTV / CAC', 3) + '<tr class="logi-head"><td>Item</td><td>Value</td><td>How it is calculated</td></tr>';
   const lrow = (a, b, c) => '<tr class="' + (zebra++ % 2 ? 'logi-light' : 'logi-white') + '"><td>' + a + '</td><td>' + b + '</td><td class="mb-l">' + c + '</td></tr>';
-  h += lrow('Average loan (sale amount)', gel(avgLoan), 'Disbursed amount &divide; disbursements, Jan&ndash;Nov 2026');
+  h += lrow('Average loan (sale amount)', gel(avgLoan), 'Disbursed amount &divide; disbursements, ' + ACTL + ' 2026');
   h += lrow('Retail gross margin', pct(div(sumI(D.gmPct.map((g, i) => g * F.all.amt[i]), ACT), A('amt'))), '(sale price &minus; cost of goods) &divide; sale price, installment sales, Sales Monthly');
   h += lrow('Installment markup (Sep&ndash;Nov)', pct(div(sumI(D.mkPct.map((g, i) => g * F.all.amt[i]), [8, 9, 10]), sumI(F.all.amt, [8, 9, 10]))), 'Schedule + advance &minus; price, as % of the price (before September the markup is inside the price, so it is already in the margin)');
-  h += lrow('Gross profit per loan', gel(gpLoan) + ' <small>(' + pct(gpYear) + ')</small>', 'Jan&ndash;Nov weighted; current pricing (Sep&ndash;Nov) gives ' + pct(gpRecent) + ' = ' + gel(avgLoan * gpRecent) + ' per loan');
+  h += lrow('Gross profit per loan', gel(gpLoan) + ' <small>(' + pct(gpYear) + ')</small>', '' + ACTL + ' weighted; current pricing (Sep&ndash;Nov) gives ' + pct(gpRecent) + ' = ' + gel(avgLoan * gpRecent) + ' per loan');
   h += lrow('Loans per client in 24 months', loansPerCust.toFixed(2), 'Clients whose first loan was in 2023&ndash;2024: all their loans within 24 months of the first (' + pct(cameBack, 0) + ' came back for at least one more)');
   h += lrow('LTV (gross profit, 24 months)', gel(ltv), 'Gross profit per loan &times; loans per client; before credit losses and funding cost');
-  h += lrow('CAC &mdash; total marketing / media only', gel(cacTotal) + ' / ' + gel(cacMedia), 'Jan&ndash;Nov 2026, new-client disbursements');
+  h += lrow('CAC &mdash; total marketing / media only', gel(cacTotal) + ' / ' + gel(cacMedia), '' + ACTL + ' 2026, new-client disbursements');
   h += lrow('<b>LTV / CAC</b>', '<b>' + (ltv / cacTotal).toFixed(1) + '&times;</b> / ' + (ltv / cacMedia).toFixed(1) + '&times;', 'Rule of thumb: above 3&times; acquisition is profitable; here even the first loan&rsquo;s gross profit covers CAC ' + (gpLoan / cacTotal).toFixed(1) + '&times;');
   document.querySelector('#mbLtvT tbody').innerHTML = h;
   document.getElementById('mbLtvNote').innerHTML = 'Volta earns on a client mainly through the <b>retail margin</b> on the goods and, since September, the <b>installment markup</b>; there is no separate interest or commission line. Credit losses are not deducted (the portfolio carries about 12% of loans 90+ days overdue) &mdash; LTV here is an upper bound.';
@@ -296,7 +299,7 @@ window.__registerPage(['mktbudget'], function () {
     ['cac', 'Target CAC, media (&#8382; per new client)', '2026: ' + gel(base.cac) + ' (total incl. non-media ' + gel(cacTotal) + ')', 1, 0],
     ['paidShare', 'Paid share of sessions, %', '2026: ' + pct(base.paidShare), 100, 1],
     ['cps', 'Media cost per paid session (&#8382;)', '2026: &#8382;' + base.cps.toFixed(2), 1, 2],
-    ['nonMedia', 'Non-media budget 2027 (&#8382;, year)', '2026 incl. Dec F: ' + gel(base.nonMedia), 1, 0]
+    ['nonMedia', 'Non-media budget 2027 (&#8382;, year)', (FC < 0 ? '2026: ' : '2026 incl. Dec F: ') + gel(base.nonMedia), 1, 0]
   ];
   const inp = (k, v, dec) => '<input type="number" step="any" data-k="' + k + '" value="' + (v === '' || v === null ? '' : (+v).toFixed(dec)) + '">';
   const renderInputs = () => {
@@ -435,7 +438,7 @@ window.__registerPage(['mktbudget'], function () {
     ['Attribution model', 'Tracked UTM (website, <code>utm_conversions</code>): <b>last click</b> for the channel tables and channel CAC, first click shown for comparison. Reliable from 23 September 2026 (cookie / customer stitching, ' + pct(covOct, 0) + ' of Oct&ndash;Nov applications matched); before that IP-based, low confidence, ' + pct(div(sumI(D.utmCov, [3, 4, 5, 6, 7]), sumI(F.all.apps, [3, 4, 5, 6, 7])), 0) + ' coverage Apr&ndash;Aug and none before 15 April. For the spring&ndash;summer months the client&rsquo;s own answer (application form / call interview) is used instead. Not data-driven attribution: GA4 is not linked to applications.'],
     ['Application month vs disbursement month', '<b>Cohort</b>: an application and everything that happened to it count in the month it was submitted. Recent cohorts (November) are not final yet; the model&rsquo;s approval and take-up defaults use January&ndash;October.'],
     ['New vs repeat', 'Matched by personal number across all applications since 2019 (VoltaStoreDB keeps the full history). Applications without a personal number fall back to the customer account / e-mail and may be counted as new.'],
-    ['Missing UTM', pct(1 - sumI(D.utmCov, ACT) / A('apps'), 0) + ' of Jan&ndash;Nov applications have no UTM record (all of January&ndash;mid-April). GA4 also has ' + n0(sumI(D.gaCh['Other / unassigned'] || zero(), ACT)) + ' sessions in Unassigned / AI-assistant / other groups. Paid social traffic in January&ndash;March was barely tagged (GA4 shows Paid Social from February, almost none in March), so early Meta traffic sits in Organic social / Referral.'],
+    ['Missing UTM', pct(1 - sumI(D.utmCov, ACT) / A('apps'), 0) + ' of ' + ACTL + ' applications have no UTM record (all of January&ndash;mid-April). GA4 also has ' + n0(sumI(D.gaCh['Other / unassigned'] || zero(), ACT)) + ' sessions in Unassigned / AI-assistant / other groups. Paid social traffic in January&ndash;March was barely tagged (GA4 shows Paid Social from February, almost none in March), so early Meta traffic sits in Organic social / Referral.'],
     ['Bot / low-quality traffic', 'GA4 engaged sessions are about two thirds of all sessions; the rest bounce within 10 seconds. No separate bot filter was applied beyond GA4&rsquo;s own.'],
     ['Duplicate applications', pct(sumI(D.dup7, ACT) / A('apps')) + ' of applications are a repeat application by the same person within 7 days; they are kept (the CRM counts them), which lowers the approval rate per application. The CRM also rejects some as &ldquo;duplicate application&rdquo;.'],
     ['Spend completeness', 'Meta / Google spend from the platforms; Oris shows ' + gelK(sumI(OC['Meta (Oris)'], ACT) + sumI(OC['Google (Oris)'], ACT)) + ' on those lines against the platforms&rsquo; ' + gelK(sumI(OC['Meta (platform)'], ACT) + sumI(OC['Google (platform)'], ACT)) + '. <b>TikTok</b>: clients name it as a source but no TikTok spend was found (no API access, nothing in Oris). Claret Horizon fees treated as non-media agency fees &mdash; to confirm with finance. Oris through 30 November.'],

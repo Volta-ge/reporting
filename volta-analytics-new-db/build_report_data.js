@@ -6,7 +6,7 @@ const path = require('path');
 
 const daily = JSON.parse(fs.readFileSync(path.join(__dirname, 'merged_series.json'), 'utf8'));
 const monthly = JSON.parse(fs.readFileSync(path.join(__dirname, 'monthly_series.json'), 'utf8'));
-const METRICS = ['closed', 'amount', 'applications', 'terms', 'uw', 'dp'];
+const METRICS = ['closed', 'amount', 'applications', 'terms', 'uw', 'dp', 'items'];
 
 function sumRows(rows) {
   const acc = { A: {}, B: {} };

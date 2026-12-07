@@ -41,6 +41,8 @@ SEG="CASE WHEN EXISTS (SELECT 1 FROM order_items oi JOIN product_flat pf ON pf.p
 # Genuinely no schedule at all yet: falls back to site price, unchanged. Single-payment sales get no markup
 # (paid in full, no financing).
 # price = product price (base_grand_total), kept for reference / the Segment A rule.
+# items (added 2026-12-07, Daily Mail "Items Sold" / "Items per Deal") = units in those deals: SUM(order_items.qty_ordered),
+# top-level lines only (parent_id IS NULL; Bagisto child rows of a configurable product would double-count).
 # Single-payment sales (crm_order_status=99) never go through the installment Signed->Active log (they are
 # retail.create'd already-complete, no schedule) -- unioned in here keyed to their own created_at so they count
 # in Deals Closed/Amount Sold like the CRM's own Sales performance page does (user's decision 2026-09-10).
@@ -58,9 +60,10 @@ Q "WITH act AS (SELECT entity_id, MIN(created_at) t FROM crm_activity_log WHERE 
                  ) THEN (1.15*1.05*1.20) ELSE (1.05*1.20) END)) / 10) * 10
             WHEN s.tot + COALESCE(o.crm_advance_amount,0) <= o.base_grand_total + 0.01 THEN s.tot + COALESCE(o.crm_advance_amount,0)
             ELSE s.tot END) amount,
-   SUM(o.base_grand_total) price, SUM(s.tot IS NULL) no_schedule
+   SUM(o.base_grand_total) price, SUM(s.tot IS NULL) no_schedule, COALESCE(SUM(it.qty),0) items
    FROM act JOIN orders o ON o.id=act.entity_id AND o.crm_active=1
    LEFT JOIN (SELECT installment_id, SUM(schedule_amount) tot FROM crm_installment_schedules GROUP BY installment_id) s ON s.installment_id=o.id
+   LEFT JOIN (SELECT order_id, SUM(qty_ordered) qty FROM order_items WHERE parent_id IS NULL GROUP BY order_id) it ON it.order_id=o.id
    WHERE DATE(act.t) BETWEEN '$CUTOVER' AND '$END' GROUP BY d, seg ORDER BY d, seg;" > "$S/new_daily_seg.tsv"
 
 # Applications / Terms / Underwriting — keyed to the application date (created_at). Downpayment moved to its
@@ -771,7 +774,8 @@ FUNNEL_MSTART='2026-01-01'
 Q "SELECT DATE_FORMAT(o.created_at,'%Y-%m') m, COALESCE(rev.st_from, o.crm_order_status) st,
      (COALESCE(o.crm_underwriter_status_id,0)=16 AND ap.entity_id IS NULL) uw16,
      (o.crm_underwriter_status_id IS NOT NULL AND cm.entity_id IS NULL) cmt,
-     CASE WHEN COALESCE(rev.st_from, o.crm_order_status) IN (6,12) THEN LEFT(TRIM(REPLACE(REPLACE(REPLACE(COALESCE(o.crm_reason,''), CHAR(10),' '), CHAR(13),' '), CHAR(9),' ')), 80) ELSE '' END reason, COUNT(*) n
+     CASE WHEN COALESCE(rev.st_from, o.crm_order_status) IN (6,12) THEN LEFT(TRIM(REPLACE(REPLACE(REPLACE(COALESCE(o.crm_reason,''), CHAR(10),' '), CHAR(13),' '), CHAR(9),' ')), 80) ELSE '' END reason,
+     (COALESCE(o.crm_is_duplicate,0)=1 AND (o.crm_duplicate_at IS NULL OR o.crm_duplicate_at <= '$END 23:59:59')) dup, COUNT(*) n
    FROM orders o
    LEFT JOIN (SELECT f.entity_id, CAST(JSON_EXTRACT(l.metadata,'\$.from') AS UNSIGNED) st_from
               FROM (SELECT entity_id, MIN(id) mid FROM crm_activity_log WHERE action='installment.status_change' AND created_at > '$END 23:59:59' GROUP BY entity_id) f
@@ -779,7 +783,9 @@ Q "SELECT DATE_FORMAT(o.created_at,'%Y-%m') m, COALESCE(rev.st_from, o.crm_order
    LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'\$.to')=16 GROUP BY entity_id HAVING MIN(created_at) > '$END 23:59:59') ap ON ap.entity_id=o.id
    LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'\$.to')=8 GROUP BY entity_id HAVING MIN(created_at) > '$END 23:59:59') cm ON cm.entity_id=o.id
    WHERE o.created_at >= '$FUNNEL_MSTART' AND DATE(o.created_at) <= '$END'
-   GROUP BY m, st, uw16, cmt, reason ORDER BY m, st, uw16, cmt, reason;" > "$S/funnel_apps.tsv"
+   GROUP BY m, st, uw16, cmt, reason, dup ORDER BY m, st, uw16, cmt, reason, dup;" > "$S/funnel_apps.tsv"
+# dup = the CRM flagged the application as a repeat of another (crm_is_duplicate, flagged since 2026-09-21) by END:
+# build_funnel.js shows such cases still in 4 / 7 as their own 3.1 row, not as "awaiting" (user 2026-12-07).
 # cmt = reached the committee: an underwriting decision is recorded (crm_underwriter_status_id set — the same
 # concept for the migrated Jan–Aug months, which have no status log), minus cases whose first "to committee"
 # (status 8) event is after END. Verified 2026-09-24 for Sep 1–23: 1,559 by this vs 1,564 by log to=8, 1,548 in
@@ -793,6 +799,7 @@ Q "SELECT o.id, DATE(o.created_at) d, COALESCE(rev.st_from, o.crm_order_status) 
      (COALESCE(o.crm_underwriter_status_id,0)=16 AND ap.entity_id IS NULL) uw16,
      (o.crm_underwriter_status_id IS NOT NULL AND cm.entity_id IS NULL) cmt,
      CASE WHEN COALESCE(rev.st_from, o.crm_order_status) IN (6,12) THEN LEFT(TRIM(REPLACE(REPLACE(REPLACE(COALESCE(o.crm_reason,''), CHAR(10),' '), CHAR(13),' '), CHAR(9),' ')), 80) ELSE '' END reason,
+     (COALESCE(o.crm_is_duplicate,0)=1 AND (o.crm_duplicate_at IS NULL OR o.crm_duplicate_at <= '$END 23:59:59')) dup,
      ROUND(COALESCE(o.base_grand_total,0)) amt, TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))) mgr, it.items
    FROM orders o
    LEFT JOIN (SELECT f.entity_id, CAST(JSON_EXTRACT(l.metadata,'\$.from') AS UNSIGNED) st_from

@@ -7,10 +7,10 @@ import csv, json, re, sqlite3, datetime, collections, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADCH = r"C:\Users\Lenovo\Desktop\reporting-pages\volta-ad-channels"
-DASH = r"C:\Users\Lenovo\Desktop\reporting-pages\volta-analytics-new-db\deals_amount_migration.html"
+DASH = os.environ.get("MKTB_DASH") or os.path.join(HERE, "..", "deals_amount_migration.html")  # SALES_JSON (margin) source
 ORIS = r"D:\all\volta\Volta_Accounting\oris.sqlite"
 MONTHS = [f"2026-{m:02d}" for m in range(1, 13)]
-ACT = MONTHS[:11]          # Jan..Nov = actual; Dec = forecast (avg of Oct+Nov), MTD kept separately
+# Jan..Nov actual; Dec = forecast (avg of Oct+Nov, MTD kept separately) until December 2026 is complete
 FC_FROM = ["2026-10", "2026-11"]
 
 
@@ -27,6 +27,8 @@ def mi(m):
 
 
 # ---------------- funnel (cohort: applications by application month, status as of yesterday) ----------------
+E = json.load(open(os.path.join(HERE, "ext.json"), encoding="utf-8"))
+DEC_DONE = E["end"] >= "2026-12-31"   # from January 2027 December is an actual month, not a forecast
 F = tsv(os.path.join(HERE, "funnel.tsv"))
 SEG = ("all", "new", "repeat")
 fun = {s: {k: z() for k in ("apps", "appr", "disb", "amt")} for s in SEG}
@@ -68,15 +70,15 @@ for r in F:
             c["apps"] += n; c["appr"] += appr; c["disb"] += disb; c["amt"] += amt
 
 # December: keep the month-to-date actual aside, column = forecast (average of Oct and Nov)
-for s in SEG:
-    for k in fun[s]:
-        dec_mtd[s][k] = fun[s][k][11]
-        fun[s][k][11] = sum(fun[s][k][mi(x)] for x in FC_FROM) / 2
-for arr in (single, dup7, utm_cov, self_cov):
-    arr[11] = sum(arr[mi(x)] for x in FC_FROM) / 2
+if not DEC_DONE:
+    for s in SEG:
+        for k in fun[s]:
+            dec_mtd[s][k] = fun[s][k][11]
+            fun[s][k][11] = sum(fun[s][k][mi(x)] for x in FC_FROM) / 2
+    for arr in (single, dup7, utm_cov, self_cov):
+        arr[11] = sum(arr[mi(x)] for x in FC_FROM) / 2
 
 # ---------------- GA4 ----------------
-E = json.load(open(os.path.join(HERE, "ext.json"), encoding="utf-8"))
 GA_MAP = {"Paid Social": "Meta (paid social)", "Paid Search": "Google Ads", "Paid Shopping": "Google Ads", "Display": "Google Ads",
           "Cross-network": "Google Ads", "Paid Video": "Google Ads", "Organic Search": "SEO / organic search", "Organic Social": "Organic social",
           "Organic Video": "Organic social", "Direct": "Direct", "Referral": "Referral / partners", "SMS": "SMS / Email", "Email": "SMS / Email"}
@@ -93,7 +95,7 @@ for ym, s, u, nu in E["ga4_month"]:
 ga_end = E["end"]
 dec_days = int(ga_end[8:10])
 ga_dec_mtd = {"sessions": sessions[11], "users": users[11], "days": dec_days}
-for arr in [sessions, users] + list(ga_ch.values()) + list(ga_raw.values()):
+for arr in ([sessions, users] + list(ga_ch.values()) + list(ga_raw.values())) if not DEC_DONE else []:
     arr[11] = sum(arr[mi(x)] for x in FC_FROM) / 2
 
 # ---------------- spend ----------------
@@ -116,6 +118,7 @@ for name, f, col in (("Meta Ads", "channels_meta_daily.tsv", "spend"), ("Google 
     spend[name] = a
 con = sqlite3.connect(ORIS)
 names = dict(con.execute("select COUNT, NAME from ACC_NAME"))
+oris_through = con.execute("select max(DATE) from WIRING").fetchone()[0]
 oris = collections.defaultdict(z)
 oris_lines = collections.defaultdict(float)
 for d, deb, kr, money in con.execute("""select DATE, DEBET, KREDIT, MONEY from WIRING where DATE >= '2026-01-01' and DATE < '2027-01-01'
@@ -150,7 +153,7 @@ NONMEDIA = ["Agency fee (Claret Horizon)", "Web / digital agency (Web Expert)", 
 for c in NONMEDIA:
     spend[c] = oris[c]
 spend_mtd = {c: spend[c][11] for c in spend}
-for c in spend:
+for c in (spend if not DEC_DONE else []):
     spend[c][11] = sum(spend[c][mi(x)] for x in FC_FROM) / 2
 oris_check = {"Meta (Oris)": oris["Meta (Oris)"][:11], "Google (Oris)": oris["Google (Oris)"][:11],
               "Meta (platform)": spend["Meta Ads"][:11], "Google (platform)": spend["Google Ads"][:11]}
@@ -170,8 +173,9 @@ for p, a in agg.items():
     known = a["sales"] - a["cogsUnknownSales"]
     gm_pct[mi(p)] = (known - a["cogs"]) / known if known else 0
     mk_pct[mi(p)] = a["markupGel"] / a["sales"] if a["sales"] else 0
-gm_pct[11] = sum(gm_pct[mi(x)] for x in FC_FROM) / 2
-mk_pct[11] = sum(mk_pct[mi(x)] for x in FC_FROM) / 2
+if not DEC_DONE:
+    gm_pct[11] = sum(gm_pct[mi(x)] for x in FC_FROM) / 2
+    mk_pct[11] = sum(mk_pct[mi(x)] for x in FC_FROM) / 2
 
 # ---------------- LTV: loans per customer by first-loan year ----------------
 ltv = [{k: (int(float(v)) if k != "y" else v) for k, v in r.items()} for r in tsv(os.path.join(HERE, "ltv.tsv"))]
@@ -188,7 +192,7 @@ def rnd(x):
 
 
 out = {
-    "generatedAt": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "through": ga_end, "months": MONTHS, "forecastIdx": 11,
+    "generatedAt": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "through": ga_end, "months": MONTHS, "forecastIdx": None if DEC_DONE else 11, "orisThrough": oris_through,
     "funnel": fun, "decMtd": dec_mtd, "single": single, "dup7": dup7, "utmCov": utm_cov, "selfCov": self_cov,
     "sessions": sessions, "users": users, "gaDecMtd": ga_dec_mtd, "gaCh": dict(ga_ch), "gaRaw": dict(ga_raw), "paidCh": sorted(PAID),
     "utmLast": dict(utm_last), "utmFirst": dict(utm_first), "utmMonths": UTM_MONTHS,

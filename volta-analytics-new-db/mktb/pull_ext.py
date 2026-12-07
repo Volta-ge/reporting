@@ -9,7 +9,7 @@ CREDS_DIR = r"D:\all\volta\Marketing\Meta_Google Ads"
 SA_JSON = os.path.join(CREDS_DIR, "volta-508613-05bed07fa6d8.json")
 GA4 = "369140604"
 OUT = os.path.dirname(os.path.abspath(__file__))
-END = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+END = min(datetime.date.today() - datetime.timedelta(days=1), datetime.date(2026, 12, 31)).isoformat()  # the tab covers 2026 only
 
 creds = service_account.Credentials.from_service_account_file(SA_JSON, scopes=["https://www.googleapis.com/auth/analytics.readonly"])
 cl = BetaAnalyticsDataClient(credentials=creds)
