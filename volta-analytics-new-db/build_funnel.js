@@ -317,15 +317,17 @@ ${CSS_MARK}
 /* compact (user 2026-12-07: "ერთ გვერდზე რომ ჩაეტიოს მთელი წლის მონაცემები და სქროლი არ გახდეს საჭირო"): the whole year
    + total fit a ~1150 px wide card without a horizontal scroll -- smaller type and padding, a narrower label column, and
    a row's share stacked under its count instead of beside it. Scoped to #funnelTable only. */
-#funnelTable { width: 100%; font-size: 11.5px; }
-#funnelTable td { padding: 3px 5px; }
-#funnelTable td:first-child { min-width: 210px; width: 230px; max-width: 260px; white-space: normal; line-height: 1.25; }
+/* then larger type (user 2026-12-07: "შედარებით დიდი ასოებით და ციფრებით, მაგრამ ერთ გვერდზე ეტეოდეს"): 14 px numbers / 12 px
+   shares -- the table's min-content width is ~1035 px, so it still fits the ~1180 px card with no scroll. */
+#funnelTable { width: 100%; font-size: 14px; }
+#funnelTable td { padding: 5px 7px; }
+#funnelTable td:first-child { min-width: 240px; width: 260px; max-width: 290px; white-space: normal; line-height: 1.3; }
 #funnelTable td:not(:first-child) { min-width: 0; white-space: nowrap; }
-#funnelTable tr.rpt-colhead td { font-size: 10px; white-space: normal; line-height: 1.2; }
-#funnelTable tr.rpt-title td { font-size: 12px; }
+#funnelTable tr.rpt-colhead td { font-size: 12px; white-space: normal; line-height: 1.2; }
+#funnelTable tr.rpt-title td { font-size: 14.5px; }
 #funnelTable tr.rpt-section td { white-space: normal; }
-#funnelTable tr.rpt-footer td { white-space: normal; font-size: 11px; }
-#funnelTable td .pct-inline { display: block; font-size: 9.5px; line-height: 1.15; }
+#funnelTable tr.rpt-footer td { white-space: normal; font-size: 13px; }
+#funnelTable td .pct-inline { display: block; font-size: 12px; line-height: 1.2; }
 #funnelTable td.pct-cell { color: var(--rpt-muted); font-style: italic; }
 #funnelTable tr.rpt-peach td.pct-cell, #funnelTable tr.rpt-peach-strong td.pct-cell, #funnelTable tr.rpt-green td.pct-cell { color: var(--rpt-ink); font-style: normal; }
 #funnelTable .pct-inline { color: var(--rpt-muted); font-style: italic; font-weight: 400; }
