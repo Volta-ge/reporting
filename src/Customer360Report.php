@@ -47,6 +47,19 @@ final class Customer360Report
     /** @return array{meta: array, an: array, cust: array, apps: array, loans: array} */
     public function build(): array
     {
+        ['O' => $O, 'L' => $L, 'cust' => $cust] = $this->raw();
+        $an = $this->analysis($O, $L, $cust);
+        return $this->export($O, $L, $cust, $an);
+    }
+
+    /**
+     * The profiles before analysis/export: applications ($O, with 'key', 'cid', 'created' day number...), loans ($L) and
+     * customers ($cust keyed by person key, with 'cids', 'phones', 'apps' order indexes...). Also used by
+     * RiskAssessmentReport (reporting.volta.ge/riskassessment/), which builds its link graph on these same people.
+     * @return array{O: array, L: array, cust: array}
+     */
+    public function raw(): array
+    {
         // ---------------- source rows ----------------
         $C = [];
         foreach ($this->q('SELECT id, first_name fn, last_name ln, gender, date_of_birth dob, phone, id_number FROM customers') as $r) {
@@ -343,8 +356,7 @@ final class Customer360Report
         }
         unset($u);
 
-        $an = $this->analysis($O, $L, $cust);
-        return $this->export($O, $L, $cust, $an);
+        return ['O' => $O, 'L' => $L, 'cust' => $cust];
     }
 
     // ================= analysis (analysis.py) =================
