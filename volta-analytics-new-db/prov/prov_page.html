@@ -1,0 +1,60 @@
+<div class="page" data-page="provnbg" id="page-provnbg">
+<div class="wrap">
+  <style>
+    /* Portfolio > Provision Statement NBG (prov/build_prov.py). Scoped to this page; fixed spreadsheet palette, colour and background always set together. */
+    #page-provnbg.page .wrap, #page-provnbg .wrap{max-width:none}
+    #page-provnbg .pv-top{display:flex;gap:14px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+    #page-provnbg .pv-h1{font-size:clamp(17px,1.4vw,22px);font-weight:700;margin:0 0 4px;color:var(--text-primary)}
+    #page-provnbg .pv-sub{color:var(--text-secondary);font-size:13.5px;margin:0;max-width:1100px}
+    #page-provnbg .pv-sw{display:flex;gap:6px}
+    #page-provnbg .pv-sw button{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:5px 13px;border-radius:18px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary);cursor:pointer}
+    #page-provnbg .pv-sw button[aria-pressed=true]{background:#1a1a34;color:#c2ff00;border-color:#1a1a34}
+    #page-provnbg .pv-ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end;margin:0 0 6px}
+    #page-provnbg .pv-lab{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:var(--text-secondary)}
+    #page-provnbg .pv-seg{display:inline-flex;flex-wrap:wrap;border:1px solid #1a1a34;border-radius:7px;overflow:hidden}
+    #page-provnbg .pv-seg button{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border:none;border-right:1px solid #1a1a34;background:var(--surface-1);color:var(--text-primary);cursor:pointer;min-height:40px}
+    #page-provnbg .pv-seg button:last-child{border-right:none}
+    #page-provnbg .pv-seg button[aria-pressed=true]{background:#1a1a34;color:#c2ff00}
+    #page-provnbg .pv-hint{font-size:12.5px;color:var(--text-muted);font-weight:400}
+    #page-provnbg .pv-xbtn{font:inherit;font-size:14px;font-weight:700;padding:8px 16px;border:1px solid #1a1a34;border-radius:7px;background:#1a1a34;color:#c2ff00;cursor:pointer;min-height:40px;margin-left:auto}
+    #page-provnbg .pv-xbtn:disabled{opacity:.6}
+    #page-provnbg .pv-tt{font-weight:700;font-size:clamp(15px,1.1vw,18px);margin:22px 0 2px;color:var(--text-primary)}
+    #page-provnbg .pv-ti{font-size:13.5px;color:var(--text-secondary);margin:0 0 8px;max-width:1150px}
+    #page-provnbg .pv-unit{font-size:12.5px;color:var(--text-muted);font-weight:400}
+    #page-provnbg table.st{border-collapse:collapse;width:100%;table-layout:fixed;font-size:clamp(11px,.93vw,16.5px)}
+    #page-provnbg table.st col.c0{width:18.5%}
+    #page-provnbg table.st td{padding:6px clamp(2px,.3vw,8px);border:1px solid #d4d4de;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:#1a1a34;background:#fff;overflow:hidden}
+    #page-provnbg table.st td:first-child{text-align:left;white-space:normal;font-size:.9em;line-height:1.35}
+    #page-provnbg table.st td .code{display:inline-block;min-width:2.4em;font-weight:700;color:#5a5a75}
+    #page-provnbg table.st td .fx{display:block;font-size:.86em;color:#5a5a75;font-style:italic}
+    #page-provnbg table.st tr.head td{background:#2b2b4f;color:#fff;font-weight:700;border-color:#2b2b4f;white-space:normal;line-height:1.2}
+    #page-provnbg table.st tr.head td.live{background:#6b5410;color:#fff}
+    #page-provnbg table.st tr.grp td{background:#e9e9f1;color:#1a1a34;font-weight:700;text-align:left}
+    #page-provnbg table.st tr.tot td{background:#c2ff00;color:#1a1a34;font-weight:700}
+    #page-provnbg table.st tr.tot td .code,#page-provnbg table.st tr.tot td .fx{color:#1a1a34}
+    #page-provnbg table.st tr.key td{background:#f5ffd6;color:#1a1a34;font-weight:700}
+    #page-provnbg table.st tr.pc td{background:#fff;color:#1a1a34;font-style:italic}
+    #page-provnbg table.st td.live{background:#fff6d6;color:#1a1a34}
+    #page-provnbg table.st tr.tot td.live{background:#d9f56a;color:#1a1a34}
+    #page-provnbg table.st td.ytd{border-left:3px solid #1a1a34;font-weight:700}
+    #page-provnbg .pv-legend{font-size:13px;color:var(--text-muted);margin:8px 0 0}
+    #page-provnbg .pv-method{background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:14px 18px;font-size:13.5px;color:var(--text-secondary);line-height:1.65;max-width:1300px}
+    #page-provnbg .pv-method b{color:var(--text-primary)}
+    @media(max-width:900px){#page-provnbg table.st col.c0{width:30%}}
+  </style>
+  <p class="section-title">Provision Statement NBG</p>
+  <div class="pv-top"><div><p class="pv-h1" data-pvi="title"></p><p class="pv-sub" data-pvi="sub"></p></div>
+    <div class="pv-sw"><button type="button" data-pvlang="ka">ქართ</button><button type="button" data-pvlang="en">ENG</button></div></div>
+  <div class="banner" id="pvBanner"></div>
+  <div class="pv-ctl">
+    <div class="pv-lab"><span data-pvi="colL"></span><span class="pv-seg" id="pvColSeg"><button type="button" data-c="secured" data-pvi="cSecured"></button><button type="button" data-c="unsec" data-pvi="cUnsec"></button><button type="button" data-c="blank" data-pvi="cBlank"></button></span><span class="pv-hint" data-pvi="colHint"></span></div>
+    <div class="pv-lab"><span data-pvi="baseL"></span><span class="pv-seg" id="pvBaseSeg"><button type="button" data-b="1" data-pvi="baseP"></button><button type="button" data-b="0" data-pvi="baseG"></button></span><span class="pv-hint" data-pvi="baseHint"></span></div>
+    <div class="pv-lab"><span data-pvi="yearL"></span><span class="pv-seg" id="pvYearSeg"></span></div>
+    <button class="pv-xbtn" id="pvXls" type="button" data-pvi="xls"></button>
+  </div>
+  <div id="pvTables"></div>
+  <p class="pv-legend" id="pvLegend"></p>
+  <p class="pv-tt" data-pvi="mH"></p>
+  <div class="pv-method" id="pvMethod"></div>
+</div>
+</div>
