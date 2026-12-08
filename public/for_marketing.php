@@ -29,6 +29,7 @@ set_time_limit(120);
 require __DIR__ . '/../src/Database.php';
 require __DIR__ . '/../src/ForMarketingReport.php';
 require __DIR__ . '/../src/BasicAuth.php';
+require __DIR__ . '/../src/VoltaUi.php';
 
 $page = __DIR__ . '/../for-marketing/for_marketing.html';
 $html = @file_get_contents($page);
@@ -36,6 +37,8 @@ if ($html === false) {
     http_response_code(500);
     exit('For Marketing build not found: for-marketing/for_marketing.html');
 }
+// Volta look (2026-12-08): light + Georgian by default (ქარ / EN), full width, navy / lime - src/VoltaUi.php
+$html = VoltaUi::apply($html, 'pages/for_marketing.ka.json');
 
 $fallbackNote = null;
 $configPath = __DIR__ . '/../config.php';

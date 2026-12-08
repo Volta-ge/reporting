@@ -215,5 +215,11 @@
   var domOk = document.readyState !== 'loading', kaOk = false;
   function boot() { if (!domOk || !kaOk) return; addSwitch(); start(); release(); }
   unpack(function () { kaOk = true; boot(); });
-  if (!domOk) document.addEventListener('DOMContentLoaded', function () { domOk = true; boot(); });
+  if (!domOk) {
+    // reporting.volta.ge streams: it sends the page shell, then keeps the response open ~15 s while live data arrives,
+    // so DOMContentLoaded comes late. The shell ends with build_ui's <style id="ui-style">: start as soon as it is parsed.
+    var iv = setInterval(function () { if (document.getElementById('ui-style')) domReady(); }, 50);
+    document.addEventListener('DOMContentLoaded', domReady);
+  }
+  function domReady() { if (domOk) return; domOk = true; clearInterval(iv); boot(); }
 })();

@@ -47,6 +47,6 @@ for t in TARGETS:
     i = h.rfind("</body>")                  # style last, after every tab's own <style>, so it wins
     if i < 0:
         i = len(h)
-    h = h[:i] + "<!-- ui-style-start -->\n<style>\n" + css + "</style>\n<!-- ui-style-end -->\n" + h[i:]
+    h = h[:i] + "<!-- ui-style-start -->\n<style id=\"ui-style\">\n" + css + "</style>\n<!-- ui-style-end -->\n" + h[i:]
     open(t, "w", encoding="utf-8", newline="").write(h)
     print("ui injected", t, "| dictionary", len(ka))

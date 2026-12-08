@@ -217,7 +217,13 @@
   var domOk = document.readyState !== 'loading', kaOk = false;
   function boot() { if (!domOk || !kaOk) return; addSwitch(); start(); release(); }
   unpack(function () { kaOk = true; boot(); });
-  if (!domOk) document.addEventListener('DOMContentLoaded', function () { domOk = true; boot(); });
+  if (!domOk) {
+    // reporting.volta.ge streams: it sends the page shell, then keeps the response open ~15 s while live data arrives,
+    // so DOMContentLoaded comes late. The shell ends with build_ui's <style id="ui-style">: start as soon as it is parsed.
+    var iv = setInterval(function () { if (document.getElementById('ui-style')) domReady(); }, 50);
+    document.addEventListener('DOMContentLoaded', domReady);
+  }
+  function domReady() { if (domOk) return; domOk = true; clearInterval(iv); boot(); }
 })();
 </script>
 <!-- ui-script-end -->
@@ -5732,7 +5738,7 @@ window.__registerPage(['provnbg'], function () {
 </script>
 <!-- prov-script-end -->
 <!-- ui-style-start -->
-<style>
+<style id="ui-style">
 /* ---------- Volta look, all tabs (ui/build_ui.py, 2026-12-08) ----------
    User 2026-12-08: every page like Provision Statement NBG — full screen width, numbers as large as fit, calm navy / lime
    brand palette instead of the old Excel blue / yellow / peach. Loaded last, so it overrides the per-tab rules. Fixed

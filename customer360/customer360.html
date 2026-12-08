@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&family=Noto+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script>
-(function(){ try{ var t=localStorage.getItem('voltaTheme'); if(t==='dark'||t==='light') document.documentElement.setAttribute('data-theme',t); }catch(e){} })();
+(function(){ var t=null; try{ t=localStorage.getItem('voltaTheme'); }catch(e){} document.documentElement.setAttribute('data-theme', t==='dark'?'dark':'light'); })();   /* default light (standing rule 2026-12-08) */
 </script>
 <style>
   /* Layout: Volta navy band header with tabs, then either the customer ledger (Data) or a findings-first report (Analysis); a profile sheet slides over the ledger. */
@@ -36,7 +36,7 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
   .gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-  .wrap{max-width:1320px;margin:0 auto}
+  .wrap{max-width:none;margin:0 auto;padding-inline:clamp(0px,1.2vw,24px)}   /* full width (2026-12-08) */
   td.n,.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 
   header.top{background:var(--navy);color:var(--navy-ink);border-bottom:4px solid var(--lime);padding-block:20px 0}
@@ -75,7 +75,7 @@
 
   .tw{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
   #pData .tw.main{box-shadow:var(--shadow)}
-  table{width:100%;border-collapse:collapse;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:clamp(13px,.86vw,16px)}
   thead th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--muted);background:var(--paper);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
   th.n,td.n{text-align:right}
   tbody td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
@@ -143,7 +143,7 @@
   .card h4{margin:0 0 2px;font-size:14px;font-weight:700}
   .card .cd{margin:0 0 10px;font-size:12px;color:var(--muted)}
   .rt td{padding:6px 8px;font-size:12.5px}
-  .rt thead th{padding:7px 8px;font-size:10px}
+  .rt thead th{padding:7px 8px;font-size:clamp(10.5px,.72vw,13px)}
   .bcell{width:42%;min-width:120px}
   .btrack{position:relative;height:16px;border-radius:4px;background:var(--track)}
   .bfill{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:var(--s1)}
