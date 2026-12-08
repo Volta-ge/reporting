@@ -1,0 +1,75 @@
+/* ---------- Volta look, all tabs (ui/build_ui.py, 2026-12-08) ----------
+   User 2026-12-08: every page like Provision Statement NBG — full screen width, numbers as large as fit, calm navy / lime
+   brand palette instead of the old Excel blue / yellow / peach. Loaded last, so it overrides the per-tab rules. Fixed
+   spreadsheet palettes always set background and text colour together (both themes). */
+:root {
+  --rpt-title-bg: #1a1a34; --rpt-title-ink: #c2ff00;
+  --rpt-colhead-bg: #f1f1f6;
+  --rpt-section-bg: #e9e9f1; --rpt-section-strong-bg: #c2ff00;
+  --rpt-peach-bg: #f5ffd6; --rpt-peach-strong-bg: #e6fb9e;
+  --rpt-green-bg: #f6f6fa; --rpt-note-bg: #fff6d6; --rpt-plain-bg: #ffffff;
+  --rpt-ink: #1a1a34; --rpt-muted: #5a5a75; --rpt-border: #d4d4de;
+  --series-a: #2b2b4f; --series-a-soft: #e6e6f0;
+  --fs-tbl: clamp(12px, .86vw, 16px);
+  --fs-tbl-s: clamp(11.5px, .8vw, 15px);
+  --fs-ui: clamp(13px, .82vw, 15.5px);
+}
+:root[data-theme="dark"] { --series-a: #c2ff00; --series-a-soft: #2b2b4f; }
+
+/* full width */
+.wrap, .app-header, #page-fullfunnel .wrap, #page-provnbg .wrap { max-width: none; }
+.wrap { padding: 20px clamp(12px, 1.8vw, 36px) 60px; }
+.app-header { padding: 20px clamp(12px, 1.8vw, 36px) 0; }
+.app-stamp { right: clamp(110px, 9vw, 160px); }
+body { font-size: var(--fs-ui); }
+.app-title { font-size: clamp(19px, 1.35vw, 24px); }
+.section-title { font-size: clamp(15px, 1.05vw, 19px); }
+.note, .banner, .cust-def, .cust-cov { font-size: clamp(12.5px, .78vw, 15px); }
+.nav-group-items button, .nav-group-items a { font-size: clamp(12.5px, .8vw, 15px); }
+.nav-group-title { font-size: clamp(10.5px, .66vw, 12.5px); }
+
+/* nav: navy / lime instead of blue */
+.nav-group.active-group { border-color: #1a1a34; }
+:root[data-theme="dark"] .nav-group.active-group { border-color: #c2ff00; }
+.nav-group-items button.active { background: #1a1a34; color: #c2ff00; }
+.page-nav button.active { background: #1a1a34; color: #c2ff00; }
+:root[data-theme="dark"] .page-nav button.active { background: #c2ff00; color: #1a1a34; }
+.banner { border-left-color: #c2ff00; }
+
+/* tables: fill the width, larger type */
+table.rpt { font-size: var(--fs-tbl); }
+table.rpt th, table.rpt td { padding: 6px clamp(4px, .45vw, 9px); }
+table.rpt tr.rpt-colhead td { background: #2b2b4f; color: #ffffff; border-color: #2b2b4f; font-size: .86em; }
+table.rpt tr.rpt-title td { border-color: #1a1a34; }
+table.rpt td.note-cell, table.rpt th.note-cell, table.rpt tr.rpt-footer td { font-size: .92em; }
+table.rpt-pivot { font-size: var(--fs-tbl-s); min-width: 100%; }
+table.rpt-pivot td, table.rpt-pivot th { padding: 5px clamp(4px, .4vw, 8px); }
+#funnelTable { font-size: clamp(14px, .95vw, 17px); }
+#funnelTable tr.rpt-colhead td, #funnelTable td .pct-inline { font-size: .86em; }
+#funnelTable tr.rpt-title td { font-size: 1.04em; }
+table.logi-table { font-size: var(--fs-tbl-s); min-width: 100%; }
+table.logi-table td { padding: 6px clamp(5px, .45vw, 10px); }
+table.logi-mini, table.logi-open { font-size: var(--fs-tbl); }
+.fn-drill-tbl { font-size: clamp(12px, .8vw, 14.5px); }
+.coll-kpi .coll-kpi-value, .cust-kpi .cust-kpi-v, #page-mktbudget .mb-kpi .v { font-size: clamp(20px, 1.45vw, 27px); }
+.coll-kpi .coll-kpi-label, .cust-kpi .cust-kpi-l, .coll-kpi .coll-kpi-sub { font-size: clamp(11px, .72vw, 13.5px); }
+
+/* calmer accents (tab-specific yellows / reds) */
+#page-mktbudget .mb-inputs { background: #f6f6fa; border-color: #d4d4de; color: #1a1a34; }
+#page-mktbudget .mb-inputs input, #page-mktbudget .mb-inputs select { background: #fff6d6; border-color: #d9c98f; color: #1a1a34; }
+#page-mktbudget .mb-inputs .mb-sep { border-top-color: #d4d4de; }
+#page-mktbudget table.logi-table td.mb-best { background: #e6fb9e; color: #1a1a34; }
+#page-mktbudget table.logi-table td.mb-worst { background: #f3e3e6; color: #1a1a34; }
+#page-mktbudget table.logi-table tr.logi-head td.mb-fc { background: #3a3a5e; color: #ffffff; }
+#page-riskmgmt table.logi-table tr.rk-high td { background: #f3e3e6; color: #1a1a34; }
+
+/* Georgian: no capitalisation tricks (text-transform on Georgian gives Mtavruli) */
+:root[data-lang="ka"] * { text-transform: none !important; letter-spacing: normal; }
+
+/* language switch, next to the theme button */
+.lang-sw { position: fixed; top: 16px; right: 58px; z-index: 1000; display: flex; border: 1px solid var(--border); border-radius: 17px; overflow: hidden; background: var(--surface-1); height: 34px; }
+.lang-sw button { font: inherit; font-size: 12.5px; font-weight: 700; border: none; background: transparent; color: var(--text-secondary); padding: 0 11px; cursor: pointer; }
+.lang-sw button[aria-pressed="true"] { background: #1a1a34; color: #c2ff00; }
+.live-load-banner { right: 160px; }
+#page-provnbg .pv-sw { display: none; }
+@media (max-width: 700px) { .lang-sw { top: 10px; right: 48px; height: 30px; } .app-stamp { right: auto; } }

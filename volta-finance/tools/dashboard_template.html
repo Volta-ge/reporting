@@ -153,6 +153,30 @@ table.ledger{border-collapse:collapse;width:100%;min-width:640px}
 footer{max-width:1380px;margin:0 auto;padding:0 28px 40px;color:var(--faint);font-size:12px}
 @media (prefers-reduced-motion:no-preference){.chart rect,.chart circle{transition:opacity .15s}}
 </style>
+<style id="volta-look">
+/* Volta look 2026-12-08: full width, numbers as large as fit, navy / lime palette (same as Volta Analytics) */
+:root{
+  --bg:#F4F4EF; --surface:#FFFFFF; --surface2:#EFEFF4; --ink:#1A1A34; --muted:#5A5A75; --faint:#8A8AA0;
+  --line:#D4D4DE; --line2:#E6E6EE; --accent:#2B2B4F; --accent-ink:#C2FF00; --accent-soft:#E9E9F1;
+  --amber:#8FB800; --amber-soft:#F3FBD9; --heat:43,43,79;
+}
+:root[data-theme="dark"]{
+  --bg:#13132A; --surface:#1A1A34; --surface2:#23234A; --ink:#E8E8F0; --muted:#A3A3BD; --faint:#75759A;
+  --line:#33335C; --line2:#2A2A4E; --accent:#C2FF00; --accent-ink:#1A1A34; --accent-soft:#2B2B4F;
+  --amber:#9A9AC8; --amber-soft:#2B2B4F; --heat:194,255,0;
+}
+.top-in,.tabs,main,footer{max-width:none}
+.top-in,.tabs{padding-left:clamp(12px,1.8vw,36px);padding-right:clamp(12px,1.8vw,36px)}
+main{padding:22px clamp(12px,1.8vw,36px) 60px}
+footer{padding:0 clamp(12px,1.8vw,36px) 40px}
+body{font-size:clamp(13px,.82vw,15.5px)}
+.tabs button{font-size:clamp(13px,.82vw,15.5px)}
+table.ledger{font-size:clamp(12.5px,.86vw,16px)}
+.ledger th{font-size:clamp(11px,.72vw,13.5px)}
+.ledger td{padding:6px clamp(6px,.6vw,12px)}
+.note{max-width:none}
+</style>
+
 
 <header class="top">
   <div class="top-in">
@@ -239,7 +263,7 @@ const M = D.months, NM = M.length;
 const years = [...new Set(M.map(m=>m.slice(0,4)))];
 const state = { year: years[years.length-1], month: null, tab: 'ov', lang: 'ka', ratiosView: 'table', open: new Set(), arLedger: '1 4 10', arQ: '', arN: 100, compactTabs: new Set(), theme: null, exOpenCell: new Map(), drillN: 40, drillSort: 'date', mpQ: '', mpN: 150, mpCat: '', mpSubcat: '', mpSubsub: '', mpInout: '', mpStatus: '', mpStmt: '', mpPl: '', mpBs: '', mpCf: '' };
 try{ const l=localStorage.getItem('volta-fin-lang'); if(l==='en'||l==='ka') state.lang=l; }catch(_){}
-try{ const th=localStorage.getItem('volta-fin-theme'); if(th==='light'||th==='dark'){ state.theme=th; document.documentElement.dataset.theme=th; } }catch(_){}
+state.theme='light'; document.documentElement.dataset.theme='light'; try{ const th=localStorage.getItem('volta-fin-theme'); if(th==='light'||th==='dark'){ state.theme=th; document.documentElement.dataset.theme=th; } }catch(_){}
 
 /* ---------- i18n ---------- */
 const L = {
