@@ -22,6 +22,11 @@ h1{font-size:clamp(21px,1.5vw,28px);line-height:1.2;margin:0 0 4px;display:flex;
 h1 .mark{width:12px;height:12px;border-radius:3px;background:#c2ff00;box-shadow:0 0 0 2px #1a1a34;flex:none}
 .sub{color:var(--mut);margin:0;max-width:1100px}
 .stamp{color:var(--mut);font-size:.9em;margin-top:4px}
+.stamp .upd{color:var(--ink);font-weight:700;font-size:1.08em}
+.pill.new{background:#c2ff00;color:#1a1a34;font-weight:800;letter-spacing:.3px}
+tr.isnew td{background:rgba(194,255,0,.13)}
+.anew{display:inline-flex;gap:8px;align-items:center;font-size:.92em}
+.anew button{background:none;border:0;padding:0;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit}
 .sw{display:flex;gap:8px;align-items:center}
 .lang{display:inline-flex;border-radius:999px;background:#1a1a34;padding:3px}
 .lang button{font:inherit;font-size:13px;font-weight:700;border:0;background:transparent;color:#c9c9dc;padding:5px 13px;border-radius:999px;cursor:pointer}
@@ -126,7 +131,9 @@ table.pt .st{white-space:nowrap;line-height:1.55}
   <select id="aSt" aria-label="status"><option value="all" data-i="stAll"></option><option value="open" data-i="stOpen"></option><option value="loan" data-i="stLoan"></option><option value="rej" data-i="stRej"></option><option value="decl" data-i="stDecl"></option><option value="other" data-i="stOther"></option></select>
   <label><input type="checkbox" id="aClu"> <span data-i="onlyClu"></span></label>
   <label><input type="checkbox" id="aDup"> <span data-i="hideDup"></span></label>
+  <label><input type="checkbox" id="aOnlyNew"> <span data-i="onlyNew"></span></label>
   <input type="search" id="aq" data-ip="searchA">
+  <span class="anew" id="aNew"></span>
 </div>
 <div class="kpis" id="akpis"></div>
 <div class="card">
@@ -168,7 +175,7 @@ const CLU = __DATA__;
 // ---------------- i18n ----------------
 const T = {
  ka: { title: 'რისკის შეფასება', sub: 'ახალი განაცხადების რისკი და კლიენტებს შორის კავშირები: ვინ ვის უთითებს საკონტაქტოდ, ვის აქვს საერთო ტელეფონი, ანგარიში ან ბრაუზერი. მიზანია, დროულად შევნიშნოთ თაღლითური ჯგუფები და ცუდი გადამხდელები.',
-  stamp: 'მონაცემები: VoltaStoreDB (CRM, Customer 360, განაცხადის ფორმა, საიტი) · განახლდა ', light: '☀', dark: '☾', lightT: 'ღია თემა', darkT: 'მუქი თემა',
+  stamp: 'მონაცემები: VoltaStoreDB (CRM, Customer 360, განაცხადის ფორმა, საიტი) · ', upd: 'განახლდა ', newN: n => `ახალი: ${n}`, newT: 'NEW = განაცხადი, რომელიც ამ ჩანართის გახსნის შემდეგ, ავტომატური განახლებისას დაემატა', newClr: 'ნიშნულების მოხსნა', onlyNew: 'მხოლოდ NEW', light: '☀', dark: '☾', lightT: 'ღია თემა', darkT: 'მუქი თემა',
   tabApps: 'განაცხადების შეფასება', tabClusters: 'კლასტერები', tabHow: 'როგორ მუშაობს', goHow: 'როგორ ვითვლით? →', cntAppsT: 'მაღალი რისკით, ჯერ განხილვაშია (ბოლო 30 დღე)', cntCluT: 'რისკიანი კლასტერი',
   appsIntro: 'ბოლო 3 თვის ყველა განაცხადი. თითოეულს ჩვენი შეფასება აქვს (მაღალი, საშუალო ან დაბალი რისკი, ან ახალი კლიენტი) და გვერდით უწერია, რატომ. მწკრივზე დაჭერით იხსნება დეტალები, კლასტერის ნომერზე დაჭერით კი კლასტერი.',
   cluIntro: 'კლასტერი ადამიანების ჯგუფია, რომლებიც ერთმანეთს ტელეფონით, ანგარიშით, ელფოსტით ან ბრაუზერით უკავშირდებიან, პირდაპირ ან სხვების გავლით. რისკიანია კლასტერი, სადაც ერთი წევრი მაინც ცუდი გადამხდელია, ახლა აგვიანებს გადახდას ან თაღლითობის ეჭვით არის უარყოფილი.',
@@ -185,8 +192,8 @@ const T = {
   more: n => `კიდევ ${n}`, of: n => `სულ ${n}`, none: 'არ არის.',
   pName: 'სახელი', pWho: 'პირი (სახელი, პირადი ნომერი, ტელეფონი)', pLoanH: 'სესხები', pDelayH: 'დაგვიანება და უარი', pWorkAddr: 'სამსახური / მისამართი', pPid: 'პირადი ნომერი', pPhone: 'ტელეფონი', pCases: 'განაცხადები (case ID, სტატუსი, თარიღი)', pLoans: 'სესხი', pActive: 'აქტიური', pOut: 'ნაშთი', pDpd: 'ახლა აგვიანებს (დღე)', pMax: 'მაქს. დაგვიანება (დღე)', pRej: 'უარყოფილი', pTags: 'ნიშნები', pWork: 'სამსახური', pAddr: 'მისამართი',
   tagBad: 'ცუდი გადამხდელი', tagOd: d => `აგვიანებს ${d} დღე`, tagFraud: 'თაღლითობის ეჭვი', tagReg: 'მოვალეთა რეესტრი',
-  kType: 'ტიპი', kVal: 'მნიშვნელობა', kWho: 'ვისზეა მიბმული', own: 'საკუთარი', gaveContact: 'მიუთითა საკონტაქტოდ', addrW: 'მისამართი',
-  members: 'წევრები', linksH: 'რა აკავშირებთ', legend: 'მუქი შრიფტით ის ადამიანია, ვისი საკუთარი ნომერი, ანგარიში ან მისამართიცაა. დანარჩენებმა ეს ნომერი საკონტაქტოდ მიუთითეს; ფრჩხილებში წერია ურთიერთობა და ფორმაში ჩაწერილი სახელი.',
+  kType: 'ტიპი', kVal: 'მნიშვნელობა', kWho: 'ვისზეა მიბმული', own: 'საკუთარი', gaveContact: 'მიუთითა საკონტაქტოდ', addrW: 'მისამართი', idPid: 'პ/ნ', idCase: 'ქეისი', idLast: 'ბოლო ქეისი',
+  members: 'წევრები', linksH: 'რა აკავშირებთ', legend: 'მუქი შრიფტით ის ადამიანია, ვისი საკუთარი ნომერი, ანგარიში ან მისამართიცაა. დანარჩენებმა ეს ნომერი საკონტაქტოდ მიუთითეს; სახელის შემდეგ ფრჩხილებში წერია პირადი ნომერი და ქეისი (ან ქეისები), რომელშიც ეს ნომერი ფიგურირებს; თუ კავშირი კონკრეტულ განაცხადს არ უკავშირდება (მაგ. CRM პროფილი, საიტის ანგარიში), ნაჩვენებია პირის ბოლო ქეისი. „მიუთითა საკონტაქტოდ“-ის შემდეგ ფრჩხილებში წერია ურთიერთობა და ფორმაში ჩაწერილი სახელი.',
   cTitle: (id, c) => `კლასტერი #${id}: ${c.size} ადამიანი · ცუდი გადამხდელი ${c.bad} · თაღლითობის ეჭვი ${c.fraud} · ახლა აგვიანებს ${c.od}`, hubT: (tt, v, n) => `ჰაბი: ${tt} ${v} (${n} ადამიანი)`,
   hubOwn: 'საკუთარი', hubContact: 'საკონტაქტოდ',
   dT: 'პერიოდი: დღეს', dY: 'პერიოდი: გუშინ', dC: 'პერიოდი: თარიღების მითითებით', dFrom: 'საწყისი თარიღი', dTo: 'საბოლოო თარიღი', d7: 'პერიოდი: 7 დღე', d30: 'პერიოდი: 30 დღე', d92: 'პერიოდი: 3 თვე', stAll: 'სტატუსი: ყველა', stOpen: 'განხილვაშია', stLoan: 'გაცემულია', stRej: 'უარყოფილია', stDecl: 'კლიენტმა უარი თქვა / ვადა გაუვიდა / უკონტაქტოა', stOther: 'სხვა',
@@ -205,7 +212,7 @@ const T = {
   s_cluBad: (id, n, b) => `კლასტერი #${id}: ${n} წევრი, აქედან ${b} რისკიანი`, s_clean: n => `წინა სესხები დროულად დაფარა (${n})`, s_new: 'ახალი კლიენტი, სესხის ისტორია არ აქვს', s_clu: (id, n) => `კლასტერი #${id} (${n} წევრი), რისკიანი წევრების გარეშე`,
   why_bad: 'ცუდი გადამხდელი', why_od: d => `ახლა ${d} დღით აგვიანებს`, why_fraud: 'თაღლითობის ეჭვით უარყოფილი',
   via_sameOwn: 'ერთი და იგივე საკუთარი ნომერი', via_theyListed: 'განმცხადებელმა ის საკონტაქტოდ მიუთითა', via_listedThem: 'მან განმცხადებელი საკონტაქტოდ მიუთითა', via_sharedContact: 'ორივემ ერთი და იგივე საკონტაქტო ნომერი მიუთითა', via_account: 'საერთო ანგარიში', via_email: 'საერთო ელფოსტა', via_device: 'საერთო ბრაუზერი', via_address: 'საერთო მისამართი',
-  xP: ['კლასტერი', 'სახელი', 'პირადი ნომერი', 'ტელეფონი', 'case ID-ები', 'განაცხადი', 'სესხი', 'აქტიური', 'ნაშთი', 'ახლა აგვიანებს (დღე)', 'მაქს. დაგვიანება (დღე)', 'უარყოფილი', 'თაღლითობის ეჭვი', 'ცუდი გადამხდელი', 'სამსახური', 'მისამართი', 'ბოლო განაცხადი'], xMem: 'წევრები', xLinks: 'კავშირები', xA: ['case ID', 'თარიღი', 'სახელი', 'პირადი ნომერი', 'ტელეფონი', 'ნივთი', 'თანხა', 'CRM სტატუსი', 'მენეჯერი', 'შეფასება', 'რატომ', 'კლასტერი', 'CRM: მიზეზი / კომენტარი'], xApps: 'განაცხადები', yes: 'კი',
+  xP: ['კლასტერი', 'სახელი', 'პირადი ნომერი', 'ტელეფონი', 'case ID-ები', 'განაცხადი', 'სესხი', 'აქტიური', 'ნაშთი', 'ახლა აგვიანებს (დღე)', 'მაქს. დაგვიანება (დღე)', 'უარყოფილი', 'თაღლითობის ეჭვი', 'ცუდი გადამხდელი', 'სამსახური', 'მისამართი', 'ბოლო განაცხადი'], xMem: 'წევრები', xLinks: 'კავშირები', xA: ['case ID', 'თარიღი', 'სახელი', 'პირადი ნომერი', 'საკუთარი ტელეფონი', 'საკონტაქტო პირების ნომრები (ურთიერთობა: სახელი)', 'ნივთი', 'თანხა', 'CRM სტატუსი', 'მენეჯერი', 'შეფასება', 'რატომ', 'კლასტერი', 'CRM: მიზეზი / კომენტარი'], xApps: 'განაცხადები', yes: 'კი',
   how: {
    whatH: 'რა არის ამ გვერდზე',
    what: ['„განაცხადების შეფასება“: ბოლო 3 თვის ყველა განაცხადი, ჩვენი შეფასებით (რამდენად რისკიანია) და მიზეზებით.', '„კლასტერები“: ერთმანეთთან დაკავშირებული კლიენტების ჯგუფები. თაღლითები ხშირად ერთმანეთს უთითებენ საკონტაქტოდ, ერთი ტელეფონით ან ანგარიშით ავსებენ განაცხადებს და შემდეგ არ იხდიან.', 'შეფასება მინიშნებაა და არა გადაწყვეტილება: საბოლოო სიტყვა ანდერრაიტერს ეკუთვნის.'],
@@ -221,7 +228,7 @@ const T = {
    terms: [['ცუდი გადამხდელი', 'კლიენტი, რომელმაც რომელიმე სესხზე 30 დღეზე მეტით დააგვიანა გადახდა (ახლა ან ოდესმე).'], ['ახლა აგვიანებს', 'კლიენტს ამ წუთას აქვს ვადაგადაცილებული შენატანი; რიცხვი აჩვენებს, რამდენი დღით.'], ['თაღლითობის ეჭვი', 'Volta-მ კლიენტის განაცხადი უარყო მიზეზით „თაღლითობის ეჭვი“ („ხიშნიკი“).'], ['მოვალეთა რეესტრი', 'განაცხადი უარყოფილია, რადგან კლიენტი მოვალეთა რეესტრშია.'], ['ურთიერთ-კონტაქტი', 'ორმა ადამიანმა ერთმანეთი მიუთითა საკონტაქტო პირად: A-მ B-ს ნომერი, B-მ A-სი.'], ['საერთო საკუთარი ნომერი', 'ერთსა და იმავე ნომერს საკუთარ ნომრად რამდენიმე სხვადასხვა პირადი ნომრის მქონე კლიენტი უთითებს.'], ['საერთო ანგარიში', 'საიტის ერთი ანგარიშიდან რამდენიმე სხვადასხვა ადამიანის განაცხადია შევსებული.'], ['საერთო ბრაუზერი', 'ერთი და იმავე ბრაუზერიდან (მოწყობილობიდან) საიტზე სხვადასხვა ანგარიში შევიდა.'], ['ჰაბი', 'ნომერი ან ანგარიში, რომელიც ძალიან ბევრ ადამიანზეა მიბმული. კლასტერებს არ აერთებს და ცალკე სიაშია.'], ['აქტიური ნაშთი', 'აქტიურ სესხებზე დარჩენილი გადასახდელი თანხა.'], ['ვადაგადაცილებული ნაშთი', 'იმ წევრების აქტიური ნაშთი, ვინც ახლა აგვიანებს.'], ['case ID', 'განაცხადის ნომერი CRM-ში.'], ['დუბლიკატი', 'CRM-მა განაცხადი მონიშნა, როგორც იმავე კლიენტის განმეორებითი განაცხადი.']]
   } },
  en: { title: 'Risk Assessment', sub: 'Risk of new applications and the links between customers: who lists whom as a contact, who shares a phone, an account or a browser. The goal is to spot fraud rings and bad payers early.',
-  stamp: 'Data: VoltaStoreDB (CRM, Customer 360, application form, website) · updated ', light: '☀', dark: '☾', lightT: 'Light theme', darkT: 'Dark theme',
+  stamp: 'Data: VoltaStoreDB (CRM, Customer 360, application form, website) · ', upd: 'updated ', newN: n => `new: ${n}`, newT: 'NEW = an application that arrived with an automatic refresh after this tab was opened', newClr: 'clear the marks', onlyNew: 'only NEW', light: '☀', dark: '☾', lightT: 'Light theme', darkT: 'Dark theme',
   tabApps: 'Application assessment', tabClusters: 'Clusters', tabHow: 'How it works', goHow: 'How is it calculated? →', cntAppsT: 'High risk, still in process (last 30 days)', cntCluT: 'Risky clusters',
   appsIntro: 'Every application of the last 3 months. Each has our assessment (high, medium or low risk, or a new customer) with the reasons next to it. Click a row for details, a cluster number to open the cluster.',
   cluIntro: 'A cluster is a group of people linked to each other by a phone, website account, e-mail or browser, directly or through others. A cluster is risky when at least one member is a bad payer, is late on a payment right now, or was rejected as suspected fraud.',
@@ -238,8 +245,8 @@ const T = {
   more: n => `${n} more`, of: n => `of ${n}`, none: 'None.',
   pName: 'Name', pWho: 'Person (name, personal no., phone)', pLoanH: 'Loans', pDelayH: 'Delays and rejections', pWorkAddr: 'Workplace / address', pPid: 'Personal no.', pPhone: 'Phone', pCases: 'Applications (case ID, status, date)', pLoans: 'Loans', pActive: 'Active', pOut: 'Balance', pDpd: 'Late now (days)', pMax: 'Max delay (days)', pRej: 'Rejected', pTags: 'Flags', pWork: 'Workplace', pAddr: 'Address',
   tagBad: 'Bad payer', tagOd: d => `Late ${d} d`, tagFraud: 'Suspected fraud', tagReg: 'Debtor registry',
-  kType: 'Type', kVal: 'Value', kWho: 'Tied to', own: 'own', gaveContact: 'gave it as a contact', addrW: 'address',
-  members: 'Members', linksH: 'What links them', legend: 'Bold = the person whose own phone, account or address it is. The others gave this number as a contact; in brackets, the relation and the name typed on the form.',
+  kType: 'Type', kVal: 'Value', kWho: 'Tied to', own: 'own', gaveContact: 'gave it as a contact', addrW: 'address', idPid: 'ID', idCase: 'case', idLast: 'latest case',
+  members: 'Members', linksH: 'What links them', legend: 'Bold = the person whose own phone, account or address it is. The others gave this number as a contact; after each name: personal number and the case(s) the number appears on (the latest case when the link is not tied to one application, e.g. CRM profile or website account); after "gave it as a contact": the relation and the name typed on the form.',
   cTitle: (id, c) => `Cluster #${id}: ${c.size} people · bad payers ${c.bad} · suspected fraud ${c.fraud} · late now ${c.od}`, hubT: (tt, v, n) => `Hub: ${tt} ${v} (${n} people)`,
   hubOwn: 'Own', hubContact: 'As contact',
   dT: 'Period: today', dY: 'Period: yesterday', dC: 'Period: pick dates', dFrom: 'From date', dTo: 'To date', d7: 'Period: 7 days', d30: 'Period: 30 days', d92: 'Period: 3 months', stAll: 'Status: all', stOpen: 'In process', stLoan: 'Issued', stRej: 'Rejected', stDecl: 'Customer declined / expired / no contact', stOther: 'Other',
@@ -258,7 +265,7 @@ const T = {
   s_cluBad: (id, n, b) => `Cluster #${id}: ${n} members, ${b} of them risky`, s_clean: n => `Previous loans repaid on time (${n})`, s_new: 'New customer, no loan history', s_clu: (id, n) => `Cluster #${id} (${n} members), no risky members`,
   why_bad: 'a bad payer', why_od: d => `late ${d} days now`, why_fraud: 'rejected as suspected fraud',
   via_sameOwn: 'same own phone', via_theyListed: 'the applicant gave them as a contact', via_listedThem: 'they gave the applicant as a contact', via_sharedContact: 'both gave the same contact number', via_account: 'same account', via_email: 'same e-mail', via_device: 'same browser', via_address: 'same address',
-  xP: ['Cluster', 'Name', 'Personal no.', 'Phone', 'Case IDs', 'Applications', 'Loans', 'Active', 'Balance', 'Late now (days)', 'Max delay (days)', 'Rejected', 'Suspected fraud', 'Bad payer', 'Workplace', 'Address', 'Last application'], xMem: 'Members', xLinks: 'Links', xA: ['Case ID', 'Date', 'Name', 'Personal no.', 'Phone', 'Item', 'Amount', 'CRM status', 'Manager', 'Assessment', 'Why', 'Cluster', 'CRM: reason / comment'], xApps: 'Applications', yes: 'yes',
+  xP: ['Cluster', 'Name', 'Personal no.', 'Phone', 'Case IDs', 'Applications', 'Loans', 'Active', 'Balance', 'Late now (days)', 'Max delay (days)', 'Rejected', 'Suspected fraud', 'Bad payer', 'Workplace', 'Address', 'Last application'], xMem: 'Members', xLinks: 'Links', xA: ['Case ID', 'Date', 'Name', 'Personal no.', 'Own phone', 'Contact numbers (relation: name)', 'Item', 'Amount', 'CRM status', 'Manager', 'Assessment', 'Why', 'Cluster', 'CRM: reason / comment'], xApps: 'Applications', yes: 'yes',
   how: {
    whatH: 'What is on this page',
    what: ['“Application assessment”: every application of the last 3 months with our assessment (how risky it is) and the reasons.', '“Clusters”: groups of linked customers. Fraudsters often list each other as contacts, fill in applications from one phone or account, and then do not pay.', 'The assessment is a hint, not a decision: the underwriter has the final word.'],
@@ -294,7 +301,7 @@ P.forEach(p => { p.bad = p.maxDelay >= 30 || p.curDpd >= 30; p.overdue = p.curDp
   p.nums = (p.nums || []).map(([v, own, rl, nm]) => ({ v, own: !!own, rel: (CLU.rels || [])[rl] || '', nm }));
   p.phones = p.nums.filter(n => n.own).map(n => n.v).join(', ');
   p.caseTxt = (p.cases || []).map(c => c[0]).join(' '); });
-const K = CLU.keys.map(([tt, v, hub, mem]) => ({ t: tt, v, hub: !!hub, mem: mem.map(([i, own, rel, nm]) => ({ i, own: !!own, rel, nm })) }));
+const K = CLU.keys.map(([tt, v, hub, mem]) => ({ t: tt, v, hub: !!hub, mem: mem.map(([i, own, rel, nm, os]) => ({ i, own: !!own, rel, nm, os: os || [] })) }));
 const keysOf = P.map(() => []);
 const phoneKey = new Map(K.filter(k => k.t === 'phone').map(k => [k.v, k]));
 // own-number sources are written in Georgian by build.py; English labels for the EN view
@@ -304,6 +311,15 @@ K.forEach(k => k.mem.forEach(m => keysOf[m.i].push(k)));
 const A = CLU.apps.map(a => Object.fromEntries(CLU.rcols.map((c, i) => [c, a[i]])));
 A.forEach(a => { a.product = CLU.products[a.product] || ''; a.manager = CLU.managers[a.manager] || ''; a.p = P[a.person]; a.tm = a.tm || ''; a.dt = a.date + (a.tm ? ' ' + a.tm : ''); });
 A.sort((x, y) => (y.dt > x.dt) - (y.dt < x.dt) || y.id - x.id);   // newest first, by date and time
+// NEW (2026-12-09): applications that arrived after this browser tab first opened the page -- the live page refreshes
+// itself every minute; the baseline (highest case id seen) lives in sessionStorage, so it is per tab and survives the
+// automatic reloads; "clear the marks" moves it to now
+const maxId = A.reduce((m, a) => Math.max(m, a.id), 0);
+let seenMax = 0;
+try { seenMax = +(sessionStorage.getItem('raSeenMax') || 0); if (!seenMax) sessionStorage.setItem('raSeenMax', String(maxId)); } catch (e) {}
+if (!seenMax) seenMax = maxId;
+const markNew = () => A.forEach(a => a.isNew = a.id > seenMax);
+markNew();
 const TYPES = [['phone', true], ['account', true], ['email', true], ['device', true], ['address', false]];
 const on = Object.fromEntries(TYPES);
 const tl = k => t('t' + k);
@@ -436,11 +452,19 @@ function personRows(idx) {
         `<td>${st(t('pDpd'), p.curDpd || '–')}${st(t('pMax'), p.maxDelay || '–')}${st(t('pRej'), p.rejected || '–')}</td>` +
         `<td>${tags || '<span class="mut">–</span>'}</td><td>${esc(p.work) || '<span class="mut">–</span>'}${p.addr ? `<div class="mut small">${esc(p.addr)}</div>` : ''}</td></tr>`; }).join('') + '</tbody></table>';
 }
+// 2026-12-09: a name alone did not identify the linked person -- always add the personal number and the case id the number
+// / link came from (when the link is not tied to one application, e.g. CRM profile or website account: the latest case)
+function idTxt(m) {
+  const p = P[m.i]; const lc = (p.cases || [])[0];
+  const cs = m.os && m.os.length ? t('idCase') + ' ' + m.os.map(o => '#' + o).join(', ') : lc ? t('idLast') + ' #' + lc[0] : '';
+  return [p.pid ? t('idPid') + ' ' + p.pid : '', cs].filter(Boolean).join(' · ');
+}
+const idTag = m => { const x = idTxt(m); return x ? ` <span class="mut small">(${esc(x)})</span>` : ''; };
 function keyRows(ks) {
   return `<table><thead><tr><th>${t('kType')}</th><th>${t('kVal')}</th><th>${t('kWho')}</th></tr></thead><tbody>` +
     ks.slice().sort((a, b) => b.mem.length - a.mem.length).map(k => `<tr><td>${tl(k.t)}</td><td>${esc(k.v)}</td><td class="w">${k.mem.map(m => {
       const p = P[m.i]; const who = esc(p.name || p.pid || '?');
-      return m.own ? `<span class="role-own">${who}</span> — ${k.t === 'address' ? esc(m.rel || t('addrW')) : t('own') + (m.rel ? ' (' + esc(relTxt(m.rel)) + ')' : '')}` : `${who} — ${t('gaveContact')}${m.rel ? ' (' + esc(relTxt(m.rel)) + (m.nm ? ': ' + esc(m.nm) : '') + ')' : (m.nm ? ' (' + esc(m.nm) + ')' : '')}`;
+      return m.own ? `<span class="role-own">${who}</span>${idTag(m)} — ${k.t === 'address' ? esc(m.rel || t('addrW')) : t('own') + (m.rel ? ' (' + esc(relTxt(m.rel)) + ')' : '')}` : `${who}${idTag(m)} — ${t('gaveContact')}${m.rel ? ' (' + esc(relTxt(m.rel)) + (m.nm ? ': ' + esc(m.nm) : '') + ')' : (m.nm ? ' (' + esc(m.nm) + ')' : '')}`;
     }).join('<br>')}</td></tr>`).join('') + '</tbody></table>';
 }
 
@@ -486,8 +510,8 @@ function applyA() {
   else if (per === 'y') from = to = dayMinus(lastDay, 1);
   else if (per === 'c') { from = document.getElementById('aFrom').value || '0000'; to = document.getElementById('aTo').value || '9999'; if (from > to) [from, to] = [to, from]; }
   else from = dayMinus(lastDay, +per - 1);
-  const onlyClu = document.getElementById('aClu').checked, hideDup = document.getElementById('aDup').checked, q = document.getElementById('aq').value.trim().toLowerCase();
-  const base = A.filter(a => a.date >= from && a.date <= to && (st === 'all' || GROUP(a.st) === st) && (!onlyClu || a.clu) && (!hideDup || !a.dup) &&
+  const onlyNew = document.getElementById('aOnlyNew').checked, onlyClu = document.getElementById('aClu').checked, hideDup = document.getElementById('aDup').checked, q = document.getElementById('aq').value.trim().toLowerCase();
+  const base = A.filter(a => a.date >= from && a.date <= to && (st === 'all' || GROUP(a.st) === st) && (!onlyNew || a.isNew) && (!onlyClu || a.clu) && (!hideDup || !a.dup) &&
     (!q || String(a.id).includes(q) || [a.p.name, a.p.pid, a.p.phones].join(' ').toLowerCase().includes(q)));
   const cnt = { all: base.length }; LV.forEach(l => cnt[l] = base.filter(a => a.as.lvl === l).length);
   document.getElementById('aRisk').innerHTML = ['all', ...LV].map(l => `<button type="button" data-r="${l}" aria-pressed="${aRisk === l}"${l !== 'all' ? ` title="${esc(t('lvD')[l])}"` : ''}>${l !== 'all' ? `<span class="dot ${l}"></span>` : ''}${l === 'all' ? t('rkAll') : t('lv')[l]} <span class="c">${f(cnt[l])}</span></button>`).join('');
@@ -498,6 +522,8 @@ function applyA() {
   document.getElementById('aLegend').innerHTML = LV.map(l => `<span><span class="pill ${l}">${t('lv')[l]}</span>${esc(t('lvD')[l])}</span>`).join('');
   document.querySelector('#atbl thead').innerHTML = '<tr>' + th(t('aCase'), 'aId', '', '') + th(t('aDate'), 'aDate', '', '') + th(t('aApplicant'), 'aApplicant', '', '') + th(t('aRisk'), 'aRisk', '', '') + th(t('aWhy'), 'aWhy', '', '') + th(t('aClu'), 'aClu', 'n', '') + th(t('aSt'), 'aSt', '', '') + th(t('aProduct'), 'aProduct', '', '') + th(t('aAmt'), 'aAmt', 'n', '') + th(t('aCrm'), 'aCrm', '', '') + th(t('aMgr'), 'aMgr', '', '') + '</tr>';
   const ca = document.getElementById('cntApps'); ca.textContent = f(A.filter(a => a.as.lvl === 'h' && GROUP(a.st) === 'open' && a.date > dayMinus(lastDay, 30)).length); ca.title = t('cntAppsT');
+  const nn = A.filter(a => a.isNew).length;
+  document.getElementById('aNew').innerHTML = nn ? `<span class="pill new" title="${esc(t('newT'))}">NEW</span><b>${esc(t('newN')(nn))}</b><button type="button" id="newClr">${esc(t('newClr'))}</button>` : '';
   ashown = 0; document.querySelector('#atbl tbody').innerHTML = ''; moreA();
 }
 const crmTxt = a => [a.st === 6 || a.st === 12 ? (RC[L][a.rc] || '') : '', a.reason, a.comment].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(' · ');
@@ -506,7 +532,7 @@ function moreA() {
   const rows = aview.slice(ashown, ashown + 150);
   document.querySelector('#atbl tbody').insertAdjacentHTML('beforeend', rows.map(a => {
     const p = a.p;
-    return `<tr class="row" data-a="${a.id}"><td class="nw"><b>${a.id}</b>${a.dup ? `<div class="mut small">${t('dup')}</div>` : ''}</td><td class="nw">${a.date}${a.tm ? ` <span class="mut">${a.tm}</span>` : ''}</td><td class="nw"><b>${esc(p.name)}</b><div class="mut small">${esc(p.pid)} · ${esc(p.phones)}</div></td><td><span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></td><td class="ww">${sigList(a.as.S)}</td><td class="n">${a.clu ? `<a class="lk" data-oc="${a.clu.id}">#${a.clu.id}</a><div class="mut small">${a.clu.size} ${t('kPeople')}</div>` : '<span class="mut">–</span>'}</td><td>${esc(stName(a.st))}${riskTxt(a)}</td><td class="w">${esc(a.product)}</td><td class="n">${gel(a.amount)}</td><td class="w small">${esc(crmTxt(a))}</td><td class="nw small">${esc(a.manager)}</td></tr>`;
+    return `<tr class="row${a.isNew ? ' isnew' : ''}" data-a="${a.id}"><td class="nw"><b>${a.id}</b>${a.isNew ? ` <span class="pill new" title="${esc(t('newT'))}">NEW</span>` : ''}${a.dup ? `<div class="mut small">${t('dup')}</div>` : ''}</td><td class="nw">${a.date}${a.tm ? ` <span class="mut">${a.tm}</span>` : ''}</td><td class="nw"><b>${esc(p.name)}</b><div class="mut small">${esc(p.pid)} · ${esc(p.phones)}</div></td><td><span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></td><td class="ww">${sigList(a.as.S)}</td><td class="n">${a.clu ? `<a class="lk" data-oc="${a.clu.id}">#${a.clu.id}</a><div class="mut small">${a.clu.size} ${t('kPeople')}</div>` : '<span class="mut">–</span>'}</td><td>${esc(stName(a.st))}${riskTxt(a)}</td><td class="w">${esc(a.product)}</td><td class="n">${gel(a.amount)}</td><td class="w small">${esc(crmTxt(a))}</td><td class="nw small">${esc(a.manager)}</td></tr>`;
   }).join(''));
   ashown += rows.length;
   const b = document.getElementById('amore'); b.hidden = ashown >= aview.length; b.textContent = t('more')(f(Math.min(150, aview.length - ashown))) + ' (' + t('of')(f(aview.length)) + ')';
@@ -532,7 +558,7 @@ function numsTable(p, me) {
     const k = phoneKey.get(n.v); const others = k ? k.mem.filter(m => m.i !== me) : [];
     const whose = n.own ? `<b>${t('own')}</b>${n.rel ? ` <span class="mut">(${esc(relTxt(n.rel))})</span>` : ''}` : `${t('nContact')}${n.rel ? ': ' + esc(relTxt(n.rel)) : ''}${n.nm ? ` <span class="mut">(${esc(n.nm)})</span>` : ''}`;
     const oth = !others.length ? `<span class="mut">${t('nNone')}</span>` : (k.hub ? `<span class="pill warn">${t('nHub')}</span> ` : '') +
-      others.slice(0, 4).map(m => { const o = P[m.i]; return `${esc(o.name || o.pid || '?')}${o.risky ? ` <span class="pill bad">${o.fraudRej ? t('tagFraud') : o.overdue ? t('tagOd')(o.curDpd) : t('tagBad')}</span>` : ''} <span class="mut small">(${m.own ? t('own') : t('gaveContact')})</span>`; }).join('<br>') + (others.length > 4 ? `<br><span class="mut">+${others.length - 4}</span>` : '');
+      others.slice(0, 4).map(m => { const o = P[m.i]; return `${esc(o.name || o.pid || '?')}${idTag(m)}${o.risky ? ` <span class="pill bad">${o.fraudRej ? t('tagFraud') : o.overdue ? t('tagOd')(o.curDpd) : t('tagBad')}</span>` : ''} <span class="mut small">(${m.own ? t('own') : t('gaveContact')})</span>`; }).join('<br>') + (others.length > 4 ? `<br><span class="mut">+${others.length - 4}</span>` : '');
     return `<tr><td class="nw"><b>${esc(n.v)}</b></td><td>${whose}</td><td class="w">${oth}</td></tr>`;
   }).join('');
   return `<h4>${t('numsH')}</h4><p class="legend" style="margin-top:0">${t('numsNote')}</p><div class="scroll"><table><thead><tr><th>${t('nNum')}</th><th>${t('nWhose')}</th><th>${t('nOthers')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -558,7 +584,7 @@ function paintStatic() {
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === L ? 'true' : 'false'));
   const dark = document.documentElement.getAttribute('data-theme') === 'dark', tb = document.getElementById('themeBtn');
   tb.textContent = dark ? t('light') : t('dark'); tb.title = dark ? t('lightT') : t('darkT'); tb.setAttribute('aria-label', tb.title);
-  document.getElementById('stamp').textContent = t('stamp') + CLU.generatedAt;
+  document.getElementById('stamp').innerHTML = esc(t('stamp')) + `<span class="upd">${esc(t('upd') + CLU.generatedAt)}</span><span id="stampLive"></span>`;
   const g = document.getElementById('types');
   g.innerHTML = `<b>${t('linkType')}</b>` + TYPES.map(([k]) => `<label><input type="checkbox" data-t="${k}"${on[k] ? ' checked' : ''}> ${tl(k)}</label>`).join('');
 }
@@ -584,6 +610,7 @@ document.getElementById('atbl').addEventListener('click', e => {
   const oc = e.target.closest('[data-oc]'); if (oc) { openC(C[+oc.dataset.oc - 1], false); return; }
   const tr = e.target.closest('tr.row'); if (tr) openA(A.find(a => a.id === +tr.dataset.a));
 });
+document.getElementById('aNew').addEventListener('click', e => { if (e.target.id !== 'newClr') return; seenMax = maxId; try { sessionStorage.setItem('raSeenMax', String(maxId)); } catch (x) {} markNew(); applyA(); });
 document.getElementById('aRisk').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { aRisk = b.dataset.r; applyA(); } });
 document.getElementById('akpis').addEventListener('click', e => { const b = e.target.closest('[data-kgo]'); if (!b) return; const g = b.dataset.kgo;
   if (g === 'all') { aRisk = 'all'; } else if (g === 'h') { aRisk = 'h'; } else if (g === 'hopen') { aRisk = 'h'; document.getElementById('aSt').value = 'open'; } else if (g === 'clu') { document.getElementById('aClu').checked = true; }
@@ -595,7 +622,7 @@ document.getElementById('amore').addEventListener('click', moreA);
 ['onlyRisk', 'minSize', 'loanF'].forEach(id => document.getElementById(id).addEventListener('change', applyC));
 { const fr = document.getElementById('aFrom'), to = document.getElementById('aTo'), first = A.length ? A[A.length - 1].date : lastDay;
   fr.min = to.min = first; fr.max = to.max = lastDay; fr.value = dayMinus(lastDay, 6); to.value = lastDay; }
-['aDays', 'aSt', 'aClu', 'aDup', 'aFrom', 'aTo'].forEach(id => document.getElementById(id).addEventListener('change', applyA));
+['aDays', 'aSt', 'aClu', 'aDup', 'aOnlyNew', 'aFrom', 'aTo'].forEach(id => document.getElementById(id).addEventListener('change', applyA));
 let qt; document.getElementById('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(applyC, 200); });
 let aqt; document.getElementById('aq').addEventListener('input', () => { clearTimeout(aqt); aqt = setTimeout(applyA, 200); });
 document.getElementById('types').addEventListener('change', e => { const k = e.target.dataset.t; if (k) { on[k] = e.target.checked; build(); } });
@@ -617,8 +644,9 @@ function sheet(wb, name, head, rows) {
   ws.views = [{ state: 'frozen', ySplit: 1 }]; ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: head.length } };
   head.forEach((h, i) => { ws.getColumn(i + 1).width = Math.min(50, Math.max(10, ...rows.slice(0, 300).map(r => String(r[i] ?? '').length + 2), h.length + 2)); });
 }
+const contactsTxt = p => p.nums.filter(n => !n.own).map(n => n.v + (n.rel || n.nm ? ' (' + [n.rel ? relTxt(n.rel) : '', n.nm].filter(Boolean).join(': ') + ')' : '')).join('; ');
 const prow = (cid, p) => [cid, p.name, p.pid, p.phones, (p.cases || []).map(c => c[0] + ' (' + stName(c[2]) + ')').join(', '), p.apps, p.loans, p.active, p.outstanding, p.curDpd, p.maxDelay, p.rejected, p.fraudRej ? t('yes') : '', p.bad ? t('yes') : '', p.work, p.addr, p.lastApp];
-const keyTxt = k => k.mem.map(m => { const p = P[m.i]; return (p.name || p.pid) + (m.own ? ' (' + t('own') + ')' : ' (' + t('gaveContact') + (m.rel ? ': ' + m.rel : '') + ')'); }).join('; ');
+const keyTxt = k => k.mem.map(m => { const p = P[m.i]; return (p.name || p.pid) + (idTxt(m) ? ' [' + idTxt(m) + ']' : '') + (m.own ? ' (' + t('own') + ')' : ' (' + t('gaveContact') + (m.rel ? ': ' + m.rel : '') + ')'); }).join('; ');
 async function exportX(btn, groups, fname) {
   btn.disabled = true;
   try { const X = await loadXL(); const wb = new X.Workbook();
@@ -630,7 +658,7 @@ async function exportX(btn, groups, fname) {
 async function exportApps(btn) {
   btn.disabled = true;
   try { const X = await loadXL(); const wb = new X.Workbook();
-    sheet(wb, t('xApps'), t('xA'), aview.map(a => [a.id, a.dt, a.p.name, a.p.pid, a.p.phones, a.product, a.amount, stName(a.st), a.manager, t('lv')[a.as.lvl], a.as.S.map(sigText).join('; '), a.clu ? a.clu.id : '', crmTxt(a)]));
+    sheet(wb, t('xApps'), t('xA'), aview.map(a => [a.id, a.dt, a.p.name, a.p.pid, a.p.phones, contactsTxt(a.p), a.product, a.amount, stName(a.st), a.manager, t('lv')[a.as.lvl], a.as.S.map(sigText).join('; '), a.clu ? a.clu.id : '', crmTxt(a)]));
     save(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Volta_Risk_Assessment - ${t('xApps')} - ${today}.xlsx`);
   } catch (e) { } finally { btn.disabled = false; }
 }
@@ -639,7 +667,30 @@ document.getElementById('xlsAll').addEventListener('click', e => exportX(e.curre
 document.getElementById('xlsOne').addEventListener('click', e => cur && cur.x && exportX(e.currentTarget, cur.x.groups, `Volta_Risk_Assessment - ${cur.x.title} - ${today}.xlsx`));
 document.getElementById('xlsApps').addEventListener('click', e => exportApps(e.currentTarget));
 
+// the live page (reporting.volta.ge/riskassessment/) reloads itself on fresh data; it calls __raSaveState() first and the
+// new page puts the same filters, search, tab, loaded rows and scroll position back (only a snapshot under 2 minutes old)
+const ST_IDS = ['aDays', 'aSt', 'aClu', 'aDup', 'aOnlyNew', 'aFrom', 'aTo', 'aq', 'q', 'onlyRisk', 'loanF', 'minSize'];
+window.__raSaveState = () => {
+  const v = {}; ST_IDS.forEach(id => { const e = document.getElementById(id); if (e) v[id] = e.type === 'checkbox' ? e.checked : e.value; });
+  const tab = document.querySelector('nav.tabs button.on');
+  try { sessionStorage.setItem('raState', JSON.stringify({ at: Date.now(), v, aRisk, sortK, sortD, on: { ...on }, tab: tab ? tab.dataset.tab : 'apps', ashown, shown, y: window.scrollY })); } catch (e) {}
+};
+// busy = a dialog is open, or the user typed in the last 15 seconds (the refresh then waits, so it never cuts them off)
+let lastKey = 0; document.addEventListener('keydown', () => { lastKey = Date.now(); }, true);
+window.__raBusy = () => { const d = document.getElementById('dlg'); return (d && !d.hidden) || Date.now() - lastKey < 15000; };
+let RS = null;
+try { RS = JSON.parse(sessionStorage.getItem('raState') || 'null'); sessionStorage.removeItem('raState'); } catch (e) {}
+if (RS && Date.now() - RS.at < 120000) {
+  Object.entries(RS.v || {}).forEach(([id, val]) => { const e = document.getElementById(id); if (e) { if (e.type === 'checkbox') e.checked = !!val; else e.value = val; } });
+  aRisk = RS.aRisk || 'all'; sortK = RS.sortK || sortK; sortD = RS.sortD || sortD; Object.assign(on, RS.on || {});
+} else RS = null;
 paintStatic(); renderHubs(); renderHow(); build();
+if (RS) {
+  if (RS.tab && RS.tab !== 'apps') goTab(RS.tab);
+  while (ashown < Math.min(RS.ashown || 0, aview.length)) { const b = ashown; moreA(); if (ashown === b) break; }
+  while (shown < Math.min(RS.shown || 0, view.length)) { const b = shown; moreC(); if (shown === b) break; }
+  requestAnimationFrame(() => window.scrollTo(0, RS.y || 0));
+}
 }
 </script>
 </body></html>

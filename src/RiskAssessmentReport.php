@@ -77,7 +77,7 @@ final class RiskAssessmentReport
             $k = $appPerson[(string) $r['order_id']] ?? null;
             if ($k !== null) {
                 foreach (self::phonesIn($r['phone']) as $p) {
-                    $this->addOwn($p, $k, self::OWN_SRC[(string) $r['src']] ?? 'მისამართის ტელეფონი');
+                    $this->addOwn($p, $k, self::OWN_SRC[(string) $r['src']] ?? 'მისამართის ტელეფონი', $r['order_id']);
                 }
             }
         }
@@ -100,13 +100,13 @@ final class RiskAssessmentReport
                 continue;
             }
             foreach (self::phonesIn($r['own_extra']) as $p) {
-                $this->addOwn($p, $k, 'ზარის ინტერვიუ');
+                $this->addOwn($p, $k, 'ზარის ინტერვიუ', $r['order_id']);
             }
             foreach (['1', '2'] as $j) {
                 $rel = (string) ($r['ref' . $j . '_relation'] ?? '');
                 foreach (self::phonesIn($r['ref' . $j . '_phone']) as $p) {
                     $this->add('phone', $p, $k, ['r' => 'contact', 'rel' => 'ზარის ინტერვიუ' . ($rel !== '' ? ': ' . self::cut($rel, 40) : ''),
-                        'nm' => self::cut((string) ($r['ref' . $j . '_name'] ?? ''), 60)]);
+                        'nm' => self::cut((string) ($r['ref' . $j . '_name'] ?? ''), 60), 'o' => [(int) $r['order_id']]]);
                 }
             }
         }
@@ -127,12 +127,12 @@ final class RiskAssessmentReport
                 $mt = $f['family_membertype'] ?? '';
                 $rel = self::REL[$kind] . ($kind === 'family' && !in_array($mt, ['', 'null', 'NULL', 'სხვა'], true) ? ' (' . $mt . ')' : '');
                 foreach (self::phonesIn($f[$kind . '_phone'] ?? '') as $p) {
-                    $this->add('phone', $p, $k, ['r' => 'contact', 'rel' => $rel, 'nm' => self::cut(trim($f[$nmField] ?? '', ' ,'), 60)]);
+                    $this->add('phone', $p, $k, ['r' => 'contact', 'rel' => $rel, 'nm' => self::cut(trim($f[$nmField] ?? '', ' ,'), 60), 'o' => [(int) $oid]]);
                 }
             }
             // foreign_number = the applicant's own additional number (872 of 982 equal the same order's own phone), not a contact
             foreach (self::phonesIn($f['foreign_number'] ?? '') as $p) {
-                $this->addOwn($p, $k, 'დამატებითი ნომერი');
+                $this->addOwn($p, $k, 'დამატებითი ნომერი', $oid);
             }
         }
         unset($W);
@@ -309,7 +309,9 @@ final class RiskAssessmentReport
         foreach ($linked as [$t, $v, $m]) {
             $mem = [];
             foreach ($m as $person => $r) {
-                $mem[] = [$pidx[$person], ($r['r'] ?? '') === 'own' ? 1 : 0, (string) ($r['rel'] ?? $r['src'] ?? ''), (string) ($r['nm'] ?? $r['txt'] ?? '')];
+                $os = $r['o'] ?? [];
+                rsort($os);
+                $mem[] = [$pidx[$person], ($r['r'] ?? '') === 'own' ? 1 : 0, (string) ($r['rel'] ?? $r['src'] ?? ''), (string) ($r['nm'] ?? $r['txt'] ?? ''), array_slice($os, 0, 3)];
             }
             if ($t === 'address') {
                 $first = reset($m);
@@ -366,12 +368,20 @@ final class RiskAssessmentReport
         $cur = $this->keys[$tk][$person] ?? null;
         if ($cur === null || (($cur['r'] ?? '') !== 'own' && ($role['r'] ?? '') === 'own')) {   // 'own' wins over 'contact'
             $this->keys[$tk][$person] = $role;
+        } elseif (($cur['r'] ?? '') === ($role['r'] ?? '') && !empty($role['o'])) {
+            // same role seen on another application: remember every case id the number was given on (2026-12-09: the
+            // page shows pid + case id next to each linked person so they can be identified)
+            foreach ($role['o'] as $o) {
+                if (!in_array($o, $this->keys[$tk][$person]['o'] ?? [], true)) {
+                    $this->keys[$tk][$person]['o'][] = $o;
+                }
+            }
         }
     }
 
-    private function addOwn(string $p, string $person, string $src): void
+    private function addOwn(string $p, string $person, string $src, $oid = null): void
     {
-        $this->add('phone', $p, $person, ['r' => 'own', 'rel' => $src]);
+        $this->add('phone', $p, $person, ['r' => 'own', 'rel' => $src, 'o' => $oid ? [(int) $oid] : []]);
     }
 
     private function q(string $sql): array
