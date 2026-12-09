@@ -15,8 +15,10 @@ namespace Volta\Funnel;
 // which checks the same password.
 //
 // Opens at once: the page goes out immediately on the newest finished build (an earlier visit's data) while a fresh
-// build runs (~1 min); when it is done a bar offers to switch to the new data (?b=<id>, which serves that build
-// without rebuilding). With no earlier build on the server yet, a loading note shows until the first build is done.
+// build runs (~1 min); when it is done the page switches to it by itself (?b=<id>, which serves that build without
+// rebuilding; the parameter is then dropped from the address bar so a later reload builds fresh again -- 2026-12-09:
+// with ?b= left in the address, every F5 re-served the same old build). If a dialog is open or a search is typed, a bar
+// offers the switch instead. With no earlier build on the server yet, a loading note shows until the first build is done.
 
 ini_set('memory_limit', '1536M');
 set_time_limit(240);
@@ -59,6 +61,8 @@ window.__raState = function (st, arg) {
   if (st === 'loading') el.textContent = en ? 'Loading fresh data from the database (about a minute)…' : 'ბაზიდან ახალი მონაცემები იტვირთება (დაახლოებით 1 წუთი)…';
   else if (st === 'first') el.textContent = en ? 'Building the data from the database for the first time (about a minute)…' : 'მონაცემები პირველად იწყობა ბაზიდან (დაახლოებით 1 წუთი)…';
   else if (st === 'ready') {
+    var dlg = document.getElementById('dlg'), q1 = document.getElementById('aq'), q2 = document.getElementById('q');
+    if ((!dlg || dlg.hidden) && !(q1 && q1.value) && !(q2 && q2.value)) { location.replace('?b=' + arg); return; }
     el.innerHTML = '';
     var s = document.createElement('span'); s.textContent = en ? 'Fresh data is ready.' : 'ახალი მონაცემები მზადაა.';
     var a = document.createElement('a'); a.href = '?b=' + arg; a.textContent = en ? 'Show it' : 'ჩვენება';
@@ -74,10 +78,14 @@ header('Content-Type: text/html; charset=utf-8');
 header('X-Accel-Buffering: no');
 header('Cache-Control: no-store');
 
-// ?b=<id>: show that finished build as it is (the "Show it" link), no rebuild
+// drop ?b= from the address bar, so reloading the page always builds fresh data
+$clean = "<script>if (location.search) history.replaceState(null, '', location.pathname);</script>\n";
+
+// ?b=<id>: show that finished build as it is (the page's own switch to fresh data), no rebuild -- only while it is
+// fresh (10 minutes); an older or unknown id falls through to the normal open-and-rebuild below
 $want = (string) ($_GET['b'] ?? '');
-if ($want !== '' && $isBuild($want)) {
-    echo $head, $dataTag($want), $tail;
+if ($want !== '' && $isBuild($want) && (int) @filemtime($base . '/' . $want . '/done') > time() - 600) {
+    echo $head, $dataTag($want), $tail, $clean;
     exit;
 }
 
@@ -101,10 +109,10 @@ foreach (glob($base . '/*/done') ?: [] as $m) {
 }
 
 if ($prev !== null) {
-    echo $head, $dataTag($prev), $tail, $bar, "<script>__raState('loading');</script>\n";
+    echo $head, $dataTag($prev), $tail, $bar, $clean, "<script>__raState('loading');</script>\n";
 } else {
     // the page script needs the data, so it waits below the build; only the header and the bar show meanwhile
-    echo $head, $bar, "<script>__raState('first');</script>\n";
+    echo $head, $bar, $clean, "<script>__raState('first');</script>\n";
 }
 echo str_repeat(' ', 4096), "\n";   // push past proxy / browser buffering so the page paints now
 flush();
@@ -114,7 +122,12 @@ try {
         throw new \RuntimeException('config.php has no voltastoredb block');
     }
     $pdo = Database::connect($config['voltastoredb']);
-    $data = (new RiskAssessmentReport($pdo))->build();
+    // a few bytes before every query, so a proxy never sees the connection silent for the whole minute and drops it
+    $tick = static function (): void {
+        echo "<!-- -->\n";
+        flush();
+    };
+    $data = (new RiskAssessmentReport($pdo, $tick))->build();
     $id = bin2hex(random_bytes(8));
     RiskAssessmentReport::writeScript($data, $base . '/' . $id);
     unset($data);

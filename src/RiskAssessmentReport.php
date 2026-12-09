@@ -35,13 +35,17 @@ final class RiskAssessmentReport
     /** @var array<string, array<string, array>> "type\x1Fvalue" => [person key => role] */
     private array $keys = [];
 
-    public function __construct(private readonly PDO $pdo)
+    /** @var (callable(): void)|null called between steps (keeps a streaming page's connection alive) */
+    private $tick;
+
+    public function __construct(private readonly PDO $pdo, ?callable $tick = null)
     {
+        $this->tick = $tick;
     }
 
     public function build(): array
     {
-        ['O' => $O, 'cust' => $cust] = (new Customer360Report($this->pdo))->raw();
+        ['O' => $O, 'cust' => $cust] = (new Customer360Report($this->pdo))->onProgress($this->tick)->raw();
         foreach ($O as &$o) {
             unset($o['f']);
         }
@@ -372,6 +376,9 @@ final class RiskAssessmentReport
 
     private function q(string $sql): array
     {
+        if ($this->tick !== null) {
+            ($this->tick)();
+        }
         return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 

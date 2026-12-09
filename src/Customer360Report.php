@@ -36,6 +36,8 @@ final class Customer360Report
         'first_due', 'last_due'];
 
     private int $today;   // day number (days since epoch) of today, in Tbilisi
+    /** @var (callable(): void)|null called before every query (a streaming page uses it to keep the connection alive) */
+    private $tick = null;
     private \DateTimeImmutable $now;
 
     public function __construct(private readonly PDO $pdo)
@@ -750,8 +752,17 @@ final class Customer360Report
         return strcmp((string) $a['key'], (string) $b['key']) ?: (($a['created'] ?? PHP_INT_MAX) <=> ($b['created'] ?? PHP_INT_MAX)) ?: ((int) $a['id'] <=> (int) $b['id']);
     }
 
+    public function onProgress(?callable $tick): self
+    {
+        $this->tick = $tick;
+        return $this;
+    }
+
     private function q(string $sql): array
     {
+        if ($this->tick !== null) {
+            ($this->tick)();
+        }
         return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
