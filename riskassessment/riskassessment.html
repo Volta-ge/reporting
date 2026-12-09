@@ -131,7 +131,7 @@ table.pt .st{white-space:nowrap;line-height:1.55}
   <div class="seg" id="aRisk" role="group" aria-label="risk"></div>
   <select id="aDays" aria-label="period"><option value="t" data-i="dT"></option><option value="y" data-i="dY"></option><option value="7" data-i="d7"></option><option value="30" data-i="d30" selected></option><option value="92" data-i="d92"></option><option value="c" data-i="dC"></option></select>
   <span id="aRange" class="range" hidden><input type="date" id="aFrom" data-it="dFrom"><span aria-hidden="true">–</span><input type="date" id="aTo" data-it="dTo"></span>
-  <select id="aSt" aria-label="status"><option value="all" data-i="stAll"></option><option value="open" data-i="stOpen"></option><option value="loan" data-i="stLoan"></option><option value="rej" data-i="stRej"></option><option value="decl" data-i="stDecl"></option><option value="other" data-i="stOther"></option></select>
+  <select id="aSt" aria-label="status"><option value="all" data-i="stAll"></option><option value="pend" data-i="stPend"></option><option value="open" data-i="stOpen"></option><option value="loan" data-i="stLoan"></option><option value="rej" data-i="stRej"></option><option value="decl" data-i="stDecl"></option><option value="other" data-i="stOther"></option></select>
   <label><input type="checkbox" id="aClu"> <span data-i="onlyClu"></span></label>
   <label><input type="checkbox" id="aDup"> <span data-i="hideDup"></span></label>
   <input type="search" id="aq" data-ip="searchA">
@@ -208,7 +208,7 @@ const T = {
   bLvl: 'დონე', bWhyH: 'რატომაა შავ სიაში', bLast: 'ბოლო განაცხადი', pT: p => `პირი: ${p.name || p.pid}${p.pid && p.name ? ' · ' + p.pid : ''}`, blWhyH: 'შავ სიაშია',
   xBlack: 'შავი სია', xB: ['პირადი ნომერი', 'სახელი', 'საკუთარი ტელეფონი', 'საკონტაქტო პირების ნომრები (ურთიერთობა: სახელი)', 'დონე', 'რატომ', 'სესხი', 'აქტიური', 'ნაშთი', 'ახლა აგვიანებს (დღე)', 'მაქს. დაგვიანება (დღე)', 'უარყოფილი', 'თაღლითობის ეჭვი', 'მოვალეთა რეესტრი', 'ბოლო განაცხადი', 'case ID-ები', 'კლასტერი', 'სამსახური', 'მისამართი'],
   newHint: 'NEW = განაცხადი, რომელიც გვერდის გახსნის შემდეგ შემოვიდა და ჯერ არ გაგიხსნიათ; გახსნისას ნიშანი ქრება.',
-  tabClusters: 'კლასტერები', tabHow: 'როგორ მუშაობს', goHow: 'როგორ ვითვლით? →', cntAppsT: 'მაღალი რისკით, ჯერ განხილვაშია (ბოლო 30 დღე)', cntCluT: 'რისკიანი კლასტერი',
+  tabClusters: 'კლასტერები', tabHow: 'როგორ მუშაობს', goHow: 'როგორ ვითვლით? →', cntAppsT: 'განსახილველი განაცხადები: ჯერ არ განხილულა (მოლოდინში, მუშავდება, საჭიროა დაზუსტება) ან კომიტეტის დასტურს ელოდება — ყველა რისკის დონე, ბოლო 3 თვე, დუბლიკატების გარეშე', cntCluT: 'რისკიანი კლასტერი',
   appsIntro: 'ბოლო 3 თვის ყველა განაცხადი. თითოეულს ჩვენი შეფასება აქვს (მაღალი, საშუალო ან დაბალი რისკი, ან ახალი კლიენტი) და გვერდით უწერია, რატომ. მწკრივზე დაჭერით იხსნება დეტალები, კლასტერის ნომერზე დაჭერით კი კლასტერი.',
   cluIntro: 'კლასტერი ადამიანების ჯგუფია, რომლებიც ერთმანეთს ტელეფონით, ანგარიშით, ელფოსტით ან ბრაუზერით უკავშირდებიან, პირდაპირ ან სხვების გავლით. რისკიანია კლასტერი, სადაც ერთი წევრი მაინც ცუდი გადამხდელია, ახლა აგვიანებს გადახდას ან თაღლითობის ეჭვით არის უარყოფილი.',
   linkType: 'კავშირი:', tphone: 'ტელეფონი', taccount: 'საიტის ანგარიში', temail: 'ელფოსტა', tdevice: 'ბრაუზერი', taddress: 'მისამართი',
@@ -228,7 +228,7 @@ const T = {
   members: 'წევრები', linksH: 'რა აკავშირებთ', legend: 'მუქი შრიფტით ის ადამიანია, ვისი საკუთარი ნომერი, ანგარიში ან მისამართიცაა. დანარჩენებმა ეს ნომერი საკონტაქტოდ მიუთითეს; სახელის შემდეგ ფრჩხილებში წერია პირადი ნომერი და ქეისი (ან ქეისები), რომელშიც ეს ნომერი ფიგურირებს; თუ კავშირი კონკრეტულ განაცხადს არ უკავშირდება (მაგ. CRM პროფილი, საიტის ანგარიში), ნაჩვენებია პირის ბოლო ქეისი. „მიუთითა საკონტაქტოდ“-ის შემდეგ ფრჩხილებში წერია ურთიერთობა და ფორმაში ჩაწერილი სახელი.',
   cTitle: (id, c) => `კლასტერი #${id}: ${c.size} ადამიანი · ცუდი გადამხდელი ${c.bad} · თაღლითობის ეჭვი ${c.fraud} · ახლა აგვიანებს ${c.od}`, hubT: (tt, v, n) => `ჰაბი: ${tt} ${v} (${n} ადამიანი)`,
   hubOwn: 'საკუთარი', hubContact: 'საკონტაქტოდ',
-  dT: 'პერიოდი: დღეს', dY: 'პერიოდი: გუშინ', dC: 'პერიოდი: თარიღების მითითებით', dFrom: 'საწყისი თარიღი', dTo: 'საბოლოო თარიღი', d7: 'პერიოდი: 7 დღე', d30: 'პერიოდი: 30 დღე', d92: 'პერიოდი: 3 თვე', stAll: 'სტატუსი: ყველა', stOpen: 'განხილვაშია', stLoan: 'გაცემულია', stRej: 'უარყოფილია', stDecl: 'კლიენტმა უარი თქვა / ვადა გაუვიდა / უკონტაქტოა', stOther: 'სხვა',
+  dT: 'პერიოდი: დღეს', dY: 'პერიოდი: გუშინ', dC: 'პერიოდი: თარიღების მითითებით', dFrom: 'საწყისი თარიღი', dTo: 'საბოლოო თარიღი', d7: 'პერიოდი: 7 დღე', d30: 'პერიოდი: 30 დღე', d92: 'პერიოდი: 3 თვე', stAll: 'სტატუსი: ყველა', stPend: 'განსახილველი + კომიტეტზე', stOpen: 'განხილვაშია', stLoan: 'გაცემულია', stRej: 'უარყოფილია', stDecl: 'კლიენტმა უარი თქვა / ვადა გაუვიდა / უკონტაქტოა', stOther: 'სხვა',
   rkAll: 'ყველა', onlyClu: 'მხოლოდ კლასტერის წევრები', hideDup: 'დუბლიკატების დამალვა', searchA: 'ძებნა: case ID, სახელი, პირადი ნომერი, ტელეფონი…',
   akApps: 'განაცხადი', akAppsN: 'ფილტრში', akHigh: 'მაღალი რისკით', akHighN: 'დააჭირეთ, რომ მხოლოდ ესენი დარჩეს', akOpenHigh: 'მაღალი რისკით, ჯერ განხილვაშია', akOpenHighN: 'ჯერ კიდევ შეიძლება შეჩერდეს', akClu: 'კლასტერის წევრი', akCluN: 'განმცხადებელი ვინმესთან დაკავშირებულია',
   appsH: 'განაცხადები', appsNote: 'სვეტის სათაურზე მაუსის მიტანით ჩანს, რას ნიშნავს და საიდან მოდის.', xlsApps: '⇩ Excel',
@@ -274,7 +274,7 @@ const T = {
   bLvl: 'Level', bWhyH: 'Why on the list', bLast: 'Last application', pT: p => `Person: ${p.name || p.pid}${p.pid && p.name ? ' · ' + p.pid : ''}`, blWhyH: 'On the black list',
   xBlack: 'Black list', xB: ['Personal no.', 'Name', 'Own phone', 'Contact numbers (relation: name)', 'Level', 'Why', 'Loans', 'Active', 'Balance', 'Late now (days)', 'Max delay (days)', 'Rejected', 'Suspected fraud', 'Debtors registry', 'Last application', 'Case IDs', 'Cluster', 'Workplace', 'Address'],
   newHint: 'NEW = an application that came in after you opened the page and that you have not opened yet; opening it clears the mark.',
-  tabClusters: 'Clusters', tabHow: 'How it works', goHow: 'How is it calculated? →', cntAppsT: 'High risk, still in process (last 30 days)', cntCluT: 'Risky clusters',
+  tabClusters: 'Clusters', tabHow: 'How it works', goHow: 'How is it calculated? →', cntAppsT: 'Applications to decide: not reviewed yet (waiting, in progress, needs clarification) or waiting for the committee — all risk levels, last 3 months, duplicates excluded', cntCluT: 'Risky clusters',
   appsIntro: 'Every application of the last 3 months. Each has our assessment (high, medium or low risk, or a new customer) with the reasons next to it. Click a row for details, a cluster number to open the cluster.',
   cluIntro: 'A cluster is a group of people linked to each other by a phone, website account, e-mail or browser, directly or through others. A cluster is risky when at least one member is a bad payer, is late on a payment right now, or was rejected as suspected fraud.',
   linkType: 'Links:', tphone: 'Phone', taccount: 'Website account', temail: 'E-mail', tdevice: 'Browser', taddress: 'Address',
@@ -294,7 +294,7 @@ const T = {
   members: 'Members', linksH: 'What links them', legend: 'Bold = the person whose own phone, account or address it is. The others gave this number as a contact; after each name: personal number and the case(s) the number appears on (the latest case when the link is not tied to one application, e.g. CRM profile or website account); after "gave it as a contact": the relation and the name typed on the form.',
   cTitle: (id, c) => `Cluster #${id}: ${c.size} people · bad payers ${c.bad} · suspected fraud ${c.fraud} · late now ${c.od}`, hubT: (tt, v, n) => `Hub: ${tt} ${v} (${n} people)`,
   hubOwn: 'Own', hubContact: 'As contact',
-  dT: 'Period: today', dY: 'Period: yesterday', dC: 'Period: pick dates', dFrom: 'From date', dTo: 'To date', d7: 'Period: 7 days', d30: 'Period: 30 days', d92: 'Period: 3 months', stAll: 'Status: all', stOpen: 'In process', stLoan: 'Issued', stRej: 'Rejected', stDecl: 'Customer declined / expired / no contact', stOther: 'Other',
+  dT: 'Period: today', dY: 'Period: yesterday', dC: 'Period: pick dates', dFrom: 'From date', dTo: 'To date', d7: 'Period: 7 days', d30: 'Period: 30 days', d92: 'Period: 3 months', stAll: 'Status: all', stPend: 'To decide + at committee', stOpen: 'In process', stLoan: 'Issued', stRej: 'Rejected', stDecl: 'Customer declined / expired / no contact', stOther: 'Other',
   rkAll: 'All', onlyClu: 'Cluster members only', hideDup: 'Hide duplicates', searchA: 'Search: case ID, name, personal number, phone…',
   akApps: 'Applications', akAppsN: 'in the filter', akHigh: 'High risk', akHighN: 'click to keep only these', akOpenHigh: 'High risk, still in process', akOpenHighN: 'can still be stopped', akClu: 'Cluster members', akCluN: 'the applicant is linked to someone',
   appsH: 'Applications', appsNote: 'Hover a column header to see what it means and where it comes from.', xlsApps: '⇩ Excel',
@@ -574,6 +574,9 @@ function openHub(k) {
 
 // ---------------- application assessment tab ----------------
 let aview = [], ashown = 0, aRisk = 'all';
+const PEND = [4, 7, 15, 8];   // waiting, in progress, needs clarification, at committee (2026-12-09: the tab count)
+// duplicates excluded: CRM-flagged repeat applications stay "waiting" forever (845 of them, Sep-Nov, all duplicates)
+const isPend = a => PEND.includes(a.st) && !a.dup;
 const GROUP = s => [4, 7, 8, 9, 10, 15, 16, 17].includes(s) ? 'open' : [1, 5, 11].includes(s) ? 'loan' : s === 6 ? 'rej' : [12, 13, 14].includes(s) ? 'decl' : 'other';
 function dayMinus(d, n) { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() - n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
 function paintNew() {
@@ -590,7 +593,7 @@ function applyA() {
   else if (per === 'c') { from = document.getElementById('aFrom').value || '0000'; to = document.getElementById('aTo').value || '9999'; if (from > to) [from, to] = [to, from]; }
   else from = dayMinus(lastDay, +per - 1);
   const onlyNew = document.getElementById('aOnlyNew').checked, onlyClu = document.getElementById('aClu').checked, hideDup = document.getElementById('aDup').checked, q = document.getElementById('aq').value.trim().toLowerCase();
-  const base = A.filter(a => a.date >= from && a.date <= to && (st === 'all' || GROUP(a.st) === st) && (!onlyNew || a.isNew) && (!onlyClu || a.clu) && (!hideDup || !a.dup) &&
+  const base = A.filter(a => a.date >= from && a.date <= to && (st === 'all' || (st === 'pend' ? isPend(a) : GROUP(a.st) === st)) && (!onlyNew || a.isNew) && (!onlyClu || a.clu) && (!hideDup || !a.dup) &&
     (!q || String(a.id).includes(q) || [a.p.name, a.p.pid, a.p.phones].join(' ').toLowerCase().includes(q)));
   const cnt = { all: base.length }; LV.forEach(l => cnt[l] = base.filter(a => a.as.lvl === l).length);
   document.getElementById('aRisk').innerHTML = ['all', ...LV].map(l => `<button type="button" data-r="${l}" aria-pressed="${aRisk === l}"${l !== 'all' ? ` title="${esc(t('lvD')[l])}"` : ''}>${l !== 'all' ? `<span class="dot ${l}"></span>` : ''}${l === 'all' ? t('rkAll') : t('lv')[l]} <span class="c">${f(cnt[l])}</span></button>`).join('');
@@ -600,7 +603,7 @@ function applyA() {
     [t('akClu'), f(aview.filter(a => a.clu).length), t('akCluN'), '', 'clu']].map(([l, v, n, cls, go]) => `<button type="button" class="kpi ${cls}" data-kgo="${go}"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></button>`).join('');
   document.getElementById('aLegend').innerHTML = LV.map(l => `<span><span class="pill ${l}">${t('lv')[l]}</span>${esc(t('lvD')[l])}</span>`).join('');
   document.querySelector('#atbl thead').innerHTML = '<tr>' + th(t('aCase'), 'aId', '', '') + th(t('aDate'), 'aDate', '', '') + th(t('aApplicant'), 'aApplicant', '', '') + th(t('aRisk'), 'aRisk', '', '') + th(t('aWhy'), 'aWhy', '', '') + th(t('aClu'), 'aClu', 'n', '') + th(t('aSt'), 'aSt', '', '') + th(t('aProduct'), 'aProduct', '', '') + th(t('aAmt'), 'aAmt', 'n', '') + th(t('aCrm'), 'aCrm', '', '') + th(t('aMgr'), 'aMgr', '', '') + '</tr>';
-  const ca = document.getElementById('cntApps'); ca.textContent = f(A.filter(a => a.as.lvl === 'h' && GROUP(a.st) === 'open' && a.date > dayMinus(lastDay, 30)).length); ca.title = t('cntAppsT');
+  const ca = document.getElementById('cntApps'); ca.textContent = f(A.filter(isPend).length); ca.title = t('cntAppsT');
   paintNew();
   ashown = 0; document.querySelector('#atbl tbody').innerHTML = ''; moreA();
 }
