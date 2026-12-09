@@ -28,7 +28,7 @@ final class RiskAssessmentReport
     private const HUB = ['phone' => 10, 'account' => 6, 'email' => 6, 'device' => 6, 'address' => 8];
     private const PCOLS = ['pid', 'name', 'phones', 'apps', 'loans', 'active', 'outstanding', 'curDpd', 'maxDelay', 'rejected',
         'fraudRej', 'registryRej', 'work', 'addr', 'lastApp', 'cases', 'nums'];
-    private const RCOLS = ['id', 'date', 'st', 'person', 'amount', 'product', 'rc', 'risk', 'uw', 'dup', 'reason', 'comment', 'manager'];
+    private const RCOLS = ['id', 'date', 'st', 'person', 'amount', 'product', 'rc', 'risk', 'uw', 'dup', 'reason', 'comment', 'manager', 'tm'];
     private const REL = ['family' => 'ოჯახის წევრი', 'friend' => 'მეგობარი', 'coworker' => 'კოლეგა'];
     private const OWN_SRC = ['contact' => 'განაცხადის ტელეფონი', 'order_billing' => 'გადამხდელის ტელეფონი', 'order_shipping' => 'მიწოდების ტელეფონი'];
 
@@ -218,7 +218,8 @@ final class RiskAssessmentReport
         foreach ($this->q("SELECT o.id, o.crm_risk_status risk, o.crm_underwriter_status_id uw, COALESCE(o.crm_is_duplicate,0) dup,
                 LEFT(REPLACE(REPLACE(REPLACE(COALESCE(o.crm_reason,''),CHAR(10),' '),CHAR(13),' '),CHAR(9),' '),200) reason,
                 LEFT(REPLACE(REPLACE(REPLACE(COALESCE(ad.field_value,''),CHAR(10),' '),CHAR(13),' '),CHAR(9),' '),300) comment,
-                COALESCE(NULLIF(TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))),''),'') manager
+                COALESCE(NULLIF(TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))),''),'') manager,
+                DATE_FORMAT(o.created_at,'%H:%i') tm
                 FROM orders o LEFT JOIN crm_users u ON u.id=o.crm_sales_manager_id
                 LEFT JOIN volta_application_data ad ON ad.order_id=o.id AND ad.field_code='comment'
                 WHERE o.created_at >= CURDATE() - INTERVAL 92 DAY") as $r) {
@@ -327,9 +328,9 @@ final class RiskAssessmentReport
                 self::f0($a['price']), $prodIx[$pr], ctype_digit($a['rc']) ? (int) $a['rc'] : 0,
                 (string) ($r['risk'] ?? ''), (string) ($r['uw'] ?? ''), (string) $r['dup'] === '1' ? 1 : 0,
                 (string) ($r['reason'] ?? ''), in_array((string) $r['comment'], ['NULL', 'null'], true) ? '' : (string) $r['comment'],
-                $manIx[$man]];
+                $manIx[$man], (string) ($r['tm'] ?? '')];   // created_at is stored in Tbilisi time
         }
-        usort($R, fn ($a, $b) => [$b[1], $b[0]] <=> [$a[1], $a[0]]);
+        usort($R, fn ($a, $b) => [$b[1], $b[13], $b[0]] <=> [$a[1], $a[13], $a[0]]);
 
         $now = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Tbilisi'));
         return ['generatedAt' => $now->format('Y-m-d H:i'), 'hub' => self::HUB, 'rels' => array_map('strval', array_keys($relIx)),

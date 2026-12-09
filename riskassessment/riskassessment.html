@@ -39,8 +39,9 @@ nav.tabs button.on .cnt{background:#2b2b4f;color:#e8e8f0}
 .ctl{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:14px}
 .ctl label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:36px}
 .ctl input[type=checkbox]{width:17px;height:17px;accent-color:#2b2b4f}
-.ctl input[type=search],.ctl select{font:inherit;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:38px}
+.ctl input[type=search],.ctl input[type=date],.ctl select{font:inherit;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:38px}
 .ctl input[type=search]{min-width:240px;flex:1 1 260px}
+.range{display:inline-flex;gap:6px;align-items:center}.range[hidden]{display:none}
 .seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .seg button{font:inherit;font-weight:600;border:0;background:transparent;color:var(--ink);padding:5px 11px;border-radius:7px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .seg button .c{font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -92,6 +93,11 @@ a.lk{color:inherit;font-weight:700;text-decoration:underline;text-underline-offs
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin:10px 0 4px}
 .kv div{background:var(--soft);border-radius:8px;padding:8px 10px}.kv b{display:block;font-size:.85em;color:var(--mut);font-weight:600}
 td.w{min-width:200px}td.ww{min-width:280px}
+/* dialogs fit the window: no sideways scrolling, long values wrap */
+#dlg .scroll{overflow-x:visible}#dlg td.w,#dlg td.ww{min-width:0}#dlg td{overflow-wrap:anywhere}
+table.pt th:nth-child(1){width:19%}table.pt th:nth-child(2){width:27%}table.pt th:nth-child(3){width:13%}table.pt th:nth-child(4){width:15%}table.pt th:nth-child(5){width:10%}
+table.pt .st{white-space:nowrap;line-height:1.55}
+@media (max-width:820px){table.pt thead{display:none}table.pt tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;border-bottom:1px solid var(--line);padding:8px 0}table.pt td{border:0;padding:2px 4px}table.pt td:nth-child(2){grid-column:1/-1}}
 .role-own{font-weight:700}
 .legend{font-size:.92em;color:var(--mut);margin-top:8px}
 /* How it works */
@@ -115,7 +121,8 @@ td.w{min-width:200px}td.ww{min-width:280px}
 <p class="intro"><span data-i="appsIntro"></span><button type="button" class="go" data-go="how" data-i="goHow"></button></p>
 <div class="ctl">
   <div class="seg" id="aRisk" role="group" aria-label="risk"></div>
-  <select id="aDays" aria-label="period"><option value="1" data-i="d1"></option><option value="7" data-i="d7"></option><option value="30" data-i="d30" selected></option><option value="92" data-i="d92"></option></select>
+  <select id="aDays" aria-label="period"><option value="t" data-i="dT"></option><option value="y" data-i="dY"></option><option value="7" data-i="d7"></option><option value="30" data-i="d30" selected></option><option value="92" data-i="d92"></option><option value="c" data-i="dC"></option></select>
+  <span id="aRange" class="range" hidden><input type="date" id="aFrom" data-it="dFrom"><span aria-hidden="true">–</span><input type="date" id="aTo" data-it="dTo"></span>
   <select id="aSt" aria-label="status"><option value="all" data-i="stAll"></option><option value="open" data-i="stOpen"></option><option value="loan" data-i="stLoan"></option><option value="rej" data-i="stRej"></option><option value="decl" data-i="stDecl"></option><option value="other" data-i="stOther"></option></select>
   <label><input type="checkbox" id="aClu"> <span data-i="onlyClu"></span></label>
   <label><input type="checkbox" id="aDup"> <span data-i="hideDup"></span></label>
@@ -173,16 +180,16 @@ const T = {
   gRisk: 'რისკიანი წევრები', gLink: 'კავშირის სიძლიერე', gLoan: 'სესხები',
   hNum: '#', hScore: 'ქულა', hSize: 'ადამ.', hNames: 'წევრები', hBad: 'ცუდი გადამხდ.', hOd: 'ახლა აგვიანებს', hFraud: 'თაღლ. ეჭვი', hMutual: 'ურთიერთ-კონტაქტი', hShared: 'საერთო საკუთ. ნომერი', hAcct: 'საერთო ანგარიში', hLoans: 'სულ', hActive: 'აქტიური', hOut: 'აქტიური ნაშთი', hOutOd: 'ვადაგად. ნაშთი', hTypes: 'რით არიან დაკავშირებული',
   tip: { id: 'კლასტერის ნომერი. #1 ყველაზე მაღალი ქულის მქონეა. ნომრები იცვლება, თუ კავშირის ტიპებს ჩართავთ ან გამორთავთ.', score: 'რისკის ქულა = 3 × ცუდი გადამხდელი + 3 × თაღლითობის ეჭვი + 2 × ახლა აგვიანებს + 2 × ურთიერთ-კონტაქტი + 2 × საერთო ანგარიში + საერთო საკუთარი ნომერი + საერთო ბრაუზერი', size: 'რამდენი ადამიანია (პირადი ნომერი) კლასტერში', names: 'პირველი სამი წევრი', bad: 'წევრები, ვინც რომელიმე სესხზე 30+ დღით დააგვიანა', od: 'წევრები, ვინც ახლა აგვიანებს გადახდას', fraud: 'წევრები, ვისი განაცხადიც Volta-მ თაღლითობის ეჭვით უარყო', mutual: 'წყვილები, რომლებმაც ერთმანეთი მიუთითეს საკონტაქტოდ (A-მ B, B-მ A). ძლიერი სიგნალია', sharedOwn: 'ნომრები, რომლებსაც საკუთარ ნომრად 2+ სხვადასხვა პირადი ნომერი უთითებს', acct: 'საიტის ანგარიშები, საიდანაც 2+ სხვადასხვა ადამიანის განაცხადია შევსებული', loans: 'წევრების გაცემული სესხები სულ', active: 'ახლა აქტიური სესხები', out: 'აქტიური სესხების დარჩენილი გადასახდელი', outOd: 'იმ წევრების აქტიური ნაშთი, ვინც ახლა აგვიანებს', types: 'კავშირის ტიპები ამ კლასტერში',
-   aId: 'განაცხადის ნომერი CRM-ში', aDate: 'განაცხადის შექმნის თარიღი', aApplicant: 'სახელი, პირადი ნომერი და ტელეფონი', aProduct: 'ნივთი განაცხადიდან', aAmt: 'განაცხადის თანხა', aSt: 'სტატუსი CRM-ში ახლა; ქვემოთ ანდერრაიტერის რისკი, თუ მითითებულია', aRisk: 'ჩვენი შეფასება: კლიენტის ისტორია + მისი კავშირები. წესები „როგორ მუშაობს“ ჩანართშია', aWhy: 'კონკრეტული ნიშნები, რის გამოც ეს შეფასება მიიღო', aClu: 'კლასტერის ნომერი და წევრების რაოდენობა. დააჭირეთ გასახსნელად', aCrm: 'უარყოფის მიზეზი და კომენტარი CRM-იდან', aMgr: 'გაყიდვების მენეჯერი CRM-ში',
+   aId: 'განაცხადის ნომერი CRM-ში', aDate: 'განაცხადის შექმნის თარიღი და დრო (თბილისის დროით). ცხრილი ახლიდან ძველისკენ არის დალაგებული', aApplicant: 'სახელი, პირადი ნომერი და ტელეფონი', aProduct: 'ნივთი განაცხადიდან', aAmt: 'განაცხადის თანხა', aSt: 'სტატუსი CRM-ში ახლა; ქვემოთ ანდერრაიტერის რისკი, თუ მითითებულია', aRisk: 'ჩვენი შეფასება: კლიენტის ისტორია + მისი კავშირები. წესები „როგორ მუშაობს“ ჩანართშია', aWhy: 'კონკრეტული ნიშნები, რის გამოც ეს შეფასება მიიღო', aClu: 'კლასტერის ნომერი და წევრების რაოდენობა. დააჭირეთ გასახსნელად', aCrm: 'უარყოფის მიზეზი და კომენტარი CRM-იდან', aMgr: 'გაყიდვების მენეჯერი CRM-ში',
    hType: 'კავშირის ტიპი', hVal: 'ნომერი, ანგარიში, ელფოსტა, ბრაუზერი ან მისამართი', hOwn: 'რამდენი უთითებს საკუთრად', hContact: 'რამდენმა მიუთითა საკონტაქტოდ' },
   more: n => `კიდევ ${n}`, of: n => `სულ ${n}`, none: 'არ არის.',
-  pName: 'სახელი', pPid: 'პირადი ნომერი', pPhone: 'ტელეფონი', pCases: 'განაცხადები (case ID, სტატუსი, თარიღი)', pLoans: 'სესხი', pActive: 'აქტიური', pOut: 'ნაშთი', pDpd: 'ახლა აგვიანებს (დღე)', pMax: 'მაქს. დაგვიანება (დღე)', pRej: 'უარყოფილი', pTags: 'ნიშნები', pWork: 'სამსახური', pAddr: 'მისამართი',
+  pName: 'სახელი', pWho: 'პირი (სახელი, პირადი ნომერი, ტელეფონი)', pLoanH: 'სესხები', pDelayH: 'დაგვიანება და უარი', pWorkAddr: 'სამსახური / მისამართი', pPid: 'პირადი ნომერი', pPhone: 'ტელეფონი', pCases: 'განაცხადები (case ID, სტატუსი, თარიღი)', pLoans: 'სესხი', pActive: 'აქტიური', pOut: 'ნაშთი', pDpd: 'ახლა აგვიანებს (დღე)', pMax: 'მაქს. დაგვიანება (დღე)', pRej: 'უარყოფილი', pTags: 'ნიშნები', pWork: 'სამსახური', pAddr: 'მისამართი',
   tagBad: 'ცუდი გადამხდელი', tagOd: d => `აგვიანებს ${d} დღე`, tagFraud: 'თაღლითობის ეჭვი', tagReg: 'მოვალეთა რეესტრი',
   kType: 'ტიპი', kVal: 'მნიშვნელობა', kWho: 'ვისზეა მიბმული', own: 'საკუთარი', gaveContact: 'მიუთითა საკონტაქტოდ', addrW: 'მისამართი',
   members: 'წევრები', linksH: 'რა აკავშირებთ', legend: 'მუქი შრიფტით ის ადამიანია, ვისი საკუთარი ნომერი, ანგარიში ან მისამართიცაა. დანარჩენებმა ეს ნომერი საკონტაქტოდ მიუთითეს; ფრჩხილებში წერია ურთიერთობა და ფორმაში ჩაწერილი სახელი.',
   cTitle: (id, c) => `კლასტერი #${id}: ${c.size} ადამიანი · ცუდი გადამხდელი ${c.bad} · თაღლითობის ეჭვი ${c.fraud} · ახლა აგვიანებს ${c.od}`, hubT: (tt, v, n) => `ჰაბი: ${tt} ${v} (${n} ადამიანი)`,
   hubOwn: 'საკუთარი', hubContact: 'საკონტაქტოდ',
-  d1: 'პერიოდი: დღეს და გუშინ', d7: 'პერიოდი: 7 დღე', d30: 'პერიოდი: 30 დღე', d92: 'პერიოდი: 3 თვე', stAll: 'სტატუსი: ყველა', stOpen: 'განხილვაშია', stLoan: 'გაცემულია', stRej: 'უარყოფილია', stDecl: 'კლიენტმა უარი თქვა / ვადა გაუვიდა / უკონტაქტოა', stOther: 'სხვა',
+  dT: 'პერიოდი: დღეს', dY: 'პერიოდი: გუშინ', dC: 'პერიოდი: თარიღების მითითებით', dFrom: 'საწყისი თარიღი', dTo: 'საბოლოო თარიღი', d7: 'პერიოდი: 7 დღე', d30: 'პერიოდი: 30 დღე', d92: 'პერიოდი: 3 თვე', stAll: 'სტატუსი: ყველა', stOpen: 'განხილვაშია', stLoan: 'გაცემულია', stRej: 'უარყოფილია', stDecl: 'კლიენტმა უარი თქვა / ვადა გაუვიდა / უკონტაქტოა', stOther: 'სხვა',
   rkAll: 'ყველა', onlyClu: 'მხოლოდ კლასტერის წევრები', hideDup: 'დუბლიკატების დამალვა', searchA: 'ძებნა: case ID, სახელი, პირადი ნომერი, ტელეფონი…',
   akApps: 'განაცხადი', akAppsN: 'ფილტრში', akHigh: 'მაღალი რისკით', akHighN: 'დააჭირეთ, რომ მხოლოდ ესენი დარჩეს', akOpenHigh: 'მაღალი რისკით, ჯერ განხილვაშია', akOpenHighN: 'ჯერ კიდევ შეიძლება შეჩერდეს', akClu: 'კლასტერის წევრი', akCluN: 'განმცხადებელი ვინმესთან დაკავშირებულია',
   appsH: 'განაცხადები', appsNote: 'სვეტის სათაურზე მაუსის მიტანით ჩანს, რას ნიშნავს და საიდან მოდის.', xlsApps: '⇩ Excel',
@@ -190,7 +197,7 @@ const T = {
   lv: { h: 'მაღალი', m: 'საშუალო', l: 'დაბალი', n: 'ახალი' },
   lvD: { h: 'აგვიანებს ან აგვიანებდა 30+ დღე, თაღლითობის ეჭვი, ან ასეთ ადამიანთან პირდაპირი კავშირი', m: '8–29 დღის დაგვიანება, რეესტრი, პარალელური სესხი ან საეჭვო კავშირი', l: 'წინა სესხები დროულად დაფარა', n: 'სესხის ისტორია ჯერ არ აქვს' },
   dup: 'დუბლიკატი',
-  appT: a => `განაცხადი ${a.id} · ${a.date}`, applicant: 'განმცხადებელი', assessH: 'შეფასება', directH: 'პირდაპირი კავშირები', openClu: id => `კლასტერი #${id}-ის გახსნა →`, back: '← უკან',
+  appT: a => `განაცხადი ${a.id} · ${a.dt}`, applicant: 'განმცხადებელი', assessH: 'შეფასება', directH: 'პირდაპირი კავშირები', openClu: id => `კლასტერი #${id}-ის გახსნა →`, back: '← უკან',
   numsH: 'ყველა ნომერი მის განაცხადებში', numsNote: 'საკუთარი ნომრები ყველა წყაროდან და საკონტაქტო პირების ნომრები, მაშინაც, თუ სხვას არავის უკავშირდება.', nNum: 'ნომერი', nWhose: 'ვისი ნომერია', nOthers: 'ამ ნომრით სხვა ვინ ჩანს', nContact: 'საკონტაქტო პირი', nNone: 'არავინ', nHub: 'ჰაბი: კლასტერებს არ აერთებს',
   kvSt: 'CRM სტატუსი', kvProd: 'ნივთი და თანხა', kvMgr: 'მენეჯერი', kvCrm: 'CRM: მიზეზი / კომენტარი', kvClu: 'კლასტერი',
   s_curDpd: d => `ახლა აგვიანებს გადახდას: ${d} დღე`, s_max30: d => `წინა სესხზე მაქსიმალური დაგვიანება ${d} დღე`, s_max8: d => `წინა სესხზე დაგვიანება ${d} დღე`, s_fraud: n => `თაღლითობის ეჭვით უარყოფილი განაცხადი (${n})`, s_reg: n => `მოვალეთა რეესტრის გამო უარყოფილი განაცხადი (${n})`,
@@ -226,16 +233,16 @@ const T = {
   gRisk: 'Risky members', gLink: 'Link strength', gLoan: 'Loans',
   hNum: '#', hScore: 'Score', hSize: 'People', hNames: 'Members', hBad: 'Bad payers', hOd: 'Late now', hFraud: 'Susp. fraud', hMutual: 'Mutual contacts', hShared: 'Shared own phone', hAcct: 'Shared account', hLoans: 'Total', hActive: 'Active', hOut: 'Active balance', hOutOd: 'Overdue balance', hTypes: 'Linked by',
   tip: { id: 'Cluster number; #1 has the highest score. Numbers change when you switch link types on or off.', score: 'Risk score = 3 × bad payers + 3 × suspected fraud + 2 × late now + 2 × mutual contacts + 2 × shared accounts + shared own phones + shared browsers', size: 'People (personal numbers) in the cluster', names: 'First three members', bad: 'Members who were 30+ days late on any loan', od: 'Members who are late on a payment right now', fraud: 'Members whose application Volta rejected as suspected fraud', mutual: 'Pairs who listed each other as contacts (A listed B, B listed A); a strong signal', sharedOwn: 'Phones given as their own by 2+ different personal numbers', acct: 'Website accounts used to fill in applications of 2+ different people', loans: 'Loans issued to the members in total', active: 'Loans active now', out: 'Amount still to pay on active loans', outOd: 'Active balance of members who are late now', types: 'Link types in this cluster',
-   aId: 'Application number in the CRM', aDate: 'Date the application was created', aApplicant: 'Name, personal number and phone', aProduct: 'Item on the application', aAmt: 'Application amount', aSt: 'Current CRM status; below it the underwriter’s risk, when set', aRisk: 'Our assessment: the customer’s history + their links. Rules are on the “How it works” tab', aWhy: 'The exact signals behind the assessment', aClu: 'Cluster number and size; click to open', aCrm: 'Rejection reason and comment from the CRM', aMgr: 'Sales manager in the CRM',
+   aId: 'Application number in the CRM', aDate: 'Date and time the application was created (Tbilisi time). Newest first', aApplicant: 'Name, personal number and phone', aProduct: 'Item on the application', aAmt: 'Application amount', aSt: 'Current CRM status; below it the underwriter’s risk, when set', aRisk: 'Our assessment: the customer’s history + their links. Rules are on the “How it works” tab', aWhy: 'The exact signals behind the assessment', aClu: 'Cluster number and size; click to open', aCrm: 'Rejection reason and comment from the CRM', aMgr: 'Sales manager in the CRM',
    hType: 'Link type', hVal: 'Phone, account, e-mail, browser or address', hOwn: 'How many give it as their own', hContact: 'How many gave it as a contact' },
   more: n => `${n} more`, of: n => `of ${n}`, none: 'None.',
-  pName: 'Name', pPid: 'Personal no.', pPhone: 'Phone', pCases: 'Applications (case ID, status, date)', pLoans: 'Loans', pActive: 'Active', pOut: 'Balance', pDpd: 'Late now (days)', pMax: 'Max delay (days)', pRej: 'Rejected', pTags: 'Flags', pWork: 'Workplace', pAddr: 'Address',
+  pName: 'Name', pWho: 'Person (name, personal no., phone)', pLoanH: 'Loans', pDelayH: 'Delays and rejections', pWorkAddr: 'Workplace / address', pPid: 'Personal no.', pPhone: 'Phone', pCases: 'Applications (case ID, status, date)', pLoans: 'Loans', pActive: 'Active', pOut: 'Balance', pDpd: 'Late now (days)', pMax: 'Max delay (days)', pRej: 'Rejected', pTags: 'Flags', pWork: 'Workplace', pAddr: 'Address',
   tagBad: 'Bad payer', tagOd: d => `Late ${d} d`, tagFraud: 'Suspected fraud', tagReg: 'Debtor registry',
   kType: 'Type', kVal: 'Value', kWho: 'Tied to', own: 'own', gaveContact: 'gave it as a contact', addrW: 'address',
   members: 'Members', linksH: 'What links them', legend: 'Bold = the person whose own phone, account or address it is. The others gave this number as a contact; in brackets, the relation and the name typed on the form.',
   cTitle: (id, c) => `Cluster #${id}: ${c.size} people · bad payers ${c.bad} · suspected fraud ${c.fraud} · late now ${c.od}`, hubT: (tt, v, n) => `Hub: ${tt} ${v} (${n} people)`,
   hubOwn: 'Own', hubContact: 'As contact',
-  d1: 'Period: today and yesterday', d7: 'Period: 7 days', d30: 'Period: 30 days', d92: 'Period: 3 months', stAll: 'Status: all', stOpen: 'In process', stLoan: 'Issued', stRej: 'Rejected', stDecl: 'Customer declined / expired / no contact', stOther: 'Other',
+  dT: 'Period: today', dY: 'Period: yesterday', dC: 'Period: pick dates', dFrom: 'From date', dTo: 'To date', d7: 'Period: 7 days', d30: 'Period: 30 days', d92: 'Period: 3 months', stAll: 'Status: all', stOpen: 'In process', stLoan: 'Issued', stRej: 'Rejected', stDecl: 'Customer declined / expired / no contact', stOther: 'Other',
   rkAll: 'All', onlyClu: 'Cluster members only', hideDup: 'Hide duplicates', searchA: 'Search: case ID, name, personal number, phone…',
   akApps: 'Applications', akAppsN: 'in the filter', akHigh: 'High risk', akHighN: 'click to keep only these', akOpenHigh: 'High risk, still in process', akOpenHighN: 'can still be stopped', akClu: 'Cluster members', akCluN: 'the applicant is linked to someone',
   appsH: 'Applications', appsNote: 'Hover a column header to see what it means and where it comes from.', xlsApps: '⇩ Excel',
@@ -243,7 +250,7 @@ const T = {
   lv: { h: 'High', m: 'Medium', l: 'Low', n: 'New' },
   lvD: { h: 'late now or 30+ days before, suspected fraud, or a direct link to such a person', m: '8–29 days late, registry, a parallel loan or a suspicious link', l: 'repaid previous loans on time', n: 'no loan history yet' },
   dup: 'duplicate',
-  appT: a => `Application ${a.id} · ${a.date}`, applicant: 'Applicant', assessH: 'Assessment', directH: 'Direct links', openClu: id => `Open cluster #${id} →`, back: '← Back',
+  appT: a => `Application ${a.id} · ${a.dt}`, applicant: 'Applicant', assessH: 'Assessment', directH: 'Direct links', openClu: id => `Open cluster #${id} →`, back: '← Back',
   numsH: 'Every number on their applications', numsNote: 'Own numbers from every source and the contact persons’ numbers, even when they link to no one else.', nNum: 'Number', nWhose: 'Whose number', nOthers: 'Who else has this number', nContact: 'contact person', nNone: 'no one', nHub: 'hub: does not join clusters',
   kvSt: 'CRM status', kvProd: 'Item and amount', kvMgr: 'Manager', kvCrm: 'CRM: reason / comment', kvClu: 'Cluster',
   s_curDpd: d => `Late on a payment now: ${d} days`, s_max30: d => `Max delay on a previous loan: ${d} days`, s_max8: d => `Previous loan delay: ${d} days`, s_fraud: n => `Application rejected as suspected fraud (${n})`, s_reg: n => `Application rejected for the debtor registry (${n})`,
@@ -295,7 +302,8 @@ const SRC_EN = { 'განაცხადი': 'application', 'განაც�
 const relTxt = r => L === 'en' ? String(r || '').replace(/^[^:(]+/, m => SRC_EN[m.trim()] ? SRC_EN[m.trim()] + ' ' : m).trim() : r;
 K.forEach(k => k.mem.forEach(m => keysOf[m.i].push(k)));
 const A = CLU.apps.map(a => Object.fromEntries(CLU.rcols.map((c, i) => [c, a[i]])));
-A.forEach(a => { a.product = CLU.products[a.product] || ''; a.manager = CLU.managers[a.manager] || ''; a.p = P[a.person]; });
+A.forEach(a => { a.product = CLU.products[a.product] || ''; a.manager = CLU.managers[a.manager] || ''; a.p = P[a.person]; a.tm = a.tm || ''; a.dt = a.date + (a.tm ? ' ' + a.tm : ''); });
+A.sort((x, y) => (y.dt > x.dt) - (y.dt < x.dt) || y.id - x.id);   // newest first, by date and time
 const TYPES = [['phone', true], ['account', true], ['email', true], ['device', true], ['address', false]];
 const on = Object.fromEntries(TYPES);
 const tl = k => t('t' + k);
@@ -417,10 +425,16 @@ function moreC() {
   const b = document.getElementById('more'); b.hidden = shown >= view.length; b.textContent = t('more')(f(Math.min(150, view.length - shown))) + ' (' + t('of')(f(view.length)) + ')';
 }
 const casesHtml = p => '<div class="cases">' + (p.cases || []).map(c => `<span>${c[0]} <span class="mut">(${esc(stName(c[2]))}, ${c[1]})</span></span>`).join(' ') + '</div>';
+// people in a dialog: 6 columns with stacked values (was 13 side by side, which needed sideways scrolling); on a narrow
+// screen each person becomes a two-column card
 function personRows(idx) {
-  return `<table><thead><tr><th>${t('pName')}</th><th>${t('pPid')}</th><th>${t('pPhone')}</th><th>${t('pCases')}</th><th class="n">${t('pLoans')}</th><th class="n">${t('pActive')}</th><th class="n">${t('pOut')}</th><th class="n">${t('pDpd')}</th><th class="n">${t('pMax')}</th><th class="n">${t('pRej')}</th><th>${t('pTags')}</th><th>${t('pWork')}</th><th>${t('pAddr')}</th></tr></thead><tbody>` +
+  const st = (l, v) => `<div class="st"><span class="mut">${l}:</span> ${v}</div>`;
+  return `<table class="pt"><thead><tr><th>${t('pWho')}</th><th>${t('pCases')}</th><th>${t('pLoanH')}</th><th>${t('pDelayH')}</th><th>${t('pTags')}</th><th>${t('pWorkAddr')}</th></tr></thead><tbody>` +
     idx.map(i => { const p = P[i]; const tags = (p.bad ? `<span class="pill bad">${t('tagBad')}</span>` : '') + (p.overdue ? `<span class="pill warn">${t('tagOd')(p.curDpd)}</span>` : '') + (p.fraudRej ? `<span class="pill bad">${t('tagFraud')}</span>` : '') + (p.registryRej ? `<span class="pill">${t('tagReg')}</span>` : '');
-      return `<tr><td class="nw"><b>${esc(p.name)}</b></td><td>${esc(p.pid)}</td><td>${esc(p.phones)}</td><td class="ww">${casesHtml(p)}</td><td class="n">${p.loans}</td><td class="n">${p.active}</td><td class="n">${p.outstanding ? gel(p.outstanding) : '–'}</td><td class="n">${p.curDpd || '–'}</td><td class="n">${p.maxDelay || '–'}</td><td class="n">${p.rejected || '–'}</td><td>${tags}</td><td>${esc(p.work)}</td><td class="w">${esc(p.addr)}</td></tr>`; }).join('') + '</tbody></table>';
+      return `<tr><td><b>${esc(p.name)}</b><div class="mut small">${esc(p.pid)}</div><div class="small">${esc(p.phones)}</div></td><td>${casesHtml(p)}</td>` +
+        `<td>${st(t('pLoans'), p.loans)}${st(t('pActive'), p.active)}${st(t('pOut'), p.outstanding ? gel(p.outstanding) : '–')}</td>` +
+        `<td>${st(t('pDpd'), p.curDpd || '–')}${st(t('pMax'), p.maxDelay || '–')}${st(t('pRej'), p.rejected || '–')}</td>` +
+        `<td>${tags || '<span class="mut">–</span>'}</td><td>${esc(p.work) || '<span class="mut">–</span>'}${p.addr ? `<div class="mut small">${esc(p.addr)}</div>` : ''}</td></tr>`; }).join('') + '</tbody></table>';
 }
 function keyRows(ks) {
   return `<table><thead><tr><th>${t('kType')}</th><th>${t('kVal')}</th><th>${t('kWho')}</th></tr></thead><tbody>` +
@@ -461,13 +475,19 @@ function openHub(k) {
 // ---------------- application assessment tab ----------------
 let aview = [], ashown = 0, aRisk = 'all';
 const GROUP = s => [4, 7, 8, 9, 10, 15, 16, 17].includes(s) ? 'open' : [1, 5, 11].includes(s) ? 'loan' : s === 6 ? 'rej' : [12, 13, 14].includes(s) ? 'decl' : 'other';
-const lastDay = CLU.apps.length ? CLU.apps[0][1] : '';
+// "today" = the day the data was built (Tbilisi), so Today / Yesterday mean calendar days, not the latest application's day
+const lastDay = (CLU.generatedAt || '').slice(0, 10) || (CLU.apps.length ? CLU.apps[0][1] : '');
 function dayMinus(d, n) { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() - n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
 function applyA() {
-  const days = +document.getElementById('aDays').value, st = document.getElementById('aSt').value;
+  const per = document.getElementById('aDays').value, st = document.getElementById('aSt').value;
+  document.getElementById('aRange').hidden = per !== 'c';
+  let from = '0000', to = '9999';
+  if (per === 't') from = to = lastDay;
+  else if (per === 'y') from = to = dayMinus(lastDay, 1);
+  else if (per === 'c') { from = document.getElementById('aFrom').value || '0000'; to = document.getElementById('aTo').value || '9999'; if (from > to) [from, to] = [to, from]; }
+  else from = dayMinus(lastDay, +per - 1);
   const onlyClu = document.getElementById('aClu').checked, hideDup = document.getElementById('aDup').checked, q = document.getElementById('aq').value.trim().toLowerCase();
-  const from = dayMinus(lastDay, days);
-  const base = A.filter(a => a.date > from && (st === 'all' || GROUP(a.st) === st) && (!onlyClu || a.clu) && (!hideDup || !a.dup) &&
+  const base = A.filter(a => a.date >= from && a.date <= to && (st === 'all' || GROUP(a.st) === st) && (!onlyClu || a.clu) && (!hideDup || !a.dup) &&
     (!q || String(a.id).includes(q) || [a.p.name, a.p.pid, a.p.phones].join(' ').toLowerCase().includes(q)));
   const cnt = { all: base.length }; LV.forEach(l => cnt[l] = base.filter(a => a.as.lvl === l).length);
   document.getElementById('aRisk').innerHTML = ['all', ...LV].map(l => `<button type="button" data-r="${l}" aria-pressed="${aRisk === l}"${l !== 'all' ? ` title="${esc(t('lvD')[l])}"` : ''}>${l !== 'all' ? `<span class="dot ${l}"></span>` : ''}${l === 'all' ? t('rkAll') : t('lv')[l]} <span class="c">${f(cnt[l])}</span></button>`).join('');
@@ -486,7 +506,7 @@ function moreA() {
   const rows = aview.slice(ashown, ashown + 150);
   document.querySelector('#atbl tbody').insertAdjacentHTML('beforeend', rows.map(a => {
     const p = a.p;
-    return `<tr class="row" data-a="${a.id}"><td class="nw"><b>${a.id}</b>${a.dup ? `<div class="mut small">${t('dup')}</div>` : ''}</td><td class="nw">${a.date}</td><td class="nw"><b>${esc(p.name)}</b><div class="mut small">${esc(p.pid)} · ${esc(p.phones)}</div></td><td><span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></td><td class="ww">${sigList(a.as.S)}</td><td class="n">${a.clu ? `<a class="lk" data-oc="${a.clu.id}">#${a.clu.id}</a><div class="mut small">${a.clu.size} ${t('kPeople')}</div>` : '<span class="mut">–</span>'}</td><td>${esc(stName(a.st))}${riskTxt(a)}</td><td class="w">${esc(a.product)}</td><td class="n">${gel(a.amount)}</td><td class="w small">${esc(crmTxt(a))}</td><td class="nw small">${esc(a.manager)}</td></tr>`;
+    return `<tr class="row" data-a="${a.id}"><td class="nw"><b>${a.id}</b>${a.dup ? `<div class="mut small">${t('dup')}</div>` : ''}</td><td class="nw">${a.date}${a.tm ? ` <span class="mut">${a.tm}</span>` : ''}</td><td class="nw"><b>${esc(p.name)}</b><div class="mut small">${esc(p.pid)} · ${esc(p.phones)}</div></td><td><span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></td><td class="ww">${sigList(a.as.S)}</td><td class="n">${a.clu ? `<a class="lk" data-oc="${a.clu.id}">#${a.clu.id}</a><div class="mut small">${a.clu.size} ${t('kPeople')}</div>` : '<span class="mut">–</span>'}</td><td>${esc(stName(a.st))}${riskTxt(a)}</td><td class="w">${esc(a.product)}</td><td class="n">${gel(a.amount)}</td><td class="w small">${esc(crmTxt(a))}</td><td class="nw small">${esc(a.manager)}</td></tr>`;
   }).join(''));
   ashown += rows.length;
   const b = document.getElementById('amore'); b.hidden = ashown >= aview.length; b.textContent = t('more')(f(Math.min(150, aview.length - ashown))) + ' (' + t('of')(f(aview.length)) + ')';
@@ -534,6 +554,7 @@ function paintStatic() {
   document.documentElement.lang = L; document.title = t('title');
   document.querySelectorAll('[data-i]').forEach(e => { const v = t(e.dataset.i); if (typeof v === 'string') e.textContent = v; });
   document.querySelectorAll('[data-ip]').forEach(e => e.placeholder = t(e.dataset.ip));
+  document.querySelectorAll('[data-it]').forEach(e => { e.title = t(e.dataset.it); e.setAttribute('aria-label', e.title); });
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === L ? 'true' : 'false'));
   const dark = document.documentElement.getAttribute('data-theme') === 'dark', tb = document.getElementById('themeBtn');
   tb.textContent = dark ? t('light') : t('dark'); tb.title = dark ? t('lightT') : t('darkT'); tb.setAttribute('aria-label', tb.title);
@@ -572,7 +593,9 @@ document.getElementById('dlgBack').addEventListener('click', back);
 document.getElementById('more').addEventListener('click', moreC);
 document.getElementById('amore').addEventListener('click', moreA);
 ['onlyRisk', 'minSize', 'loanF'].forEach(id => document.getElementById(id).addEventListener('change', applyC));
-['aDays', 'aSt', 'aClu', 'aDup'].forEach(id => document.getElementById(id).addEventListener('change', applyA));
+{ const fr = document.getElementById('aFrom'), to = document.getElementById('aTo'), first = A.length ? A[A.length - 1].date : lastDay;
+  fr.min = to.min = first; fr.max = to.max = lastDay; fr.value = dayMinus(lastDay, 6); to.value = lastDay; }
+['aDays', 'aSt', 'aClu', 'aDup', 'aFrom', 'aTo'].forEach(id => document.getElementById(id).addEventListener('change', applyA));
 let qt; document.getElementById('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(applyC, 200); });
 let aqt; document.getElementById('aq').addEventListener('input', () => { clearTimeout(aqt); aqt = setTimeout(applyA, 200); });
 document.getElementById('types').addEventListener('change', e => { const k = e.target.dataset.t; if (k) { on[k] = e.target.checked; build(); } });
@@ -607,7 +630,7 @@ async function exportX(btn, groups, fname) {
 async function exportApps(btn) {
   btn.disabled = true;
   try { const X = await loadXL(); const wb = new X.Workbook();
-    sheet(wb, t('xApps'), t('xA'), aview.map(a => [a.id, a.date, a.p.name, a.p.pid, a.p.phones, a.product, a.amount, stName(a.st), a.manager, t('lv')[a.as.lvl], a.as.S.map(sigText).join('; '), a.clu ? a.clu.id : '', crmTxt(a)]));
+    sheet(wb, t('xApps'), t('xA'), aview.map(a => [a.id, a.dt, a.p.name, a.p.pid, a.p.phones, a.product, a.amount, stName(a.st), a.manager, t('lv')[a.as.lvl], a.as.S.map(sigText).join('; '), a.clu ? a.clu.id : '', crmTxt(a)]));
     save(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Volta_Risk_Assessment - ${t('xApps')} - ${today}.xlsx`);
   } catch (e) { } finally { btn.disabled = false; }
 }
