@@ -233,6 +233,20 @@ final class RiskAssessmentReport
                 $used[$appPerson[$id]] = true;
             }
         }
+        // Black List tab (2026-12-09): every bad client is kept too, linked or not -- overdue 30+ days now or ever, or a
+        // fraud rejection (criteria on the page)
+        $black = [];
+        foreach ($cust as $k => $c) {
+            if (self::f0($c['cur_dpd']) >= 30 || self::f0($c['max_delay']) >= 30) {
+                $black[(string) $k] = true;
+            }
+        }
+        foreach ($fraudApps as $id => $_) {
+            if (isset($appPerson[$id])) {
+                $black[$appPerson[$id]] = true;
+            }
+        }
+        $used += $black;
         $people = array_map('strval', array_keys($used));
         sort($people, SORT_STRING);
         $pidx = array_flip($people);
@@ -291,7 +305,7 @@ final class RiskAssessmentReport
             $recentPeople[$appPerson[$id]] = true;
         }
         foreach ($people as $i => $p) {
-            $ns = array_values(array_filter($numsOf[$p] ?? [], fn ($x) => $x[1] === 1 || isset($recentPeople[$p])));
+            $ns = array_values(array_filter($numsOf[$p] ?? [], fn ($x) => $x[1] === 1 || isset($recentPeople[$p]) || isset($black[$p])));
             usort($ns, fn ($a, $b) => [$b[1], $a[0]] <=> [$a[1], $b[0]]);
             $P[$i][] = array_slice($ns, 0, 20);
         }
