@@ -296,25 +296,33 @@ const stName = s => ST[L][s] || ('#' + s);
 const LV = ['h', 'm', 'l', 'n'];
 
 // ---------------- data ----------------
-const P = CLU.people.map(a => Object.fromEntries(CLU.pcols.map((c, i) => [c, a[i]])));
-P.forEach(p => { p.bad = p.maxDelay >= 30 || p.curDpd >= 30; p.overdue = p.curDpd > 0; p.risky = p.bad || p.overdue || p.fraudRej > 0;
-  p.nums = (p.nums || []).map(([v, own, rl, nm]) => ({ v, own: !!own, rel: (CLU.rels || [])[rl] || '', nm }));
-  p.phones = p.nums.filter(n => n.own).map(n => n.v).join(', ');
-  p.caseTxt = (p.cases || []).map(c => c[0]).join(' '); });
-const K = CLU.keys.map(([tt, v, hub, mem]) => ({ t: tt, v, hub: !!hub, mem: mem.map(([i, own, rel, nm, os]) => ({ i, own: !!own, rel, nm, os: os || [] })) }));
-const keysOf = P.map(() => []);
-const phoneKey = new Map(K.filter(k => k.t === 'phone').map(k => [k.v, k]));
+// 2026-12-09: the data can be swapped in place -- the live page loads a newer build in the background and calls
+// __raSwap(data): no reload, nothing flickers, new applications just appear (marked NEW)
+let D, P, K, keysOf, phoneKey, A, maxId, lastDay;
 // own-number sources are written in Georgian by build.py; English labels for the EN view
 const SRC_EN = { 'განაცხადი': 'application', 'განაცხადის ტელეფონი': 'application phone', 'გადამხდელის ტელეფონი': 'billing phone', 'მიწოდების ტელეფონი': 'delivery phone', 'მისამართის ტელეფონი': 'address phone', 'საიტის ანგარიში': 'website account', 'თანხმობის ფორმა (GDPR)': 'consent form (GDPR)', 'ზარის ინტერვიუ': 'call interview', 'დამატებითი ნომერი': 'additional number', 'CRM კონტაქტები': 'CRM contacts', 'ოჯახის წევრი': 'family member', 'მეგობარი': 'friend', 'კოლეგა': 'colleague', 'CRM პროფილი': 'CRM profile' };
 const relTxt = r => L === 'en' ? String(r || '').replace(/^[^:(]+/, m => SRC_EN[m.trim()] ? SRC_EN[m.trim()] + ' ' : m).trim() : r;
-K.forEach(k => k.mem.forEach(m => keysOf[m.i].push(k)));
-const A = CLU.apps.map(a => Object.fromEntries(CLU.rcols.map((c, i) => [c, a[i]])));
-A.forEach(a => { a.product = CLU.products[a.product] || ''; a.manager = CLU.managers[a.manager] || ''; a.p = P[a.person]; a.tm = a.tm || ''; a.dt = a.date + (a.tm ? ' ' + a.tm : ''); });
-A.sort((x, y) => (y.dt > x.dt) - (y.dt < x.dt) || y.id - x.id);   // newest first, by date and time
-// NEW (2026-12-09): applications that arrived after this browser tab first opened the page -- the live page refreshes
-// itself every minute; the baseline (highest case id seen) lives in sessionStorage, so it is per tab and survives the
-// automatic reloads; "clear the marks" moves it to now
-const maxId = A.reduce((m, a) => Math.max(m, a.id), 0);
+function load(X) {
+  D = X;
+  P = D.people.map(a => Object.fromEntries(D.pcols.map((c, i) => [c, a[i]])));
+  P.forEach(p => { p.bad = p.maxDelay >= 30 || p.curDpd >= 30; p.overdue = p.curDpd > 0; p.risky = p.bad || p.overdue || p.fraudRej > 0;
+    p.nums = (p.nums || []).map(([v, own, rl, nm]) => ({ v, own: !!own, rel: (D.rels || [])[rl] || '', nm }));
+    p.phones = p.nums.filter(n => n.own).map(n => n.v).join(', ');
+    p.caseTxt = (p.cases || []).map(c => c[0]).join(' '); });
+  K = D.keys.map(([tt, v, hub, mem]) => ({ t: tt, v, hub: !!hub, mem: mem.map(([i, own, rel, nm, os]) => ({ i, own: !!own, rel, nm, os: os || [] })) }));
+  keysOf = P.map(() => []);
+  phoneKey = new Map(K.filter(k => k.t === 'phone').map(k => [k.v, k]));
+  K.forEach(k => k.mem.forEach(m => keysOf[m.i].push(k)));
+  A = D.apps.map(a => Object.fromEntries(D.rcols.map((c, i) => [c, a[i]])));
+  A.forEach(a => { a.product = D.products[a.product] || ''; a.manager = D.managers[a.manager] || ''; a.p = P[a.person]; a.tm = a.tm || ''; a.dt = a.date + (a.tm ? ' ' + a.tm : ''); });
+  A.sort((x, y) => (y.dt > x.dt) - (y.dt < x.dt) || y.id - x.id);   // newest first, by date and time
+  maxId = A.reduce((m, a) => Math.max(m, a.id), 0);
+  // "today" = the day the data was built (Tbilisi), so Today / Yesterday mean calendar days, not the latest application's day
+  lastDay = (D.generatedAt || '').slice(0, 10) || (D.apps.length ? D.apps[0][1] : '');
+}
+load(CLU);
+// NEW (2026-12-09): applications that arrived after this browser tab first opened the page; the baseline (highest case
+// id seen) lives in sessionStorage, so it is per tab; "clear the marks" moves it to now
 let seenMax = 0;
 try { seenMax = +(sessionStorage.getItem('raSeenMax') || 0); if (!seenMax) sessionStorage.setItem('raSeenMax', String(maxId)); } catch (e) {}
 if (!seenMax) seenMax = maxId;
@@ -499,8 +507,6 @@ function openHub(k) {
 // ---------------- application assessment tab ----------------
 let aview = [], ashown = 0, aRisk = 'all';
 const GROUP = s => [4, 7, 8, 9, 10, 15, 16, 17].includes(s) ? 'open' : [1, 5, 11].includes(s) ? 'loan' : s === 6 ? 'rej' : [12, 13, 14].includes(s) ? 'decl' : 'other';
-// "today" = the day the data was built (Tbilisi), so Today / Yesterday mean calendar days, not the latest application's day
-const lastDay = (CLU.generatedAt || '').slice(0, 10) || (CLU.apps.length ? CLU.apps[0][1] : '');
 function dayMinus(d, n) { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() - n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
 function applyA() {
   const per = document.getElementById('aDays').value, st = document.getElementById('aSt').value;
@@ -584,7 +590,7 @@ function paintStatic() {
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === L ? 'true' : 'false'));
   const dark = document.documentElement.getAttribute('data-theme') === 'dark', tb = document.getElementById('themeBtn');
   tb.textContent = dark ? t('light') : t('dark'); tb.title = dark ? t('lightT') : t('darkT'); tb.setAttribute('aria-label', tb.title);
-  document.getElementById('stamp').innerHTML = esc(t('stamp')) + `<span class="upd">${esc(t('upd') + CLU.generatedAt)}</span><span id="stampLive"></span>`;
+  document.getElementById('stamp').innerHTML = esc(t('stamp')) + `<span class="upd">${esc(t('upd') + D.generatedAt)}</span><span id="stampLive"></span>`;
   const g = document.getElementById('types');
   g.innerHTML = `<b>${t('linkType')}</b>` + TYPES.map(([k]) => `<label><input type="checkbox" data-t="${k}"${on[k] ? ' checked' : ''}> ${tl(k)}</label>`).join('');
 }
@@ -620,8 +626,12 @@ document.getElementById('dlgBack').addEventListener('click', back);
 document.getElementById('more').addEventListener('click', moreC);
 document.getElementById('amore').addEventListener('click', moreA);
 ['onlyRisk', 'minSize', 'loanF'].forEach(id => document.getElementById(id).addEventListener('change', applyC));
-{ const fr = document.getElementById('aFrom'), to = document.getElementById('aTo'), first = A.length ? A[A.length - 1].date : lastDay;
-  fr.min = to.min = first; fr.max = to.max = lastDay; fr.value = dayMinus(lastDay, 6); to.value = lastDay; }
+function initRange(first) {
+  const fr = document.getElementById('aFrom'), to = document.getElementById('aTo'), lo = A.length ? A[A.length - 1].date : lastDay;
+  fr.min = to.min = lo; fr.max = to.max = lastDay;
+  if (first) { fr.value = dayMinus(lastDay, 6); to.value = lastDay; }
+}
+initRange(true);
 ['aDays', 'aSt', 'aClu', 'aDup', 'aOnlyNew', 'aFrom', 'aTo'].forEach(id => document.getElementById(id).addEventListener('change', applyA));
 let qt; document.getElementById('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(applyC, 200); });
 let aqt; document.getElementById('aq').addEventListener('input', () => { clearTimeout(aqt); aqt = setTimeout(applyA, 200); });
@@ -678,6 +688,19 @@ window.__raSaveState = () => {
 // busy = a dialog is open, or the user typed in the last 15 seconds (the refresh then waits, so it never cuts them off)
 let lastKey = 0; document.addEventListener('keydown', () => { lastKey = Date.now(); }, true);
 window.__raBusy = () => { const d = document.getElementById('dlg'); return (d && !d.hidden) || Date.now() - lastKey < 15000; };
+window.__raSwap = X => {
+  const y = window.scrollY, as = ashown, sh = shown, appsOn = document.getElementById('page-apps').classList.contains('on');
+  const anc = appsOn ? [...document.querySelectorAll('#atbl tbody tr')].find(r => r.getBoundingClientRect().top >= 0) : null;
+  const ancId = anc && anc.dataset.a, ancTop = anc && anc.getBoundingClientRect().top;
+  load(X); markNew(); initRange(false);
+  const up = document.querySelector('#stamp .upd'); if (up) up.textContent = t('upd') + D.generatedAt;
+  renderHubs(); build();
+  while (ashown < Math.min(as, aview.length)) { const b = ashown; moreA(); if (ashown === b) break; }
+  while (shown < Math.min(sh, view.length)) { const b = shown; moreC(); if (shown === b) break; }
+  // keep the row the user was looking at in the same place (new rows above it would otherwise push it down)
+  const r2 = ancId && y > 0 && document.querySelector('#atbl tr[data-a="' + ancId + '"]');
+  if (r2) window.scrollTo(0, window.scrollY + r2.getBoundingClientRect().top - ancTop); else window.scrollTo(0, y);
+};
 let RS = null;
 try { RS = JSON.parse(sessionStorage.getItem('raState') || 'null'); sessionStorage.removeItem('raState'); } catch (e) {}
 if (RS && Date.now() - RS.at < 120000) {

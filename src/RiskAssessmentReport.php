@@ -354,8 +354,17 @@ final class RiskAssessmentReport
         if ($json === false) {
             throw new \RuntimeException('json_encode: ' . json_last_error_msg());
         }
-        if (file_put_contents($dir . '/data.js', 'window.CLU_DATA=' . $json . ";\n") === false) {
+        $js = 'window.CLU_DATA=' . $json . ";\n";
+        unset($json);
+        if (file_put_contents($dir . '/data.js', $js) === false) {
             throw new \RuntimeException('cannot write ' . $dir . '/data.js');
+        }
+        // gzip copy for data.php (the live page fetches a build about every minute)
+        if (function_exists('gzencode')) {
+            $gz = gzencode($js, 6);
+            if ($gz !== false) {
+                @file_put_contents($dir . '/data.js.gz', $gz);
+            }
         }
     }
 

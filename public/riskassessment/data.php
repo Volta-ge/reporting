@@ -25,5 +25,12 @@ if (!is_file($file)) {
     exit("/* build expired -- reload the page */\n");
 }
 header('Cache-Control: private, max-age=7200');
+header('Vary: Accept-Encoding');
+// the page reloads its data about every minute: send the gzip copy written with the build (~15MB -> a few MB)
+if (is_file($file . '.gz') && str_contains((string) ($_SERVER['HTTP_ACCEPT_ENCODING'] ?? ''), 'gzip')) {
+    @ini_set('zlib.output_compression', '0');
+    header('Content-Encoding: gzip');
+    $file .= '.gz';
+}
 header('Content-Length: ' . (string) filesize($file));
 readfile($file);

@@ -15,11 +15,11 @@ namespace Volta\Funnel;
 // which checks the same password.
 //
 // Opens at once on the newest finished build, then refreshes itself (2026-12-09, the user: no refresh button, update about
-// every minute, mark the applications that came in with an update as NEW): the page asks poll.php every 20 s while its
-// tab is visible; poll.php builds fresh data when the newest build is over RiskAssessmentLive::FRESH s old (~45 s, one
-// build at a time for everyone) and the page reloads onto the new build (?b=<id>, served without rebuilding; the page
-// keeps its filters, search, tab and scroll via sessionStorage, and the template marks applications newer than what this
-// tab first saw as NEW). With a dialog open, or within 15 s of the last keystroke, it waits.
+// every minute, invisibly, mark the applications that came in with an update as NEW): the page asks poll.php every 20 s
+// while its tab is visible; poll.php builds fresh data when the newest build is over RiskAssessmentLive::FRESH s old
+// (~45 s, one build at a time for everyone) and the page loads that build's data in the background and swaps it in
+// (template __raSwap: no reload; filters, rows and scroll stay; applications newer than what this tab first saw are
+// marked NEW). With a dialog open, or within 15 s of the last keystroke, it waits. ?b=<id> still serves a given build.
 // Only the very first build on a server (no earlier build on disk) runs inside this request, with a loading note.
 
 ini_set('memory_limit', '1536M');
@@ -66,51 +66,47 @@ window.__raState = function (st, arg) {
 </script>
 HTML;
 
-// the automatic refresh: status next to "updated …" in the header; poll.php every 20 s while the tab is visible; on a
-// newer build, save the view and reload onto it (waits while a dialog is open or the user is typing)
+// the automatic refresh, invisible (2026-12-09, the user: the refresh must not show, new applications should just appear):
+// poll.php every 20 s while the tab is visible; on a newer build its data.js is loaded in the background and handed to
+// the page's __raSwap() -- no reload, the table keeps its filters, rows and scroll and new applications appear marked
+// NEW. While a dialog is open or the user is typing it waits. Only a failure shows (a red note next to "updated …").
 $live = static function (string $id): string {
     return <<<HTML
 <script>
 (function (cur) {
-  var pending = null, inflight = false, msg = 'idle', slow = null;
-  var en = function () { return document.documentElement.lang === 'en'; };
-  var TX = {
-    idle: ['ავტომატურად ახლდება ყოველ წუთში', 'refreshes itself every minute'],
-    loading: ['ავტომატურად ახლდება ყოველ წუთში (ახლა ახლდება…)', 'refreshes itself every minute (updating now…)'],
-    wait: ['ახალი მონაცემები მზადაა — გამოჩნდება ფანჯრის დახურვისას', 'fresh data ready — shown when you close the window'],
-    err: ['განახლება ვერ მოხერხდა, ვცდი ისევ', 'refresh failed, retrying']
-  };
-  function paint() {
+  var pending = null, busy = false, failed = false;
+  function note() {
     var el = document.getElementById('stampLive');
     if (!el) return;
-    var t = ' · ' + TX[msg][en() ? 1 : 0];
-    if (el.textContent !== t) el.textContent = t;
-    el.style.color = msg === 'err' ? '#a33a2b' : '';
-    el.style.fontWeight = '400';
+    var t = failed ? (document.documentElement.lang === 'en' ? ' · refresh failed, retrying' : ' · განახლება ვერ მოხერხდა, ვცდი ისევ') : '';
+    if (el.textContent !== t) { el.textContent = t; el.style.color = '#a33a2b'; }
   }
-  function say(m) { msg = m; paint(); }
-  function go(id) {
-    if (window.__raBusy && window.__raBusy()) { pending = id; say('wait'); return; }
-    if (window.__raSaveState) window.__raSaveState();
-    location.replace(location.pathname + '?b=' + id + location.hash);
+  function swap(id) {
+    if (window.__raBusy && window.__raBusy()) { pending = id; return; }
+    pending = null;
+    if (!window.__raSwap) { location.replace(location.pathname + '?b=' + id + location.hash); return; }
+    busy = true;
+    var s = document.createElement('script');
+    s.src = 'data.php?b=' + id; s.charset = 'utf-8';
+    s.onload = function () {
+      var d = window.CLU_DATA; window.CLU_DATA = null; s.remove();
+      try { window.__raSwap(d); cur = id; failed = false; } catch (e) { failed = true; }
+      busy = false; note();
+    };
+    s.onerror = function () { s.remove(); busy = false; failed = true; note(); };
+    document.head.appendChild(s);
   }
   function poll() {
-    if (inflight || pending || document.hidden) return;
-    inflight = true;
-    slow = setTimeout(function () { say('loading'); }, 1500);
+    if (busy || pending || document.hidden) return;
+    busy = true;
     fetch('poll.php?have=' + cur, { cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
-      .then(function (j) {
-        inflight = false; clearTimeout(slow);
-        if (j.id && j.id !== cur) go(j.id);
-        else say(j.error ? 'err' : j.building ? 'loading' : 'idle');
-      })
-      .catch(function () { inflight = false; clearTimeout(slow); say('err'); });
+      .then(function (j) { busy = false; failed = !!j.error; note(); if (j.id && j.id !== cur) swap(j.id); })
+      .catch(function () { busy = false; failed = true; note(); });
   }
   setInterval(poll, 20000);
-  setInterval(function () { if (pending && !(window.__raBusy && window.__raBusy())) go(pending); paint(); }, 2000);
+  setInterval(function () { if (pending && !(window.__raBusy && window.__raBusy())) swap(pending); note(); }, 2000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
-  say('idle');
   poll();
 })('$id');
 </script>
