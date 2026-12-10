@@ -11,7 +11,7 @@ require __DIR__ . '/../../src/BasicAuth.php';
 
 $configPath = __DIR__ . '/../../config.php';
 $config = is_file($configPath) ? require $configPath : [];
-requireBasicAuth($config);
+requireOwnAuth($config, 'basic_auth_riskassessment', 'Volta Risk Assessment');   // its own login, see config.example.php
 
 $b = (string) ($_GET['b'] ?? '');
 if (!preg_match('/^[a-f0-9]{16}$/', $b)) {

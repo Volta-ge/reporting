@@ -42,6 +42,7 @@ nav.tabs button.on{background:#1a1a34;color:#c2ff00}
 nav.tabs .cnt{font-size:.82em;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--mut)}
 nav.tabs button.on .cnt{background:#2b2b4f;color:#e8e8f0}
 .page{display:none;padding-top:14px}.page.on{display:block}
+#c360f{display:block;width:100%;height:calc(100vh - 150px);min-height:620px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .intro{display:flex;gap:12px 20px;align-items:baseline;flex-wrap:wrap;margin:0 0 12px;color:var(--mut);max-width:1300px}
 .go{font:inherit;font-weight:600;border:0;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0;white-space:nowrap}
 .ctl{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:14px}
@@ -85,6 +86,11 @@ tr.row{cursor:pointer}tr.row:hover td{background:var(--soft)}
 .badn{color:var(--h);font-weight:700}.warnn{color:var(--m);font-weight:700}.mut{color:var(--mut)}.small{font-size:.88em}
 ul.sig{margin:0;padding-left:16px;line-height:1.45;font-size:.93em}ul.sig li.h{color:var(--h)}ul.sig li.m{color:var(--m)}ul.sig li.l{color:var(--l)}
 a.lk{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* cluster links in the application window (2026-12-10): a navy/lime chip like the buttons, so they stand out; in dark mode
+   lime on navy would vanish into the navy card, so the colours swap */
+a.lk.cl{display:inline-block;background:#1a1a34;color:#c2ff00;padding:2px 10px;border-radius:7px;text-decoration:none;margin:1px 0}
+a.lk.cl:hover{background:#2b2b4f}
+:root[data-theme=dark] a.lk.cl{background:#c2ff00;color:#1a1a34}:root[data-theme=dark] a.lk.cl:hover{background:#d6ff4d}
 .cases{font-size:.88em;line-height:1.5}.cases span{white-space:nowrap;margin-right:6px}
 .more{display:block;margin:12px auto 0;font:inherit;padding:9px 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .btn{font:inherit;font-weight:700;padding:7px 13px;border-radius:8px;border:1px solid #1a1a34;background:#1a1a34;color:#c2ff00;cursor:pointer;min-height:36px;white-space:nowrap}
@@ -97,6 +103,22 @@ a.lk{color:inherit;font-weight:700;text-decoration:underline;text-underline-offs
 #dlg header h3{margin:0;font-size:1.1em;flex:1 1 320px}
 #dlg .body{overflow:auto;padding:6px 16px 18px}
 #dlg h4{margin:16px 0 6px;font-size:1.02em}
+/* applicant's profile in the application window (2026-12-10) */
+.cx{border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;margin:14px 0 6px}
+.cx>h4:first-child{margin-top:10px}
+.ctiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:8px 0 4px}
+.ct{background:var(--soft);border-radius:10px;padding:9px 12px;border-left:4px solid transparent;min-width:0}
+.ct span{display:block;font-size:.82em;color:var(--mut);font-weight:600}
+.ct b{display:block;font-size:1.3em;margin-top:2px;white-space:nowrap}
+.ct i{display:block;font-style:normal;font-size:.82em;color:var(--mut);margin-top:2px}
+.ct.h{border-left-color:var(--h)}.ct.h b{color:var(--h)}.ct.m{border-left-color:var(--m)}.ct.m b{color:var(--m)}.ct.l{border-left-color:var(--l)}
+.cgrade{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 20px;background:var(--soft);border-radius:10px;padding:10px 12px}
+.cgrade .pill{font-size:.95em;margin:3px 0}
+.cfacts div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:2px 0}
+.cnotes{margin:8px 0 0;padding-left:20px}.cnotes li{margin:2px 0}.cnotes li.pos::marker{color:var(--l)}.cnotes li.neg::marker{color:var(--h)}
+#dlg tr.cur td{background:var(--lbg)}
+#dlg td.n,#dlg th.n{text-align:right;white-space:nowrap}
+.cx details summary{cursor:pointer;color:var(--mut);margin:6px 0}
 .x{font:inherit;font-size:24px;border:none;background:transparent;color:var(--mut);cursor:pointer;width:40px;height:40px}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin:10px 0 4px}
 .kv div{background:var(--soft);border-radius:8px;padding:8px 10px}.kv b{display:block;font-size:.85em;color:var(--mut);font-weight:600}
@@ -118,6 +140,21 @@ table.pt .st{white-space:nowrap;line-height:1.55}
 .how ul{margin:4px 0 0;padding-left:18px}
 :focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
 @media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.how dl{grid-template-columns:1fr}}
+
+/* the window on top (#dlg2, 2026-12-10): same look as #dlg */
+#dlg2{position:fixed;inset:0;background:rgba(10,10,20,.55);z-index:50;display:flex;justify-content:center;align-items:flex-start;padding:3vh 10px}
+#dlg2[hidden]{display:none}
+#dlg2 .box{background:var(--card);color:var(--ink);border-radius:12px;width:100%;max-width:min(1600px,96vw);max-height:94vh;display:flex;flex-direction:column}
+#dlg2 header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+#dlg2 header h3{margin:0;font-size:1.1em;flex:1 1 320px}
+#dlg2 .body{overflow:auto;padding:6px 16px 18px}
+#dlg2 h4{margin:16px 0 6px;font-size:1.02em}
+#dlg2 tr.cur td{background:var(--lbg)}
+#dlg2 td.n,#dlg2 th.n{text-align:right;white-space:nowrap}
+#dlg2 .scroll{overflow-x:visible}
+#dlg2 td.w,#dlg2 td.ww{min-width:0}
+#dlg2 td{overflow-wrap:anywhere}
+#dlg2{z-index:60;padding-top:6vh}#dlg2 .box{max-width:min(1400px,92vw);box-shadow:0 12px 48px rgba(0,0,0,.45)}
 </style></head><body>
 <header class="top"><div class="wrap">
 <div class="hrow"><div><h1><span class="mark" aria-hidden="true"></span><span data-i="title"></span></h1><p class="sub" data-i="sub"></p><div class="stamp" id="stamp"></div></div>
@@ -183,11 +220,16 @@ table.pt .st{white-space:nowrap;line-height:1.55}
   <button class="more" id="bmore" type="button" hidden></button>
 </div>
 </section>
+<div hidden aria-hidden="true"><iframe id="c360f" name="raC360" title="Customer 360 data" tabindex="-1"></iframe></div>
 <section class="page" id="page-how"><div class="how" id="how"></div></section>
 </main>
 <div id="dlg" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="dlgT">
   <header><button class="btn ghost" id="dlgBack" type="button" hidden></button><h3 id="dlgT"></h3><button class="btn" id="xlsOne" type="button">&#8681; Excel</button><button class="x" id="dlgX" type="button" aria-label="close">&times;</button></header>
   <div class="body" id="dlgB"></div>
+</div></div>
+<div id="dlg2" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="dlg2T">
+  <header><h3 id="dlg2T"></h3><button class="btn" id="xlsOne2" type="button">&#8681; Excel</button><button class="x" id="dlg2X" type="button" aria-label="close">&times;</button></header>
+  <div class="body" id="dlg2B"></div>
 </div></div>
 <script>
 const CLU = __DATA__;
@@ -195,7 +237,7 @@ const CLU = __DATA__;
 // ---------------- i18n ----------------
 const T = {
  ka: { title: 'რისკის შეფასება', sub: 'ახალი განაცხადების რისკი და კლიენტებს შორის კავშირები: ვინ ვის უთითებს საკონტაქტოდ, ვის აქვს საერთო ტელეფონი, ანგარიში ან ბრაუზერი. მიზანია, დროულად შევნიშნოთ თაღლითური ჯგუფები და ცუდი გადამხდელები.',
-  stamp: 'მონაცემები: VoltaStoreDB (CRM, Customer 360, განაცხადის ფორმა, საიტი) · ', upd: 'განახლდა ', newN: n => `ახალი: ${n}`, newT: 'NEW = განაცხადი, რომელიც ამ ჩანართის გახსნის შემდეგ, ავტომატური განახლებისას დაემატა', newClr: 'ნიშნულების მოხსნა', onlyNew: 'მხოლოდ NEW', light: '☀', dark: '☾', lightT: 'ღია თემა', darkT: 'მუქი თემა',
+  stamp: 'მონაცემები: VoltaStoreDB (CRM, განაცხადის ფორმა, სესხები და გადახდები, საიტი) · ', upd: 'განახლდა ', newN: n => `ახალი: ${n}`, newT: 'NEW = განაცხადი, რომელიც ამ ჩანართის გახსნის შემდეგ, ავტომატური განახლებისას დაემატა', newClr: 'ნიშნულების მოხსნა', onlyNew: 'მხოლოდ NEW', light: '☀', dark: '☾', lightT: 'ღია თემა', darkT: 'მუქი თემა',
   tabApps: 'განაცხადების შეფასება', tabBlack: 'შავი სია', blIntro: 'ცუდი კლიენტები: ვინც ჩვენს სესხს ახლა 30+ დღით აგვიანებს ან ოდესმე 30+ დღით დააგვიანა, ან ვისი განაცხადიც თაღლითობის ეჭვით უარვყავით. ახალი განაცხადისას ჯერ ეს სია შეამოწმეთ.',
   bWhyAll: 'მიზეზი: ყველა', bWhyFraud: 'თაღლითობის ეჭვი', bWhyNow: 'ახლა აგვიანებს 30+ დღე', bWhyPast: 'წარსულში დააგვიანა 30+ დღე',
   bDebtAll: 'ნაშთი: ყველა', bDebtYes: 'აქვს გადაუხდელი ნაშთი', bDebtNo: 'ნაშთი არ აქვს', bRecent: 'ბოლო 3 თვეში ისევ მოგვმართა',
@@ -236,6 +278,17 @@ const T = {
   lv: { h: 'მაღალი', m: 'საშუალო', l: 'დაბალი', n: 'ახალი' },
   lvD: { h: 'აგვიანებს ან აგვიანებდა 30+ დღე, თაღლითობის ეჭვი, ან ასეთ ადამიანთან პირდაპირი კავშირი', m: '8–29 დღის დაგვიანება, რეესტრი, პარალელური სესხი ან საეჭვო კავშირი', l: 'წინა სესხები დროულად დაფარა', n: 'სესხის ისტორია ჯერ არ აქვს' },
   dup: 'დუბლიკატი',
+  cx: { h: 'კლიენტი', load: 'კლიენტის სრული ისტორია იტვირთება…', miss: 'სრული ისტორია ვერ მოიძებნა (ალბათ პირადი ნომერი არ აქვს), ქვემოთ მოკლე მონაცემებია.',
+    tLoans: 'სესხები სულ', tLoansSub: (a, c) => `აქტიური ${a} · დახურული ${c}`, tOut: 'დარჩენილი ვალი', tMon: v => `თვეში ${v}`,
+    tCur: 'ახლა აგვიანებს', tMax: 'ყველაზე დიდი დაგვიანება', days: n => `${n} დღე`, no: 'არა', tClosed: 'დროულად დაფარული', tClosedSub: 'დახურული სესხებიდან',
+    tApps: 'განაცხადები სულ', tAppsSub: (ok, rej) => `დამტკიცდა ${ok} · უარი ${rej}`,
+    hPay: 'გადახდის ისტორია', fType: 'კლიენტის ტიპი', fBorrowed: 'სესხად აიღო', fPaid: 'სულ გადაიხადა', fMaxClean: 'უდიდესი დროულად დაფარული', fDti: 'თვიური ტვირთი ხელფასთან',
+    hPers: 'პირადი მონაცემები და შემოსავალი', name: 'სახელი გვარი', pid: 'პირადი ნომერი', gender: 'სქესი', dob: 'დაბადების თარიღი', fact: 'ფაქტობრივი მისამართი',
+    ship: 'მიწოდების მისამართი', work: 'სამუშაო ადგილი', pos: 'თანამდებობა', emp: 'დასაქმება', sal: 'ხელფასი', extra: 'დამატებითი შემოსავალი', obl: 'სხვა ვალდებულებები',
+    hAct: n => `აქტიური სესხები (${n})`, hCl: n => `დახურული სესხები (${n})`, hApps: n => `ყველა განაცხადი (${n})`, noAct: 'აქტიური სესხი არ აქვს.', noCl: 'დახურული სესხი ჯერ არ აქვს.',
+    showAll: n => `ყველას ჩვენება (${n})`, cCase: 'ქეისი', cProd: 'პროდუქტი', cIss: 'გაიცა', cClose: 'დაიხურა', cPrice: 'ფასი', cMon: 'თვეში', cTerm: 'თვე',
+    cLeft: 'დარჩა', cCur: 'აგვიანებს ახლა', cMax: 'მაქს. დაგვიანება', cRes: 'როგორ დაიხურა', cDate: 'თარიღი', cSt: 'სტატუსი', cAmt: 'თანხა', old: 'ძველი №',
+    rClean: 'დროულად', rLate: 'დაგვიანებით', rWo: 'ჩამოწერილი', thisApp: 'ეს განაცხადი' },
   appT: a => `განაცხადი ${a.id} · ${a.dt}`, applicant: 'განმცხადებელი', assessH: 'შეფასება', directH: 'პირდაპირი კავშირები', openClu: id => `კლასტერი #${id}-ის გახსნა →`, back: '← უკან',
   numsH: 'ყველა ნომერი მის განაცხადებში', numsNote: 'საკუთარი ნომრები ყველა წყაროდან და საკონტაქტო პირების ნომრები, მაშინაც, თუ სხვას არავის უკავშირდება.', nNum: 'ნომერი', nWhose: 'ვისი ნომერია', nOthers: 'ამ ნომრით სხვა ვინ ჩანს', nContact: 'საკონტაქტო პირი', nNone: 'არავინ', nHub: 'ჰაბი: კლასტერებს არ აერთებს',
   kvSt: 'CRM სტატუსი', kvProd: 'ნივთი და თანხა', kvMgr: 'მენეჯერი', kvCrm: 'CRM: მიზეზი / კომენტარი', kvClu: 'კლასტერი',
@@ -256,12 +309,12 @@ const T = {
    blH2: 'შავი სია — ვინ ხვდება', bl: ['პირი შავ სიაში ხვდება, თუ ერთი პირობა მაინც სრულდება: (1) თაღლითობის ეჭვი — განაცხადი უარყოფილია მიზეზით „ხიშნიკი“ (კოდი 6) ან უარის ტექსტში წერია თაღლითობა; (2) ახლა აგვიანებს — აქტიურ სესხზე მიმდინარე დაგვიანება 30 დღე ან მეტია; (3) წარსულში დააგვიანა — რომელიმე სესხზე (დახურულზეც) დაგვიანება ერთხელ მაინც 30 დღეს მიაღწია.', 'დონე: კრიტიკული — თაღლითობის ეჭვი ან 90+ დღის დაგვიანება; მაღალი — 30–89 დღე.', 'მოვალეთა რეესტრი თავისთავად შავ სიაში არ აგდებს (ეს სხვა კომპანიების ვალია), მაგრამ ტეგად ჩანს. ასევე ჩანს, თუ პირმა ბოლო 3 თვეში ისევ მოგვმართა და მის კლასტერში სხვა ვინ არის შავ სიაში.', 'სია ყოველ განახლებაზე თავიდან ითვლება: ვინც ვალს დაფარავს, „ახლა აგვიანებს“-დან „წარსულში დააგვიანა“-ში გადადის და სიაში რჩება.', 'შავ სიაში მყოფი ადამიანი განაცხადების ცხრილში და კლასტერის ფანჯარაშიც მოინიშნება წითელი „შავი სია“ ნიშნით.'],
    cluH: 'როგორ ვაგებთ კლასტერებს', clu: ['ორი ადამიანი დაკავშირებულია, თუ აქვთ საერთო: ტელეფონი (საკუთარი ან საკონტაქტოდ მითითებული), საიტის ანგარიში, ელფოსტა, ბრაუზერი ან, თუ ჩართავთ, მისამართი.', 'კავშირი ჯაჭვურად ვრცელდება: თუ A დაკავშირებულია B-სთან, B კი C-სთან, სამივე ერთ კლასტერშია.', 'ჰაბები (ძალიან ბევრ ადამიანზე მიბმული ნომრები და ანგარიშები) კლასტერებს არ აერთებს. ტელეფონისთვის ზღვარი 10 ადამიანია, ანგარიშის, ელფოსტისა და ბრაუზერისთვის 6, მისამართისთვის 8.', 'მისამართი ნაგულისხმევად გამორთულია: ერთ კორპუსში მცხოვრები ბევრი უცნობი ადამიანი ერთ კლასტერში მოხვდებოდა.', 'კლასტერები დალაგებულია რისკის ქულით: 3 × ცუდი გადამხდელი + 3 × თაღლითობის ეჭვი + 2 × ახლა აგვიანებს + 2 × ურთიერთ-კონტაქტი + 2 × საერთო ანგარიში + საერთო საკუთარი ნომერი + საერთო ბრაუზერი.', 'კავშირი თავისთავად საეჭვო არ არის: ოჯახის წევრები ხშირად ერთმანეთს უთითებენ. მნიშვნელოვანია კავშირი რისკიან ადამიანთან.'],
    srcH: 'საიდან მოდის მონაცემები', srcHead: ['მონაცემი', 'წყარო (VoltaStoreDB)'],
-   src: [['განაცხადები, სტატუსი, მენეჯერი, დუბლიკატის ნიშანი', 'CRM: შეკვეთები (orders) და მათი CRM სტატუსი'], ['უარყოფის მიზეზი და კომენტარი', 'CRM: უარყოფის მიზეზის კოდი და ტექსტი; განაცხადის კომენტარი'], ['ანდერრაიტერის რისკი', 'CRM: ანდერრაიტერის შეფასება (იწერება მხოლოდ დამტკიცებულ განაცხადებზე)'], ['სესხები, დაგვიანება, ნაშთი', 'Customer 360: გადახდის გრაფიკი და გადახდები, ყოველი კლიენტისთვის პირადი ნომრით'], ['განმცხადებლის საკუთარი ტელეფონები', 'განაცხადის ტელეფონი; გადამხდელისა და მიწოდების ტელეფონი; დამატებითი ნომერი ფორმაზე; ოპერატორის ზარის ინტერვიუ; CRM კონტაქტები; საიტის ანგარიშისა და თანხმობის (GDPR) ფორმის ტელეფონი (მხოლოდ იმ ანგარიშზე, საიდანაც ერთი ადამიანი აკეთებს განაცხადს)'], ['საკონტაქტო პირების ტელეფონები', 'განაცხადის ფორმა (ოჯახის წევრი, მეგობარი, კოლეგა); კლიენტის პროფილი CRM-ში; ოპერატორის ზარის ინტერვიუს ორი რეფერენსი'], ['სამსახური, მისამართი', 'განაცხადის ფორმა და კლიენტის პროფილი CRM-ში'], ['ელფოსტა', 'შეკვეთები და საიტის ანგარიში'], ['ბრაუზერი', 'საიტის ვიზიტები: რომელი ანგარიშები შევიდა ერთი და იმავე ბრაუზერიდან']],
+   src: [['განაცხადები, სტატუსი, მენეჯერი, დუბლიკატის ნიშანი', 'CRM: შეკვეთები (orders) და მათი CRM სტატუსი'], ['უარყოფის მიზეზი და კომენტარი', 'CRM: უარყოფის მიზეზის კოდი და ტექსტი; განაცხადის კომენტარი'], ['ანდერრაიტერის რისკი', 'CRM: ანდერრაიტერის შეფასება (იწერება მხოლოდ დამტკიცებულ განაცხადებზე)'], ['სესხები, დაგვიანება, ნაშთი', 'CRM: გადახდის გრაფიკი და გადახდები (პირდაპირ ბაზიდან), ყოველი კლიენტისთვის პირადი ნომრით'], ['განმცხადებლის საკუთარი ტელეფონები', 'განაცხადის ტელეფონი; გადამხდელისა და მიწოდების ტელეფონი; დამატებითი ნომერი ფორმაზე; ოპერატორის ზარის ინტერვიუ; CRM კონტაქტები; საიტის ანგარიშისა და თანხმობის (GDPR) ფორმის ტელეფონი (მხოლოდ იმ ანგარიშზე, საიდანაც ერთი ადამიანი აკეთებს განაცხადს)'], ['საკონტაქტო პირების ტელეფონები', 'განაცხადის ფორმა (ოჯახის წევრი, მეგობარი, კოლეგა); კლიენტის პროფილი CRM-ში; ოპერატორის ზარის ინტერვიუს ორი რეფერენსი'], ['სამსახური, მისამართი', 'განაცხადის ფორმა და კლიენტის პროფილი CRM-ში'], ['ელფოსტა', 'შეკვეთები და საიტის ანგარიში'], ['ბრაუზერი', 'საიტის ვიზიტები: რომელი ანგარიშები შევიდა ერთი და იმავე ბრაუზერიდან']],
    termsH: 'ტერმინები',
    terms: [['ცუდი გადამხდელი', 'კლიენტი, რომელმაც რომელიმე სესხზე 30 დღეზე მეტით დააგვიანა გადახდა (ახლა ან ოდესმე).'], ['ახლა აგვიანებს', 'კლიენტს ამ წუთას აქვს ვადაგადაცილებული შენატანი; რიცხვი აჩვენებს, რამდენი დღით.'], ['თაღლითობის ეჭვი', 'Volta-მ კლიენტის განაცხადი უარყო მიზეზით „თაღლითობის ეჭვი“ („ხიშნიკი“).'], ['მოვალეთა რეესტრი', 'განაცხადი უარყოფილია, რადგან კლიენტი მოვალეთა რეესტრშია.'], ['ურთიერთ-კონტაქტი', 'ორმა ადამიანმა ერთმანეთი მიუთითა საკონტაქტო პირად: A-მ B-ს ნომერი, B-მ A-სი.'], ['საერთო საკუთარი ნომერი', 'ერთსა და იმავე ნომერს საკუთარ ნომრად რამდენიმე სხვადასხვა პირადი ნომრის მქონე კლიენტი უთითებს.'], ['საერთო ანგარიში', 'საიტის ერთი ანგარიშიდან რამდენიმე სხვადასხვა ადამიანის განაცხადია შევსებული.'], ['საერთო ბრაუზერი', 'ერთი და იმავე ბრაუზერიდან (მოწყობილობიდან) საიტზე სხვადასხვა ანგარიში შევიდა.'], ['ჰაბი', 'ნომერი ან ანგარიში, რომელიც ძალიან ბევრ ადამიანზეა მიბმული. კლასტერებს არ აერთებს და ცალკე სიაშია.'], ['აქტიური ნაშთი', 'აქტიურ სესხებზე დარჩენილი გადასახდელი თანხა.'], ['ვადაგადაცილებული ნაშთი', 'იმ წევრების აქტიური ნაშთი, ვინც ახლა აგვიანებს.'], ['case ID', 'განაცხადის ნომერი CRM-ში.'], ['დუბლიკატი', 'CRM-მა განაცხადი მონიშნა, როგორც იმავე კლიენტის განმეორებითი განაცხადი.']]
   } },
  en: { title: 'Risk Assessment', sub: 'Risk of new applications and the links between customers: who lists whom as a contact, who shares a phone, an account or a browser. The goal is to spot fraud rings and bad payers early.',
-  stamp: 'Data: VoltaStoreDB (CRM, Customer 360, application form, website) · ', upd: 'updated ', newN: n => `new: ${n}`, newT: 'NEW = an application that arrived with an automatic refresh after this tab was opened', newClr: 'clear the marks', onlyNew: 'only NEW', light: '☀', dark: '☾', lightT: 'Light theme', darkT: 'Dark theme',
+  stamp: 'Data: VoltaStoreDB (CRM, application form, loans and payments, website) · ', upd: 'updated ', newN: n => `new: ${n}`, newT: 'NEW = an application that arrived with an automatic refresh after this tab was opened', newClr: 'clear the marks', onlyNew: 'only NEW', light: '☀', dark: '☾', lightT: 'Light theme', darkT: 'Dark theme',
   tabApps: 'Application assessment', tabBlack: 'Black list', blIntro: 'Bad clients: late on one of our loans by 30+ days now or at any time, or an application rejected on suspicion of fraud. Check this list first when a new application comes in.',
   bWhyAll: 'Reason: all', bWhyFraud: 'Suspected fraud', bWhyNow: 'Late 30+ days now', bWhyPast: 'Was late 30+ days',
   bDebtAll: 'Balance: all', bDebtYes: 'Has an unpaid balance', bDebtNo: 'No balance', bRecent: 'Applied again in the last 3 months',
@@ -302,6 +355,17 @@ const T = {
   lv: { h: 'High', m: 'Medium', l: 'Low', n: 'New' },
   lvD: { h: 'late now or 30+ days before, suspected fraud, or a direct link to such a person', m: '8–29 days late, registry, a parallel loan or a suspicious link', l: 'repaid previous loans on time', n: 'no loan history yet' },
   dup: 'duplicate',
+  cx: { h: 'Customer', load: 'Loading the customer’s full history…', miss: 'No full history found (probably no personal number); the short data is below.',
+    tLoans: 'Loans in total', tLoansSub: (a, c) => `active ${a} · closed ${c}`, tOut: 'Remaining debt', tMon: v => `${v} a month`,
+    tCur: 'Late now', tMax: 'Longest delay', days: n => `${n} days`, no: 'No', tClosed: 'Repaid on time', tClosedSub: 'of the closed loans',
+    tApps: 'Applications in total', tAppsSub: (ok, rej) => `approved ${ok} · rejected ${rej}`,
+    hPay: 'Repayment record', fType: 'Customer type', fBorrowed: 'Borrowed', fPaid: 'Paid in total', fMaxClean: 'Largest loan repaid on time', fDti: 'Monthly load vs salary',
+    hPers: 'Personal data and income', name: 'Name', pid: 'Personal number', gender: 'Gender', dob: 'Date of birth', fact: 'Home address',
+    ship: 'Delivery address', work: 'Workplace', pos: 'Position', emp: 'Employment', sal: 'Salary', extra: 'Extra income', obl: 'Other obligations',
+    hAct: n => `Active loans (${n})`, hCl: n => `Closed loans (${n})`, hApps: n => `All applications (${n})`, noAct: 'No active loan.', noCl: 'No closed loan yet.',
+    showAll: n => `Show all (${n})`, cCase: 'Case', cProd: 'Product', cIss: 'Issued', cClose: 'Closed', cPrice: 'Price', cMon: 'Monthly', cTerm: 'Months',
+    cLeft: 'Remaining', cCur: 'Late now', cMax: 'Longest delay', cRes: 'How it closed', cDate: 'Date', cSt: 'Status', cAmt: 'Amount', old: 'old no.',
+    rClean: 'on time', rLate: 'with a delay', rWo: 'written off', thisApp: 'this application' },
   appT: a => `Application ${a.id} · ${a.dt}`, applicant: 'Applicant', assessH: 'Assessment', directH: 'Direct links', openClu: id => `Open cluster #${id} →`, back: '← Back',
   numsH: 'Every number on their applications', numsNote: 'Own numbers from every source and the contact persons’ numbers, even when they link to no one else.', nNum: 'Number', nWhose: 'Whose number', nOthers: 'Who else has this number', nContact: 'contact person', nNone: 'no one', nHub: 'hub: does not join clusters',
   kvSt: 'CRM status', kvProd: 'Item and amount', kvMgr: 'Manager', kvCrm: 'CRM: reason / comment', kvClu: 'Cluster',
@@ -322,7 +386,7 @@ const T = {
    blH2: 'Black list — who is on it', bl: ['A person is on the black list when at least one holds: (1) suspected fraud — an application rejected with reason "ხიშნიკი" (code 6) or with fraud in the rejection text; (2) late now — an active loan is 30+ days overdue; (3) was late — any loan (closed ones too) once reached 30+ days late.', 'Level: critical — suspected fraud or 90+ days late; high — 30–89 days.', 'The debtors registry alone does not put anyone on the list (that is debt to other lenders), but it shows as a tag. It also shows whether the person applied again in the last 3 months and who else in their cluster is on the list.', 'The list is recomputed on every refresh: someone who pays off moves from "late now" to "was late" and stays on the list.', 'A person on the black list is marked with a red "black list" tag in the applications table and in cluster dialogs too.'],
    cluH: 'How clusters are built', clu: ['Two people are linked when they share a phone (own or given as a contact), a website account, an e-mail, a browser or, if switched on, an address.', 'Links chain: if A is linked to B and B to C, all three are in one cluster.', 'Hubs (phones and accounts tied to too many people) do not join clusters. The limit is 10 people for a phone, 6 for an account, e-mail or browser, 8 for an address.', 'Address is off by default: many strangers living in one building would end up in one cluster.', 'Clusters are ranked by risk score: 3 × bad payers + 3 × suspected fraud + 2 × late now + 2 × mutual contacts + 2 × shared accounts + shared own phones + shared browsers.', 'A link alone is not suspicious: family members often list each other. What matters is a link to a risky person.'],
    srcH: 'Where the data comes from', srcHead: ['Data', 'Source (VoltaStoreDB)'],
-   src: [['Applications, status, manager, duplicate flag', 'CRM: orders and their CRM status'], ['Rejection reason and comment', 'CRM: rejection reason code and text; application comment'], ['Underwriter risk', 'CRM: underwriter’s assessment (set only on approved applications)'], ['Loans, delays, balance', 'Customer 360: payment schedule and payments, per customer by personal number'], ['Applicant’s own phones', 'Application phone; billing and delivery phone; additional number on the form; the operator’s call interview; CRM contacts; website-account and consent (GDPR) form phone (only for an account one person applies from)'], ['Contact persons’ phones', 'Application form (family member, friend, colleague); customer profile in the CRM; the two references from the operator’s call interview'], ['Workplace, address', 'Application form and the customer profile in the CRM'], ['E-mail', 'Orders and the website account'], ['Browser', 'Website visits: which accounts logged in from the same browser']],
+   src: [['Applications, status, manager, duplicate flag', 'CRM: orders and their CRM status'], ['Rejection reason and comment', 'CRM: rejection reason code and text; application comment'], ['Underwriter risk', 'CRM: underwriter’s assessment (set only on approved applications)'], ['Loans, delays, balance', 'CRM: payment schedule and payments (straight from the database), per customer by personal number'], ['Applicant’s own phones', 'Application phone; billing and delivery phone; additional number on the form; the operator’s call interview; CRM contacts; website-account and consent (GDPR) form phone (only for an account one person applies from)'], ['Contact persons’ phones', 'Application form (family member, friend, colleague); customer profile in the CRM; the two references from the operator’s call interview'], ['Workplace, address', 'Application form and the customer profile in the CRM'], ['E-mail', 'Orders and the website account'], ['Browser', 'Website visits: which accounts logged in from the same browser']],
    termsH: 'Terms',
    terms: [['Bad payer', 'A customer who was more than 30 days late on any loan (now or ever).'], ['Late now', 'The customer has an overdue instalment right now; the number is how many days.'], ['Suspected fraud', 'Volta rejected the customer’s application for “suspected fraud” (“ხიშნიკი”).'], ['Debtor registry', 'The application was rejected because the customer is in the debtor registry.'], ['Mutual contacts', 'Two people listed each other as contact persons: A gave B’s number, B gave A’s.'], ['Shared own phone', 'Customers with different personal numbers give the same number as their own.'], ['Shared account', 'Applications of several different people were filled in from one website account.'], ['Shared browser', 'Different accounts logged in to the website from the same browser (device).'], ['Hub', 'A phone or account tied to too many people. It does not join clusters and is listed separately.'], ['Active balance', 'Amount still to pay on active loans.'], ['Overdue balance', 'Active balance of the members who are late now.'], ['Case ID', 'The application number in the CRM.'], ['Duplicate', 'The CRM marked the application as a repeat application of the same customer.']]
   } }
@@ -483,7 +547,7 @@ function sigText(s) {
   const v = t(key); return typeof v === 'function' ? v(...args) : v;
 }
 const sigCls = s => s[0] === 'n0' ? '' : s[0];
-const sigList = (S, big) => `<ul class="sig"${big ? ' style="font-size:1em"' : ''}>${S.map(s => `<li class="${sigCls(s)}">${esc(sigText(s))}</li>`).join('')}</ul>`;
+const sigList = (S, big) => `<ul class="sig"${big ? ' style="font-size:1em"' : ''}>${S.map(s => `<li class="${sigCls(s)}">${big && (s[1] === 's_clu' || s[1] === 's_cluBad') ? `<a class="lk cl" data-oc="${s[2]}">${esc(sigText(s))} →</a>` : esc(sigText(s))}</li>`).join('')}</ul>`;
 const th = (label, key, cls, sortable) => `<th class="${[cls, sortable ? 's' : ''].filter(Boolean).join(' ')}"${sortable ? ` data-k="${sortable}"` : ''}${key ? ` title="${tip(key)}"` : ''}>${label}${key ? '<span class="i">ⓘ</span>' : ''}${sortable && sortK === sortable ? (sortD < 0 ? ' ▼' : ' ▲') : ''}</th>`;
 
 // ---------------- clusters tab ----------------
@@ -554,12 +618,26 @@ function paintDlg() {
   document.getElementById('dlgT').textContent = cur.title; document.getElementById('dlgB').innerHTML = cur.html;
   const b = document.getElementById('dlgBack'); b.hidden = !stack.length; b.textContent = t('back');
   document.getElementById('dlgB').scrollTop = 0;
+  const bx = document.getElementById('cxBox');   // back to an application / person window: fill its customer block again
+  const k = bx && bx.dataset && bx.dataset.k;
+  if (k) { const n = +k.slice(1); const o = k[0] === 'a' ? A.find(z => z.id === n) : { id: null, p: P[n], person: n }; if (o && o.p) cxFill(o); }
 }
 function back() { if (!stack.length) return; cur = stack.pop(); paintDlg(); }
+const cluHtml = c => `<h4>${t('members')}</h4><div class="scroll">${personRows(c.m)}</div><h4>${t('linksH')}</h4><div class="scroll">${keyRows(c.k)}</div><p class="legend">${t('legend')}</p>`;
 function openC(c, push) {
-  show(t('cTitle')(c.id, c), `<h4>${t('members')}</h4><div class="scroll">${personRows(c.m)}</div><h4>${t('linksH')}</h4><div class="scroll">${keyRows(c.k)}</div><p class="legend">${t('legend')}</p>`,
-    { title: `Cluster ${c.id}`, groups: [{ id: c.id, members: c.m, keys: c.k }] }, push);
+  show(t('cTitle')(c.id, c), cluHtml(c), { title: `Cluster ${c.id}`, groups: [{ id: c.id, members: c.m, keys: c.k }] }, push);
 }
+// a cluster opened from an application / person window (2026-12-10, the user): a second window on top of it; closing it
+// returns to that window as it was
+let cur2 = null;
+function openC2(c) {
+  if (!c) return;
+  cur2 = { title: `Cluster ${c.id}`, groups: [{ id: c.id, members: c.m, keys: c.k }] };
+  document.getElementById('dlg2T').textContent = t('cTitle')(c.id, c);
+  document.getElementById('dlg2B').innerHTML = cluHtml(c);
+  document.getElementById('dlg2').hidden = false; document.getElementById('dlg2B').scrollTop = 0; document.getElementById('dlg2X').focus();
+}
+const closeD2 = () => { document.getElementById('dlg2').hidden = true; cur2 = null; };
 let HK = [];
 function renderHubs() {
   HK = K.filter(k => k.hub).sort((a, b) => b.mem.length - a.mem.length);
@@ -618,20 +696,80 @@ function moreA() {
   ashown += rows.length;
   const b = document.getElementById('amore'); b.hidden = ashown >= aview.length; b.textContent = t('more')(f(Math.min(150, aview.length - ashown))) + ' (' + t('of')(f(aview.length)) + ')';
 }
+// ---- the applicant's whole Customer 360 profile in the application window (2026-12-10, the user: everything Customer 360
+// has, without repeating what the window already shows, as simple as possible). The data is the Customer 360 tab's (its
+// iframe, loaded once in the background); this window only lays it out. Phones stay in the numbers table below; the
+// current / longest delay and parallel loans also feed our assessment above, so the Customer 360 notes skip them.
+function cxGet(pid) { try { const w = c360f.contentWindow; return w && w.__c360Profile ? w.__c360Profile(pid) : null; } catch (e) { return null; } }
+const cxM = v => v ? gel(Math.round(v)) : '–';
+const cxD = v => v == null || v === '' ? '<span class="mut">–</span>' : esc(v);
+function cxHtml(a, x) {
+  const X = t('cx'), p = x.p, act = x.loans.filter(l => l.active), cl = x.loans.filter(l => !l.active);
+  const tile = (l, v, cls, sub) => `<div class="ct${cls ? ' ' + cls : ''}"><span>${l}</span><b>${v}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
+  const tags = (a.p.bl ? `<span class="pill bad">${t('blPill')}</span>` : '') + (a.p.fraudRej ? `<span class="pill bad">${t('tagFraud')}</span>` : '');
+  let h = `<h4>${X.h}: ${esc(p.name || a.p.name)} <span class="mut small">${p.pid ? t('idPid') + ' ' + esc(p.pid) : ''}</span> ${tags}</h4>`;
+  h += '<div class="ctiles">' +
+    tile(X.tLoans, f(x.facts.n), '', X.tLoansSub(act.length, cl.length)) +
+    tile(X.tOut, cxM(p.active_outstanding), '', p.active_monthly ? X.tMon(cxM(p.active_monthly)) : '') +
+    tile(X.tCur, p.cur_dpd ? X.days(p.cur_dpd) : X.no, p.cur_dpd >= 30 ? 'h' : p.cur_dpd > 0 ? 'm' : (x.facts.n ? 'l' : '')) +
+    tile(X.tMax, p.max_delay ? X.days(p.max_delay) : X.no, p.max_delay >= 30 ? 'h' : p.max_delay >= 8 ? 'm' : (x.facts.n ? 'l' : '')) +
+    tile(X.tClosed, p.closed_n ? `${p.closed_clean_n} / ${p.closed_n}` : '–', '', p.closed_n ? X.tClosedSub : '') +
+    tile(X.tApps, f(p.apps_n), '', X.tAppsSub(p.approved_n, p.rejected_n)) + '</div>';
+  const gc = { A: 'l', B: 'l', C: 'm', D: 'h', E: 'h', none: 'n' }[x.grade.k] || 'n', rc = { yes: 'l', std: 'l', cond: 'm', notnow: 'm', no: 'h', new: 'n' }[x.rec.k] || 'n';
+  const notes = x.pos.map(z => `<li class="pos">${esc(z)}</li>`).join('') + x.extra.map(z => `<li class="neg">${esc(z)}</li>`).join('');
+  h += `<h4>${X.hPay}</h4><div class="cgrade">` +
+    `<div><span class="mut small">${esc(x.grade.h)}</span><div><span class="pill ${gc}">${esc(x.grade.label)}</span></div><div class="small">${esc(x.grade.desc)}</div></div>` +
+    `<div><span class="mut small">${esc(x.rec.h)}</span><div><span class="pill ${rc}">${esc(x.rec.label)}</span></div><div class="small">${esc(x.rec.desc)}</div></div>` +
+    `<div class="cfacts small">${[[X.fType, esc(x.type)], [X.fBorrowed, cxM(x.facts.borrowed)], [X.fPaid, cxM(x.facts.paid)], [X.fMaxClean, cxM(x.facts.maxClean)],
+      [X.fDti, x.facts.dti != null ? x.facts.dti + '%' : '–']].map(([k, v]) => `<div><span class="mut">${k}</span><b>${v}</b></div>`).join('')}</div></div>` +
+    (notes ? `<ul class="cnotes small">${notes}</ul>` : '') + `<p class="legend">${esc(x.disc)}</p>`;
+  const extra = [p.extra_income_t, p.extra_income_amt ? cxM(p.extra_income_amt) : '', p.extra_income_source_t].filter(Boolean).map(esc).join(' · ');
+  const obl = [p.obligation_t, p.obligation_amt ? X.tMon(cxM(p.obligation_amt)) : ''].filter(Boolean).map(esc).join(' · ');
+  h += `<h4>${X.hPers}</h4><div class="kv">` + [[X.name, cxD(p.name)], [X.pid, cxD(p.pid)], [X.gender, cxD(p.gender_t)], [X.dob, cxD(p.dob)], [X.fact, cxD(p.fact_addr)],
+    [X.ship, cxD(p.ship_addr)], [X.work, cxD(p.work_place)], [X.pos, cxD(p.position)], [X.emp, cxD(p.employment_t)], [X.sal, p.salary ? esc(p.salary) + ' ₾' : cxD('')],
+    [X.extra, extra || cxD('')], [X.obl, obl || cxD('')]].map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join('') + '</div>';
+  const cs = l => `<b>${esc(l.id)}</b>${l.legacy ? `<div class="mut small">${X.old} ${esc(l.legacy)}</div>` : ''}`;
+  const dl = (v, hi) => v ? `<span class="pill ${v >= 30 ? 'h' : v >= 8 ? 'm' : hi ? 'n' : ''}">${X.days(v)}</span>` : '<span class="mut">–</span>';
+  h += `<h4>${X.hAct(act.length)}</h4>` + (act.length ? `<div class="scroll"><table><thead><tr><th>${X.cCase}</th><th>${X.cProd}</th><th>${X.cIss}</th><th class="n">${X.cPrice}</th><th class="n">${X.cMon}</th><th class="n">${X.cTerm}</th><th class="n">${X.cLeft}</th><th>${X.cCur}</th><th>${X.cMax}</th></tr></thead><tbody>` +
+    act.map(l => `<tr><td>${cs(l)}</td><td>${esc(l.product_t)}</td><td class="nw">${esc(l.issued)}</td><td class="n">${cxM(l.price)}</td><td class="n">${cxM(l.monthly)}</td><td class="n">${l.term == null ? '–' : l.term}</td><td class="n">${cxM(l.outstanding)}</td><td>${dl(l.cur_dpd, 1)}</td><td>${dl(l.worst)}</td></tr>`).join('') +
+    '</tbody></table></div>' : `<p class="mut">${X.noAct}</p>`);
+  const res = l => l.ct === '2' ? `<span class="pill h">${X.rWo}</span>` : String(l.close_kind || '').indexOf('გარეშე') >= 0 ? `<span class="pill l">${X.rClean}</span>` : `<span class="pill m">${X.rLate}</span>`;
+  h += `<h4>${X.hCl(cl.length)}</h4>` + (cl.length ? `<div class="scroll"><table><thead><tr><th>${X.cCase}</th><th>${X.cProd}</th><th>${X.cIss}</th><th>${X.cClose}</th><th class="n">${X.cPrice}</th><th class="n">${X.cTerm}</th><th>${X.cMax}</th><th>${X.cRes}</th></tr></thead><tbody>` +
+    cl.slice().reverse().map(l => `<tr><td>${cs(l)}</td><td>${esc(l.product_t)}</td><td class="nw">${esc(l.issued)}</td><td class="nw">${esc(l.close_date)}</td><td class="n">${cxM(l.price)}</td><td class="n">${l.term == null ? '–' : l.term}</td><td>${dl(l.worst)}</td><td>${res(l)}</td></tr>`).join('') +
+    '</tbody></table></div>' : `<p class="mut">${X.noCl}</p>`);
+  const ar = y => { const me = String(y.id) === String(a.id), cls = ['1', '5', '11', '99'].includes(String(y.st)) ? 'l' : String(y.st) === '6' ? 'h' : 'n';
+    return `<tr${me ? ' class="cur"' : ''}><td>${cs(y)}${me ? ` <span class="pill new">${X.thisApp}</span>` : ''}</td><td class="nw">${esc(y.date)}</td><td><span class="pill ${cls}">${esc(y.st_t)}</span></td><td>${esc(y.product_t)}</td><td class="n">${cxM(y.price)}</td></tr>`; };
+  const ahead = `<table><thead><tr><th>${X.cCase}</th><th>${X.cDate}</th><th>${X.cSt}</th><th>${X.cProd}</th><th class="n">${X.cAmt}</th></tr></thead><tbody>`;
+  h += `<h4>${X.hApps(x.apps.length)}</h4><div class="scroll">${ahead}${x.apps.slice(0, 8).map(ar).join('')}</tbody></table></div>` +
+    (x.apps.length > 8 ? `<details><summary>${X.showAll(x.apps.length)}</summary><div class="scroll">${ahead}${x.apps.slice(8).map(ar).join('')}</tbody></table></div></details>` : '');
+  return h;
+}
+// fills the window's customer block -- application window (o = the application) or person window (o = {p, person}, Black
+// list / clusters); until the Customer 360 data has loaded it shows a short note and the one-line summary
+const cxKey = o => o.id != null ? 'a' + o.id : 'p' + o.person;
+function cxFill(a) {
+  const box = document.getElementById('cxBox'); if (!box || box.dataset.k !== cxKey(a)) return;
+  const x = a.p.pid ? cxGet(a.p.pid) : { missing: true };
+  if (x && !x.missing) { box.className = 'cx'; box.innerHTML = cxHtml(a, x); return; }
+  const note = x ? t('cx').miss : t('cx').load;
+  box.className = ''; box.innerHTML = `<h4>${a.id != null ? t('applicant') : t('cx').h}</h4><p class="legend" style="margin-top:0">${esc(note)}</p><div class="scroll">${personRows([a.person])}</div>`;
+  if (!x) { c360Load(); setTimeout(() => cxFill(a), 700); }
+}
 function openA(a) {
   seenA(a);
   const c = a.clu;
   const direct = []; const seen = new Set();
   keysOf[a.person].forEach(k => { if (k.hub || !on[k.t]) return; if (!seen.has(k)) { seen.add(k); direct.push(k); } });
   const kv = [[t('kvSt'), esc(stName(a.st)) + (a.risk && RISKW[a.risk] ? ` · ${t('uwRisk')}: ${RISKW[a.risk][L]}` : '')], [t('kvProd'), `${esc(a.product)} · ${gel(a.amount)}`], [t('kvMgr'), esc(a.manager) || '–'], [t('kvCrm'), esc(crmTxt(a)) || '–'],
-    [t('kvClu'), c ? `<a class="lk" data-oc="${c.id}">#${c.id}</a> · ${c.size} ${t('kPeople')}` : '–']];
+    [t('kvClu'), c ? `<a class="lk cl" data-oc="${c.id}">#${c.id}</a> · ${c.size} ${t('kPeople')}` : '–']];
   show(t('appT')(a), `<div class="kv">${kv.map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join('')}</div>
     <h4>${t('assessH')}: <span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></h4>${sigList(a.as.S, true)}
-    <h4>${t('applicant')}</h4><div class="scroll">${personRows([a.person])}</div>
+    <div id="cxBox" data-k="a${a.id}"></div>
     ${numsTable(a.p, a.person)}
     ${direct.length ? `<h4>${t('directH')}</h4><div class="scroll">${keyRows(direct)}</div><p class="legend">${t('legend')}</p>` : ''}
-    ${c ? `<p><button class="btn" type="button" data-oc="${c.id}">${t('openClu')(c.id)}</button></p>` : ''}`,
+    `,
     { title: 'Application ' + a.id, groups: [{ id: c ? c.id : '-', members: c ? c.m : [a.person], keys: direct }] }, false);
+  cxFill(a);
 }
 
 let bview = [], bshown = 0, bSevF = 'all';
@@ -677,10 +815,11 @@ function openP(i, push) {
   const p = P[i], c = cluOf[i];
   const direct = keysOf[i].filter(k => !k.hub && on[k.t]);
   show(t('pT')(p), (p.bl ? `<div class="kv"><div><b>${t('blWhyH')}</b><span class="pill ${p.bl.sev === 'c' ? 'bad' : 'warn'}">${t('sev')[p.bl.sev]}</span> ${esc(bTxt(p))}</div></div>` : '') +
-    `<div class="scroll">${personRows([i])}</div>${numsTable(p, i)}` +
+    `<div id="cxBox" data-k="p${i}"></div>${numsTable(p, i)}` +
     (direct.length ? `<h4>${t('directH')}</h4><div class="scroll">${keyRows(direct)}</div><p class="legend">${t('legend')}</p>` : '') +
     (c ? `<p><button class="btn" type="button" data-oc="${c.id}">${t('openClu')(c.id)}</button></p>` : ''),
     { title: 'Person ' + (p.pid || p.name), groups: [{ id: c ? c.id : '-', members: c ? c.m : [i], keys: direct }] }, push);
+  cxFill({ id: null, p, person: i });
 }
 async function exportBlack(btn) {
   btn.disabled = true;
@@ -728,7 +867,16 @@ function paintStatic() {
   const g = document.getElementById('types');
   g.innerHTML = `<b>${t('linkType')}</b>` + TYPES.map(([k]) => `<label><input type="checkbox" data-t="${k}"${on[k] ? ' checked' : ''}> ${tl(k)}</label>`).join('');
 }
-function repaint() { paintStatic(); renderHubs(); renderHow(); applyC(); applyA(); applyB(); document.getElementById('dlg').hidden = true; }
+function repaint() { paintStatic(); renderHubs(); renderHow(); applyC(); applyA(); applyB(); closeD2(); document.getElementById('dlg').hidden = true; c360Ui(); }
+// ---- Customer 360 data (2026-12-10): a hidden copy of the Customer 360 page, built from this page's own source tables,
+// loaded in the background; the application and person windows take each customer's profile from it (__c360Profile).
+// It was a visible tab for a few hours; the user removed the tab once the windows showed everything -- Customer 360
+// itself stays a separate page.
+const c360f = document.getElementById('c360f');
+function c360Ui() { try { const w = c360f.contentWindow; if (w && w.__c360Ui) w.__c360Ui(L, document.documentElement.getAttribute('data-theme')); } catch (e) {} }
+c360f.addEventListener('load', () => { window.__raC360At = Date.now(); c360Ui(); });
+function c360Load() { if (c360f && c360f.getAttribute && !c360f.getAttribute('src')) c360f.setAttribute('src', window.__raC360Src || 'c360/index.html'); }
+setTimeout(c360Load, 1500);   // the application window needs its data (2026-12-10): load it in the background right after opening
 function goTab(id) {
   document.querySelectorAll('nav.tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === id));
   document.querySelectorAll('.page').forEach(s => s.classList.toggle('on', s.id === 'page-' + id));
@@ -736,7 +884,7 @@ function goTab(id) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { L = b.dataset.lang; try { localStorage.setItem('voltaLang', L); } catch (e) {} repaint(); }));
-document.getElementById('themeBtn').addEventListener('click', () => { const d = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', d); try { localStorage.setItem('voltaTheme', d); } catch (e) {} paintStatic(); });
+document.getElementById('themeBtn').addEventListener('click', () => { const d = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', d); try { localStorage.setItem('voltaTheme', d); } catch (e) {} paintStatic(); c360Ui(); });
 document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => goTab(b.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => goTab(b.dataset.go)));
 if (['#clusters', '#black', '#how'].includes(location.hash)) goTab(location.hash.slice(1));
@@ -755,7 +903,10 @@ document.getElementById('aRisk').addEventListener('click', e => { const b = e.ta
 document.getElementById('akpis').addEventListener('click', e => { const b = e.target.closest('[data-kgo]'); if (!b) return; const g = b.dataset.kgo;
   if (g === 'all') { aRisk = 'all'; } else if (g === 'h') { aRisk = 'h'; } else if (g === 'hopen') { aRisk = 'h'; document.getElementById('aSt').value = 'open'; } else if (g === 'clu') { document.getElementById('aClu').checked = true; }
   applyA(); });
-document.getElementById('dlgB').addEventListener('click', e => { const oc = e.target.closest('[data-oc]'); if (oc) openC(C[+oc.dataset.oc - 1], true); });
+document.getElementById('dlgB').addEventListener('click', e => { const oc = e.target.closest('[data-oc]'); if (oc) { e.preventDefault(); openC2(C[+oc.dataset.oc - 1]); } });
+document.getElementById('dlg2X').addEventListener('click', closeD2);
+document.getElementById('dlg2').addEventListener('click', e => { if (e.target.id === 'dlg2') closeD2(); });
+document.getElementById('xlsOne2').addEventListener('click', e => cur2 && exportX(e.currentTarget, cur2.groups, `Volta_Risk_Assessment - ${cur2.title} - ${today}.xlsx`));
 document.getElementById('dlgBack').addEventListener('click', back);
 document.getElementById('more').addEventListener('click', moreC);
 document.getElementById('amore').addEventListener('click', moreA);
@@ -770,10 +921,10 @@ initRange(true);
 let qt; document.getElementById('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(applyC, 200); });
 let aqt; document.getElementById('aq').addEventListener('input', () => { clearTimeout(aqt); aqt = setTimeout(applyA, 200); });
 document.getElementById('types').addEventListener('change', e => { const k = e.target.dataset.t; if (k) { on[k] = e.target.checked; build(); } });
-const closeD = () => { document.getElementById('dlg').hidden = true; stack.length = 0; };
+const closeD = () => { closeD2(); document.getElementById('dlg').hidden = true; stack.length = 0; };
 document.getElementById('dlgX').addEventListener('click', closeD);
 document.getElementById('dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeD(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeD(); if (e.key === 'Backspace' && !document.getElementById('dlg').hidden && stack.length && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); back(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!document.getElementById('dlg2').hidden) closeD2(); else closeD(); } if (e.key === 'Backspace' && !document.getElementById('dlg').hidden && stack.length && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); back(); } });
 
 // ---------------- Excel (ExcelJS, lazy; Artifact downloads capability, plain download elsewhere) ----------------
 let xl = null;
@@ -827,7 +978,7 @@ window.__raSaveState = () => {
 };
 // busy = a dialog is open, or the user typed in the last 15 seconds (the refresh then waits, so it never cuts them off)
 let lastKey = 0; document.addEventListener('keydown', () => { lastKey = Date.now(); }, true);
-window.__raBusy = () => { const d = document.getElementById('dlg'); return (d && !d.hidden) || Date.now() - lastKey < 15000; };
+window.__raBusy = () => { const d = document.getElementById('dlg'), d2 = document.getElementById('dlg2'); return (d && !d.hidden) || (d2 && !d2.hidden) || Date.now() - lastKey < 15000; };
 window.__raSwap = X => {
   const y = window.scrollY, as = ashown, sh = shown, bs = bshown, appsOn = document.getElementById('page-apps').classList.contains('on');
   const anc = appsOn ? [...document.querySelectorAll('#atbl tbody tr')].find(r => r.getBoundingClientRect().top >= 0) : null;

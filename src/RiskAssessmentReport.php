@@ -12,8 +12,9 @@ use PDO;
  * address -- rings that list each other as contacts and don't pay.
  *
  * PHP port of Desktop\Volta_Waybills\clusters\{pull,build}.py (which feed the private claude.ai Artifact
- * XXaxett4rxPqVQesSamV5V); people, applications and loans come from Customer360Report::raw(), as the Python build
- * reads Customer 360's c360.pkl. Keep the two in step: same keys, same arrays (window.CLU_DATA).
+ * XXaxett4rxPqVQesSamV5V); people, applications and loans come from RiskAssessmentSource::raw() -- Risk Assessment's own
+ * read of the source tables (2026-12-10: nothing comes from Customer 360 any more), as the Python build reads its own
+ * c360/c360.pkl. Keep the two in step: same keys, same arrays (window.CLU_DATA).
  *
  * Model: a "link key" is one shared value with the people attached to it and each one's role (own / contact, with the
  * relation and name typed on the form). Keys with 2+ people link them; a key with more than HUB[type] people is a hub
@@ -38,14 +39,34 @@ final class RiskAssessmentReport
     /** @var (callable(): void)|null called between steps (keeps a streaming page's connection alive) */
     private $tick;
 
+    /** where to write the Customer 360 tab's scripts (null = skip them) */
+    private ?string $c360Dir = null;
+
     public function __construct(private readonly PDO $pdo, ?callable $tick = null)
     {
         $this->tick = $tick;
     }
 
+    /** Also write the Customer 360 tab's data (window.C360_*) into $dir, from the same read of the source tables. */
+    public function withCustomer360(string $dir): self
+    {
+        $this->c360Dir = $dir;
+        return $this;
+    }
+
     public function build(): array
     {
-        ['O' => $O, 'cust' => $cust] = (new Customer360Report($this->pdo))->onProgress($this->tick)->raw();
+        $src = (new RiskAssessmentSource($this->pdo))->onProgress($this->tick);
+        $raw = $src->raw();
+        if ($this->c360Dir !== null) {
+            // first, while the raw arrays are untouched; written and freed before the link graph is built (memory)
+            RiskAssessmentSource::writeScripts($src->customer360($raw), $this->c360Dir);
+            if ($this->tick) {
+                ($this->tick)();
+            }
+        }
+        ['O' => $O, 'cust' => $cust] = $raw;
+        unset($raw, $src);
         foreach ($O as &$o) {
             unset($o['f']);
         }

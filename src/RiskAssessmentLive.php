@@ -7,7 +7,7 @@ namespace Volta\Funnel;
 /**
  * Risk Assessment builds on disk, shared by public/riskassessment/index.php (the page) and poll.php (its once-a-minute
  * auto refresh, 2026-12-09). Each build is sys_get_temp_dir()/volta-risk/<16 hex>/data.js plus a "done" marker
- * written after it. Only ONE build runs at a time (a lock file), however many people have the page open: a request
+ * written after it, and the Customer 360 tab's {meta,analysis,cust1,cust2,apps,loans}.js. Only ONE build runs at a time (a lock file), however many people have the page open: a request
  * that finds a build already running does not start another one.
  */
 final class RiskAssessmentLive
@@ -76,8 +76,9 @@ final class RiskAssessmentLive
                 throw new \RuntimeException('config.php has no voltastoredb block');
             }
             $pdo = Database::connect($config['voltastoredb']);
-            $data = (new RiskAssessmentReport($pdo, $tick))->build();
             $id = bin2hex(random_bytes(8));
+            // + the Customer 360 tab's six scripts (c360.php / c360data.php), from the same read of the tables
+            $data = (new RiskAssessmentReport($pdo, $tick))->withCustomer360($base . '/' . $id)->build();
             RiskAssessmentReport::writeScript($data, $base . '/' . $id);
             unset($data);
             @touch($base . '/' . $id . '/done');

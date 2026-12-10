@@ -20,14 +20,14 @@ set_time_limit(240);
 ignore_user_abort(true);   // a build started here finishes even if the page goes away meanwhile
 
 require __DIR__ . '/../../src/Database.php';
-require __DIR__ . '/../../src/Customer360Report.php';
+require __DIR__ . '/../../src/RiskAssessmentSource.php';
 require __DIR__ . '/../../src/RiskAssessmentReport.php';
 require __DIR__ . '/../../src/RiskAssessmentLive.php';
 require __DIR__ . '/../../src/BasicAuth.php';
 
 $configPath = __DIR__ . '/../../config.php';
 $config = is_file($configPath) ? require $configPath : [];
-requireBasicAuth($config);
+requireOwnAuth($config, 'basic_auth_riskassessment', 'Volta Risk Assessment');   // its own login, see config.example.php
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -38,8 +38,12 @@ $out = static function (array $a): void {
     exit;
 };
 
+// ?cron=1: the server's own once-a-minute request (2026-12-10, the user: refresh every minute whether or not anyone has the
+// page open) -- only builds when the newest build is stale, answers like a page's poll; see config.example.php
+$cron = isset($_GET['cron']);
+
 $n = RiskAssessmentLive::newest();
-if ($n !== null && $n[0] !== $have && RiskAssessmentLive::age($have) > $n[1]) {
+if (!$cron && $n !== null && $n[0] !== $have && RiskAssessmentLive::age($have) > $n[1]) {
     $out(['id' => $n[0]]);
 }
 if ($n !== null && $n[1] < RiskAssessmentLive::FRESH) {

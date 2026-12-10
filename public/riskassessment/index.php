@@ -10,7 +10,9 @@ namespace Volta\Funnel;
 // private claude.ai Artifact XXaxett4rxPqVQesSamV5V (template: riskassessment/riskassessment.html, a copy of
 // Desktop\Volta_Waybills\clusters\clusters_template.html -- any UI change must hit both).
 //
-// Behind requireBasicAuth() like customer360/: it carries names, personal numbers and phones. The repo is public, so
+// Behind its own login (requireOwnAuth, config 'basic_auth_riskassessment' -- 2026-12-09, shared with people who must
+// not open the rest of the site; falls back to the site-wide login until that block is filled in): it carries names,
+// personal numbers and phones. The repo is public, so
 // nothing in it holds data; each build is written to sys_get_temp_dir() under a random id and served by data.php,
 // which checks the same password.
 //
@@ -26,14 +28,14 @@ ini_set('memory_limit', '1536M');
 set_time_limit(240);
 
 require __DIR__ . '/../../src/Database.php';
-require __DIR__ . '/../../src/Customer360Report.php';
+require __DIR__ . '/../../src/RiskAssessmentSource.php';
 require __DIR__ . '/../../src/RiskAssessmentReport.php';
 require __DIR__ . '/../../src/RiskAssessmentLive.php';
 require __DIR__ . '/../../src/BasicAuth.php';
 
 $configPath = __DIR__ . '/../../config.php';
 $config = is_file($configPath) ? require $configPath : [];
-requireBasicAuth($config);
+requireOwnAuth($config, 'basic_auth_riskassessment', 'Volta Risk Assessment');   // its own login, see config.example.php
 
 $page = @file_get_contents(__DIR__ . '/../../riskassessment/riskassessment.html');
 if ($page === false) {
@@ -49,6 +51,9 @@ if ($at === false) {
 }
 $head = substr($page, 0, $at);
 $tail = "<script>\nconst CLU = window.CLU_DATA;" . substr($page, $at + strlen($marker));
+// the Customer 360 data frame's page on this server (Artifact: c360/index.html) -- set before the page script, which
+// loads it right after opening
+$head .= "<script>window.__raC360Src = 'c360.php';</script>\n";
 
 $dataTag = static fn (string $id): string => '<script src="data.php?b=' . $id . '" charset="utf-8"></script>' . "\n";
 
@@ -91,20 +96,41 @@ $live = static function (string $id): string {
     s.onload = function () {
       var d = window.CLU_DATA; window.CLU_DATA = null; s.remove();
       try { window.__raSwap(d); cur = id; failed = false; } catch (e) { failed = true; }
+      c360Next = id; c360Since = Date.now(); c360Tick();
       busy = false; note();
     };
     s.onerror = function () { s.remove(); busy = false; failed = true; note(); };
     document.head.appendChild(s);
   }
   function poll() {
-    if (busy || pending || document.hidden) return;
+    if (busy || pending) return;   // also in a background tab (2026-12-10, the user: every minute, whatever is on screen)
     busy = true;
     fetch('poll.php?have=' + cur, { cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (j) { busy = false; failed = !!j.error; note(); if (j.id && j.id !== cur) swap(j.id); })
       .catch(function () { busy = false; failed = true; note(); });
   }
+  // the Customer 360 data frame (2026-12-10; hidden since the same day -- the application and person windows take each
+  // customer's profile from it): gets every new build (~29MB, ~6MB gzip, about a second of work in the browser), waits
+  // while a previous load is still running.
+  var c360Next = null, c360Since = 0, c360Loading = false, c360Key = 0;
+  function c360Tick() {
+    var f = document.getElementById('c360f');
+    if (!c360Next || c360Loading || !f || !f.getAttribute('src')) return;
+    if ((window.__raC360At || 0) > c360Since) { c360Next = null; return; }   // the tab itself opened on this build or a newer one
+    var w;
+    try { w = f.contentWindow; } catch (e) { return; }
+    if (!w || !w.__c360Live || !w.document) return;
+    if (!w.__raKeyHook) {
+      w.__raKeyHook = true;
+      ['keydown', 'input', 'change'].forEach(function (ev) { w.document.addEventListener(ev, function () { c360Key = Date.now(); }, true); });
+    }
+    if (Date.now() - c360Key < 5000) return;
+    var id = c360Next; c360Next = null; c360Loading = true;
+    w.__c360Live(id, function () { c360Loading = false; window.__raC360At = Date.now(); });
+  }
   setInterval(poll, 20000);
+  setInterval(c360Tick, 1000);
   setInterval(function () { if (pending && !(window.__raBusy && window.__raBusy())) swap(pending); note(); }, 2000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
   poll();
