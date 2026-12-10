@@ -11,8 +11,8 @@ namespace Volta\Funnel;
 //   {"same": true}           -> nothing newer yet
 //   {"building": true}       -> another request is building right now
 //   {"error": "..."}
-// When the newest build is older than RiskAssessmentLive::FRESH seconds and nobody else is building, THIS request builds
-// (~45 s) and answers with it. One build at a time however many pages are open (a lock), and nothing runs while no
+// When the newest build is older than RiskAssessmentLive::FRESH seconds and nobody else is building, THIS request starts
+// a build (~60 s) right after answering {"building": true}. One build at a time however many pages are open (a lock), and nothing runs while no
 // page is open and visible.
 
 ini_set('memory_limit', '1536M');
@@ -49,12 +49,30 @@ if (!$cron && $n !== null && $n[0] !== $have && RiskAssessmentLive::age($have) >
 if ($n !== null && $n[1] < RiskAssessmentLive::FRESH) {
     $out(['same' => true]);
 }
+// Build AFTER answering (2026-12-10): with the Customer 360 parts a build takes ~60 s, which is nginx's default
+// fastcgi_read_timeout -- a request that waited for its build was cut off with a 504 and the page showed "refresh
+// failed". Now the page gets {"building": true} at once and finds the new build on one of its next polls. A failed
+// build leaves its message in error.txt; polls report it (the page shows "refresh failed") until a build succeeds.
+$errFile = RiskAssessmentLive::base() . '/error.txt';
+clearstatcache();
+$err = is_file($errFile) && time() - (int) @filemtime($errFile) < ($n[1] ?? PHP_INT_MAX) ? trim((string) @file_get_contents($errFile)) : '';
+$body = json_encode($err !== '' ? ['error' => $err] : ['building' => true], JSON_UNESCAPED_UNICODE);
+header('Content-Length: ' . strlen($body));
+header('Connection: close');
+echo $body;
+if (function_exists('fastcgi_finish_request')) {
+    fastcgi_finish_request();
+} else {
+    while (ob_get_level() > 0) {
+        ob_end_flush();
+    }
+    flush();
+}
 try {
-    $id = RiskAssessmentLive::build($config, null, false);
+    if (RiskAssessmentLive::build($config, null, false) !== null) {
+        @unlink($errFile);
+    }
 } catch (\Throwable $e) {
-    $out(['error' => RiskAssessmentLive::why($e)]);
+    @file_put_contents($errFile, RiskAssessmentLive::why($e));
 }
-if ($id === null) {
-    $out(['building' => true]);
-}
-$out($id === $have ? ['same' => true] : ['id' => $id]);
+exit;
