@@ -23,6 +23,13 @@ final class RiskAssessmentLive
      */
     public const HUNG = 300;
 
+    /** builds older than this are deleted (the newest finished one is always kept); a page loads a build seconds after it
+     *  is announced. Was 15 minutes -- with the Customer 360 parts (~52 MB a build, one a minute) that is ~800 MB of /tmp */
+    public const KEEP = 300;
+
+    /** below this much free space in /tmp no build is started (a build writes ~52 MB) */
+    public const MIN_FREE_MB = 250;
+
     /** longest a build may run (wall clock, checked before every query) */
     public const MAX_SECONDS = 200;
 
@@ -97,6 +104,13 @@ final class RiskAssessmentLive
                 return null;
             }
         }
+        self::cleanup();
+        $free = self::freeMb();
+        if ($free !== null && $free < self::MIN_FREE_MB) {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+            throw new \RuntimeException(self::diskFullText($free));
+        }
         @file_put_contents($base . '/build.owner', json_encode(['pid' => getmypid(), 'since' => time()]));
         try {
             $n = self::newest();
@@ -151,14 +165,7 @@ final class RiskAssessmentLive
             @touch($base . '/' . $id . '/done');
             $finished = true;
             $save('done');
-            // keep the last 15 minutes of builds (a page loads its build right after it is announced; with a build about
-            // every minute, two hours of them would be ~2GB) and the newest
-            foreach (glob($base . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
-                if (basename($dir) !== $id && filemtime($dir) < time() - 900) {
-                    array_map('unlink', glob($dir . '/*') ?: []);
-                    @rmdir($dir);
-                }
-            }
+            self::cleanup();
             return $id;
         } finally {
             if ((self::owner()['pid'] ?? null) === getmypid()) {
@@ -188,6 +195,54 @@ final class RiskAssessmentLive
                 $p['step'], $p['seconds'], $p['mb'], $p['peak_mb']);
         }
         return '';
+    }
+
+    /**
+     * Deletes builds older than KEEP seconds, finished or not (a build that died half-way leaves a folder without "done"),
+     * always keeping the newest finished one.
+     */
+    public static function cleanup(): void
+    {
+        clearstatcache();
+        $n = self::newest();
+        foreach (glob(self::base() . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
+            if (($n === null || basename($dir) !== $n[0]) && (int) @filemtime($dir) < time() - self::KEEP) {
+                array_map('unlink', glob($dir . '/*') ?: []);
+                @rmdir($dir);
+            }
+        }
+    }
+
+    /** free space where the builds are written, in MB (null when PHP cannot tell) */
+    public static function freeMb(): ?int
+    {
+        $f = @disk_free_space(is_dir(self::base()) ? self::base() : sys_get_temp_dir());
+        return $f === false ? null : (int) ($f / 1048576);
+    }
+
+    public static function diskFullText(int $free): string
+    {
+        return sprintf('the server\'s temporary folder (%s) is almost full: %d MB free, a build needs about %d MB', sys_get_temp_dir(), $free, self::MIN_FREE_MB);
+    }
+
+    /** for poll.php?diag=1: free space and what the builds (and Customer 360's) take */
+    public static function diskState(): array
+    {
+        $size = static function (string $root): array {
+            $n = 0;
+            $b = 0;
+            foreach (glob($root . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
+                $n++;
+                foreach (glob($dir . '/*') ?: [] as $file) {
+                    $b += (int) @filesize($file);
+                }
+            }
+            return ['folders' => $n, 'mb' => (int) ($b / 1048576)];
+        };
+        $t = @disk_total_space(sys_get_temp_dir());
+        return ['tmp' => sys_get_temp_dir(), 'free_mb' => self::freeMb(), 'total_mb' => $t === false ? null : (int) ($t / 1048576),
+            'risk_builds' => $size(self::base()), 'customer360_builds' => $size(sys_get_temp_dir() . '/volta-c360'),
+            'tmp_writable' => is_writable(sys_get_temp_dir()), 'risk_writable' => is_dir(self::base()) && is_writable(self::base())];
     }
 
     /** the running build's note: ['pid' => .., 'since' => unix time], or null */

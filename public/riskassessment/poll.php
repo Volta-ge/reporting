@@ -47,6 +47,7 @@ if (isset($_GET['diag'])) {
     $n = RiskAssessmentLive::newest();
     echo json_encode(['newest_build' => $n === null ? null : ['id' => $n[0], 'seconds_ago' => $n[1]],
         'progress' => RiskAssessmentLive::progress(), 'failure' => RiskAssessmentLive::lastFailure(), 'lock' => RiskAssessmentLive::lockState(),
+        'disk' => RiskAssessmentLive::diskState(),
         'php' => ['sapi' => PHP_SAPI, 'version' => PHP_VERSION, 'memory_limit' => ini_get('memory_limit'),
             'max_execution_time' => ini_get('max_execution_time'), 'fastcgi_finish_request' => function_exists('fastcgi_finish_request')],
         'now' => date('c')], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
@@ -66,6 +67,15 @@ if ($n !== null && $n[1] < RiskAssessmentLive::FRESH) {
 // build leaves its message in error.txt; polls report it (the page shows "refresh failed") until a build succeeds.
 $errFile = RiskAssessmentLive::base() . '/error.txt';
 $err = RiskAssessmentLive::lastFailure();
+// a full /tmp leaves no trace at all (no file can be written, not even error.txt) -- say so here (2026-12-10)
+$free = RiskAssessmentLive::freeMb();
+if ($free !== null && $free < RiskAssessmentLive::MIN_FREE_MB) {
+    RiskAssessmentLive::cleanup();
+    $free = RiskAssessmentLive::freeMb();
+    if ($free !== null && $free < RiskAssessmentLive::MIN_FREE_MB) {
+        $out(['error' => RiskAssessmentLive::diskFullText($free)]);
+    }
+}
 $body = json_encode($err !== '' ? ['error' => $err] : ['building' => true], JSON_UNESCAPED_UNICODE);
 header('Content-Length: ' . strlen($body));
 header('Connection: close');
