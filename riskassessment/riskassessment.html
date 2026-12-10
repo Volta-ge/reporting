@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ka" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Risk Assessment</title>
+<title>ARGUS · Application Risk &amp; Graph Unified Screening</title>
 <script>try{var t=localStorage.getItem('voltaTheme');document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');var l=localStorage.getItem('voltaLang');document.documentElement.lang=l==='en'?'en':'ka';}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -21,6 +21,8 @@ header.top{padding:20px 0 0}
 h1{font-size:clamp(21px,1.5vw,28px);line-height:1.2;margin:0 0 4px;display:flex;align-items:center;gap:10px}
 h1 .mark{width:12px;height:12px;border-radius:3px;background:#c2ff00;box-shadow:0 0 0 2px #1a1a34;flex:none}
 .sub{color:var(--mut);margin:0;max-width:1100px}
+h1 .nm{font-weight:800;letter-spacing:.06em}
+.full{color:var(--mut);font-weight:400;font-size:clamp(13px,.95vw,16px);letter-spacing:.02em;margin:-2px 0 6px 22px}
 .stamp{color:var(--mut);font-size:.9em;margin-top:4px}
 .stamp .upd{color:var(--ink);font-weight:700;font-size:1.08em}
 .pill.new{background:#c2ff00;color:#1a1a34;font-weight:800;letter-spacing:.3px}
@@ -157,7 +159,7 @@ table.pt .st{white-space:nowrap;line-height:1.55}
 #dlg2{z-index:60;padding-top:6vh}#dlg2 .box{max-width:min(1400px,92vw);box-shadow:0 12px 48px rgba(0,0,0,.45)}
 </style></head><body>
 <header class="top"><div class="wrap">
-<div class="hrow"><div><h1><span class="mark" aria-hidden="true"></span><span data-i="title"></span></h1><p class="sub" data-i="sub"></p><div class="stamp" id="stamp"></div></div>
+<div class="hrow"><div><h1><span class="mark" aria-hidden="true"></span><span class="nm">ARGUS</span></h1><div class="full">Application Risk &amp; Graph Unified Screening</div><p class="sub" data-i="sub"></p><div class="stamp" id="stamp"></div></div>
 <div class="sw"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="ka">ქარ</button><button type="button" data-lang="en">EN</button></div><button type="button" class="thm" id="themeBtn"></button></div></div>
 <nav class="tabs" aria-label="tabs"><button type="button" data-tab="apps" class="on"><span data-i="tabApps"></span><span class="cnt" id="cntApps"></span></button><button type="button" data-tab="clusters"><span data-i="tabClusters"></span><span class="cnt" id="cntClu"></span></button><button type="button" data-tab="black"><span data-i="tabBlack"></span><span class="cnt" id="cntBlack"></span></button><button type="button" data-tab="how"><span data-i="tabHow"></span></button></nav>
 </div></header>
@@ -236,7 +238,7 @@ const CLU = __DATA__;
 {
 // ---------------- i18n ----------------
 const T = {
- ka: { title: 'რისკის შეფასება', sub: 'ახალი განაცხადების რისკი და კლიენტებს შორის კავშირები: ვინ ვის უთითებს საკონტაქტოდ, ვის აქვს საერთო ტელეფონი, ანგარიში ან ბრაუზერი. მიზანია, დროულად შევნიშნოთ თაღლითური ჯგუფები და ცუდი გადამხდელები.',
+ ka: { title: 'ARGUS · Application Risk & Graph Unified Screening', sub: 'ახალი განაცხადების რისკი და კლიენტებს შორის კავშირები: ვინ ვის უთითებს საკონტაქტოდ, ვის აქვს საერთო ტელეფონი, ანგარიში ან ბრაუზერი. მიზანია, დროულად შევნიშნოთ თაღლითური ჯგუფები და ცუდი გადამხდელები.',
   stamp: 'მონაცემები: VoltaStoreDB (CRM, განაცხადის ფორმა, სესხები და გადახდები, საიტი) · ', upd: 'განახლდა ', newN: n => `ახალი: ${n}`, newT: 'NEW = განაცხადი, რომელიც ამ ჩანართის გახსნის შემდეგ, ავტომატური განახლებისას დაემატა', newClr: 'ნიშნულების მოხსნა', onlyNew: 'მხოლოდ NEW', light: '☀', dark: '☾', lightT: 'ღია თემა', darkT: 'მუქი თემა',
   tabApps: 'განაცხადების შეფასება', tabBlack: 'შავი სია', blIntro: 'ცუდი კლიენტები: ვინც ჩვენს სესხს ახლა 30+ დღით აგვიანებს ან ოდესმე 30+ დღით დააგვიანა, ან ვისი განაცხადიც თაღლითობის ეჭვით უარვყავით. ახალი განაცხადისას ჯერ ეს სია შეამოწმეთ.',
   bWhyAll: 'მიზეზი: ყველა', bWhyFraud: 'თაღლითობის ეჭვი', bWhyNow: 'ახლა აგვიანებს 30+ დღე', bWhyPast: 'წარსულში დააგვიანა 30+ დღე',
@@ -313,7 +315,7 @@ const T = {
    termsH: 'ტერმინები',
    terms: [['ცუდი გადამხდელი', 'კლიენტი, რომელმაც რომელიმე სესხზე 30 დღეზე მეტით დააგვიანა გადახდა (ახლა ან ოდესმე).'], ['ახლა აგვიანებს', 'კლიენტს ამ წუთას აქვს ვადაგადაცილებული შენატანი; რიცხვი აჩვენებს, რამდენი დღით.'], ['თაღლითობის ეჭვი', 'Volta-მ კლიენტის განაცხადი უარყო მიზეზით „თაღლითობის ეჭვი“ („ხიშნიკი“).'], ['მოვალეთა რეესტრი', 'განაცხადი უარყოფილია, რადგან კლიენტი მოვალეთა რეესტრშია.'], ['ურთიერთ-კონტაქტი', 'ორმა ადამიანმა ერთმანეთი მიუთითა საკონტაქტო პირად: A-მ B-ს ნომერი, B-მ A-სი.'], ['საერთო საკუთარი ნომერი', 'ერთსა და იმავე ნომერს საკუთარ ნომრად რამდენიმე სხვადასხვა პირადი ნომრის მქონე კლიენტი უთითებს.'], ['საერთო ანგარიში', 'საიტის ერთი ანგარიშიდან რამდენიმე სხვადასხვა ადამიანის განაცხადია შევსებული.'], ['საერთო ბრაუზერი', 'ერთი და იმავე ბრაუზერიდან (მოწყობილობიდან) საიტზე სხვადასხვა ანგარიში შევიდა.'], ['ჰაბი', 'ნომერი ან ანგარიში, რომელიც ძალიან ბევრ ადამიანზეა მიბმული. კლასტერებს არ აერთებს და ცალკე სიაშია.'], ['აქტიური ნაშთი', 'აქტიურ სესხებზე დარჩენილი გადასახდელი თანხა.'], ['ვადაგადაცილებული ნაშთი', 'იმ წევრების აქტიური ნაშთი, ვინც ახლა აგვიანებს.'], ['case ID', 'განაცხადის ნომერი CRM-ში.'], ['დუბლიკატი', 'CRM-მა განაცხადი მონიშნა, როგორც იმავე კლიენტის განმეორებითი განაცხადი.']]
   } },
- en: { title: 'Risk Assessment', sub: 'Risk of new applications and the links between customers: who lists whom as a contact, who shares a phone, an account or a browser. The goal is to spot fraud rings and bad payers early.',
+ en: { title: 'ARGUS · Application Risk & Graph Unified Screening', sub: 'Risk of new applications and the links between customers: who lists whom as a contact, who shares a phone, an account or a browser. The goal is to spot fraud rings and bad payers early.',
   stamp: 'Data: VoltaStoreDB (CRM, application form, loans and payments, website) · ', upd: 'updated ', newN: n => `new: ${n}`, newT: 'NEW = an application that arrived with an automatic refresh after this tab was opened', newClr: 'clear the marks', onlyNew: 'only NEW', light: '☀', dark: '☾', lightT: 'Light theme', darkT: 'Dark theme',
   tabApps: 'Application assessment', tabBlack: 'Black list', blIntro: 'Bad clients: late on one of our loans by 30+ days now or at any time, or an application rejected on suspicion of fraud. Check this list first when a new application comes in.',
   bWhyAll: 'Reason: all', bWhyFraud: 'Suspected fraud', bWhyNow: 'Late 30+ days now', bWhyPast: 'Was late 30+ days',
@@ -833,7 +835,7 @@ async function exportBlack(btn) {
     sheet(wb, t('xBlack'), t('xB'), bview.map(i => { const p = P[i], c = cluOf[i];
       return [p.pid, p.name, p.phones, contactsTxt(p), t('sev')[p.bl.sev], bTxt(p), p.loans, p.active, p.outstanding, p.curDpd, p.maxDelay, p.rejected, p.fraudRej ? t('yes') : '', p.registryRej ? t('yes') : '',
         p.lastApp, (p.cases || []).map(x => x[0] + ' (' + stName(x[2]) + ')').join(', '), c ? c.id : '', p.work, p.addr]; }));
-    save(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Volta_Risk_Assessment - ${t('xBlack')} - ${today}.xlsx`);
+    save(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `ARGUS - ${t('xBlack')} - ${today}.xlsx`);
   } catch (e) { } finally { btn.disabled = false; }
 }
 function numsTable(p, me) {
@@ -912,7 +914,7 @@ document.getElementById('akpis').addEventListener('click', e => { const b = e.ta
 document.getElementById('dlgB').addEventListener('click', e => { const oc = e.target.closest('[data-oc]'); if (oc) { e.preventDefault(); openC2(C[+oc.dataset.oc - 1]); } });
 document.getElementById('dlg2X').addEventListener('click', closeD2);
 document.getElementById('dlg2').addEventListener('click', e => { if (e.target.id === 'dlg2') closeD2(); });
-document.getElementById('xlsOne2').addEventListener('click', e => cur2 && exportX(e.currentTarget, cur2.groups, `Volta_Risk_Assessment - ${cur2.title} - ${today}.xlsx`));
+document.getElementById('xlsOne2').addEventListener('click', e => cur2 && exportX(e.currentTarget, cur2.groups, `ARGUS - ${cur2.title} - ${today}.xlsx`));
 document.getElementById('dlgBack').addEventListener('click', back);
 document.getElementById('more').addEventListener('click', moreC);
 document.getElementById('amore').addEventListener('click', moreA);
@@ -960,12 +962,12 @@ async function exportApps(btn) {
   btn.disabled = true;
   try { const X = await loadXL(); const wb = new X.Workbook();
     sheet(wb, t('xApps'), t('xA'), aview.map(a => [a.id, a.dt, a.p.name, a.p.pid, a.p.phones, contactsTxt(a.p), a.product, a.amount, stName(a.st), a.manager, t('lv')[a.as.lvl], a.as.S.map(sigText).join('; '), a.clu ? a.clu.id : '', crmTxt(a)]));
-    save(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Volta_Risk_Assessment - ${t('xApps')} - ${today}.xlsx`);
+    save(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `ARGUS - ${t('xApps')} - ${today}.xlsx`);
   } catch (e) { } finally { btn.disabled = false; }
 }
 const today = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
-document.getElementById('xlsAll').addEventListener('click', e => exportX(e.currentTarget, view.map(c => ({ id: c.id, members: c.m, keys: c.k })), `Volta_Risk_Assessment - Clusters - ${today}.xlsx`));
-document.getElementById('xlsOne').addEventListener('click', e => cur && cur.x && exportX(e.currentTarget, cur.x.groups, `Volta_Risk_Assessment - ${cur.x.title} - ${today}.xlsx`));
+document.getElementById('xlsAll').addEventListener('click', e => exportX(e.currentTarget, view.map(c => ({ id: c.id, members: c.m, keys: c.k })), `ARGUS - Clusters - ${today}.xlsx`));
+document.getElementById('xlsOne').addEventListener('click', e => cur && cur.x && exportX(e.currentTarget, cur.x.groups, `ARGUS - ${cur.x.title} - ${today}.xlsx`));
 document.getElementById('xlsApps').addEventListener('click', e => exportApps(e.currentTarget));
 document.getElementById('xlsBlack').addEventListener('click', e => exportBlack(e.currentTarget));
 document.getElementById('btbl').addEventListener('click', e => { const oc = e.target.closest('[data-oc]'); if (oc) { openC(C[+oc.dataset.oc - 1]); return; } const tr = e.target.closest('tr.row'); if (tr) openP(+tr.dataset.p); });
@@ -974,7 +976,7 @@ document.getElementById('bSev').addEventListener('click', e => { const b = e.tar
 let bqt; document.getElementById('bq').addEventListener('input', () => { clearTimeout(bqt); bqt = setTimeout(applyB, 200); });
 document.getElementById('bmore').addEventListener('click', moreB);
 
-// the live page (reporting.volta.ge/riskassessment/) reloads itself on fresh data; it calls __raSaveState() first and the
+// the live page (reporting.volta.ge/argus/) reloads itself on fresh data; it calls __raSaveState() first and the
 // new page puts the same filters, search, tab, loaded rows and scroll position back (only a snapshot under 2 minutes old)
 const ST_IDS = ['bWhy', 'bDebt', 'bRecent', 'bClu', 'bq', 'aDays', 'aSt', 'aClu', 'aDup', 'aOnlyNew', 'aFrom', 'aTo', 'aq', 'q', 'onlyRisk', 'loanF', 'minSize'];
 window.__raSaveState = () => {
