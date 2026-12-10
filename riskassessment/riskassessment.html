@@ -41,6 +41,8 @@ nav.tabs{display:flex;gap:6px;margin:16px 0 0;flex-wrap:wrap;padding:6px;backgro
 nav.tabs button{font:inherit;font-weight:600;padding:9px 18px;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;min-height:42px;display:flex;align-items:center;gap:8px}
 nav.tabs button:hover{background:var(--soft)}
 nav.tabs button.on{background:#1a1a34;color:#c2ff00}
+/* tab names in capitals (2026-12-10, the user); browsers do not uppercase Georgian, so the KA names are written in Mtavruli */
+nav.tabs button>span[data-i]{text-transform:uppercase;letter-spacing:.04em}
 nav.tabs .cnt{font-size:.82em;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--mut)}
 nav.tabs button.on .cnt{background:#2b2b4f;color:#e8e8f0}
 .page{display:none;padding-top:14px}.page.on{display:block}
@@ -240,7 +242,7 @@ const CLU = __DATA__;
 const T = {
  ka: { title: 'ARGUS · Application Risk & Graph Unified Screening', sub: 'ახალი განაცხადების რისკი და კლიენტებს შორის კავშირები: ვინ ვის უთითებს საკონტაქტოდ, ვის აქვს საერთო ტელეფონი, ანგარიში ან ბრაუზერი. მიზანია, დროულად შევნიშნოთ თაღლითური ჯგუფები და ცუდი გადამხდელები.',
   stamp: 'მონაცემები: VoltaStoreDB (CRM, განაცხადის ფორმა, სესხები და გადახდები, საიტი) · ', upd: 'განახლდა ', openedAt: x => `გახსნილია ${x}`, newTS: 'NEW = ახალი განაცხადი (ბოლო 3 დღე), რომელიც ჯერ არავის გაუხსნია. ვინმემ რომ გახსნას, NEW ყველასთან ქრება და ჩანს, როდის გაიხსნა', newN: n => `ახალი: ${n}`, newT: 'NEW = განაცხადი, რომელიც ამ ჩანართის გახსნის შემდეგ, ავტომატური განახლებისას დაემატა', newClr: 'ნიშნულების მოხსნა', onlyNew: 'მხოლოდ NEW', light: '☀', dark: '☾', lightT: 'ღია თემა', darkT: 'მუქი თემა',
-  tabApps: 'განაცხადების შეფასება', tabBlack: 'შავი სია', blIntro: 'ცუდი კლიენტები: ვინც ჩვენს სესხს ახლა 30+ დღით აგვიანებს ან ოდესმე 30+ დღით დააგვიანა, ან ვისი განაცხადიც თაღლითობის ეჭვით უარვყავით. ახალი განაცხადისას ჯერ ეს სია შეამოწმეთ.',
+  tabApps: 'ᲒᲐᲜᲐᲪᲮᲐᲓᲔᲑᲘ', tabBlack: 'ᲨᲐᲕᲘ ᲡᲘᲐ', blIntro: 'ცუდი კლიენტები: ვინც ჩვენს სესხს ახლა 30+ დღით აგვიანებს ან ოდესმე 30+ დღით დააგვიანა, ან ვისი განაცხადიც თაღლითობის ეჭვით უარვყავით. ახალი განაცხადისას ჯერ ეს სია შეამოწმეთ.',
   bWhyAll: 'მიზეზი: ყველა', bWhyFraud: 'თაღლითობის ეჭვი', bWhyNow: 'ახლა აგვიანებს 30+ დღე', bWhyPast: 'წარსულში დააგვიანა 30+ დღე',
   bDebtAll: 'ნაშთი: ყველა', bDebtYes: 'აქვს გადაუხდელი ნაშთი', bDebtNo: 'ნაშთი არ აქვს', bRecent: 'ბოლო 3 თვეში ისევ მოგვმართა',
   searchB: 'ძებნა: სახელი, პირადი ნომერი, ტელეფონი, case ID…', sevAll: 'ყველა', sev: { c: 'კრიტიკული', h: 'მაღალი' },
@@ -252,7 +254,7 @@ const T = {
   bLvl: 'დონე', bWhyH: 'რატომაა შავ სიაში', bLast: 'ბოლო განაცხადი', pT: p => `პირი: ${p.name || p.pid}${p.pid && p.name ? ' · ' + p.pid : ''}`, blWhyH: 'შავ სიაშია',
   xBlack: 'შავი სია', xB: ['პირადი ნომერი', 'სახელი', 'საკუთარი ტელეფონი', 'საკონტაქტო პირების ნომრები (ურთიერთობა: სახელი)', 'დონე', 'რატომ', 'სესხი', 'აქტიური', 'ნაშთი', 'ახლა აგვიანებს (დღე)', 'მაქს. დაგვიანება (დღე)', 'უარყოფილი', 'თაღლითობის ეჭვი', 'მოვალეთა რეესტრი', 'ბოლო განაცხადი', 'case ID-ები', 'კლასტერი', 'სამსახური', 'მისამართი'],
   newHint: 'NEW = განაცხადი, რომელიც გვერდის გახსნის შემდეგ შემოვიდა და ჯერ არ გაგიხსნიათ; გახსნისას ნიშანი ქრება.',
-  tabClusters: 'კლასტერები', tabHow: 'როგორ მუშაობს', goHow: 'როგორ ვითვლით? →', cntAppsT: 'განსახილველი განაცხადები: ჯერ არ განხილულა (მოლოდინში, მუშავდება, საჭიროა დაზუსტება) ან კომიტეტის დასტურს ელოდება — ყველა რისკის დონე, ბოლო 3 თვე, დუბლიკატების გარეშე', cntCluT: 'რისკიანი კლასტერი',
+  tabClusters: 'ᲙᲚᲐᲡᲢᲔᲠᲔᲑᲘ', tabHow: 'ᲠᲝᲒᲝᲠ ᲛᲣᲨᲐᲝᲑᲡ', goHow: 'როგორ ვითვლით? →', cntAppsT: 'განსახილველი განაცხადები: ჯერ არ განხილულა (მოლოდინში, მუშავდება, საჭიროა დაზუსტება) ან კომიტეტის დასტურს ელოდება — ყველა რისკის დონე, ბოლო 3 თვე, დუბლიკატების გარეშე', cntCluT: 'რისკიანი კლასტერი',
   appsIntro: 'ბოლო 3 თვის ყველა განაცხადი. თითოეულს ჩვენი შეფასება აქვს (მაღალი, საშუალო ან დაბალი რისკი, ან ახალი კლიენტი) და გვერდით უწერია, რატომ. მწკრივზე დაჭერით იხსნება დეტალები, კლასტერის ნომერზე დაჭერით კი კლასტერი.',
   cluIntro: 'კლასტერი ადამიანების ჯგუფია, რომლებიც ერთმანეთს ტელეფონით, ანგარიშით, ელფოსტით ან ბრაუზერით უკავშირდებიან, პირდაპირ ან სხვების გავლით. რისკიანია კლასტერი, სადაც ერთი წევრი მაინც ცუდი გადამხდელია, ახლა აგვიანებს გადახდას ან თაღლითობის ეჭვით არის უარყოფილი.',
   linkType: 'კავშირი:', tphone: 'ტელეფონი', taccount: 'საიტის ანგარიში', temail: 'ელფოსტა', tdevice: 'ბრაუზერი', taddress: 'მისამართი',
@@ -301,6 +303,11 @@ const T = {
   via_sameOwn: 'ერთი და იგივე საკუთარი ნომერი', via_theyListed: 'განმცხადებელმა ის საკონტაქტოდ მიუთითა', via_listedThem: 'მან განმცხადებელი საკონტაქტოდ მიუთითა', via_sharedContact: 'ორივემ ერთი და იგივე საკონტაქტო ნომერი მიუთითა', via_account: 'საერთო ანგარიში', via_email: 'საერთო ელფოსტა', via_device: 'საერთო ბრაუზერი', via_address: 'საერთო მისამართი',
   xP: ['კლასტერი', 'სახელი', 'პირადი ნომერი', 'ტელეფონი', 'case ID-ები', 'განაცხადი', 'სესხი', 'აქტიური', 'ნაშთი', 'ახლა აგვიანებს (დღე)', 'მაქს. დაგვიანება (დღე)', 'უარყოფილი', 'თაღლითობის ეჭვი', 'ცუდი გადამხდელი', 'სამსახური', 'მისამართი', 'ბოლო განაცხადი'], xMem: 'წევრები', xLinks: 'კავშირები', xA: ['case ID', 'თარიღი', 'სახელი', 'პირადი ნომერი', 'საკუთარი ტელეფონი', 'საკონტაქტო პირების ნომრები (ურთიერთობა: სახელი)', 'ნივთი', 'თანხა', 'CRM სტატუსი', 'მენეჯერი', 'შეფასება', 'რატომ', 'კლასტერი', 'CRM: მიზეზი / კომენტარი'], xApps: 'განაცხადები', yes: 'კი',
   how: {
+   nameH: 'ARGUS',
+   name: [
+     'Application Risk & Graph Unified Screening, ანუ განაცხადის რისკისა და კავშირების ერთიანი შემოწმება.',
+     'სახელი ბერძნული მითიდანაა. არგუს პანოპტესი („ყოვლისმხედველი“) ასთვალა გოლიათი იყო, რომელსაც ძილშიც თვალების ნაწილი ღია ჰქონდა, ამიტომ მისთვის შეუმჩნევლად ვერავინ გაივლიდა.',
+     'ეს გვერდიც ასე მუშაობს: თითოეულ განაცხადს ერთდროულად ბევრი „თვალით“ უყურებს (გადახდების ისტორია, საკონტაქტო პირები, საერთო ტელეფონები, მისამართები და ხელშეკრულებები) და ამჩნევს კავშირებს, რომლებიც ერთი შეხედვით არ ჩანს.'],
    whatH: 'რა არის ამ გვერდზე',
    what: ['„განაცხადების შეფასება“: ბოლო 3 თვის ყველა განაცხადი, ჩვენი შეფასებით (რამდენად რისკიანია) და მიზეზებით.', '„კლასტერები“: ერთმანეთთან დაკავშირებული კლიენტების ჯგუფები. თაღლითები ხშირად ერთმანეთს უთითებენ საკონტაქტოდ, ერთი ტელეფონით ან ანგარიშით ავსებენ განაცხადებს და შემდეგ არ იხდიან.', 'შეფასება მინიშნებაა და არა გადაწყვეტილება: საბოლოო სიტყვა ანდერრაიტერს ეკუთვნის.'],
    rulesH: 'როგორ ვაფასებთ განაცხადს', rulesNote: 'ვამოწმებთ განმცხადებლის საკუთარ ისტორიას და ადამიანებს, ვისაც ის უკავშირდება. შეფასება იმ დონეს იღებს, რომლის ნიშანიც ყველაზე მაღალია.',
@@ -317,7 +324,7 @@ const T = {
   } },
  en: { title: 'ARGUS · Application Risk & Graph Unified Screening', sub: 'Risk of new applications and the links between customers: who lists whom as a contact, who shares a phone, an account or a browser. The goal is to spot fraud rings and bad payers early.',
   stamp: 'Data: VoltaStoreDB (CRM, application form, loans and payments, website) · ', upd: 'updated ', openedAt: x => `opened ${x}`, newTS: 'NEW = a new application (last 3 days) nobody has opened yet; once anyone opens it, NEW goes away for everyone and the time it was opened shows', newN: n => `new: ${n}`, newT: 'NEW = an application that arrived with an automatic refresh after this tab was opened', newClr: 'clear the marks', onlyNew: 'only NEW', light: '☀', dark: '☾', lightT: 'Light theme', darkT: 'Dark theme',
-  tabApps: 'Application assessment', tabBlack: 'Black list', blIntro: 'Bad clients: late on one of our loans by 30+ days now or at any time, or an application rejected on suspicion of fraud. Check this list first when a new application comes in.',
+  tabApps: 'Applications', tabBlack: 'Black list', blIntro: 'Bad clients: late on one of our loans by 30+ days now or at any time, or an application rejected on suspicion of fraud. Check this list first when a new application comes in.',
   bWhyAll: 'Reason: all', bWhyFraud: 'Suspected fraud', bWhyNow: 'Late 30+ days now', bWhyPast: 'Was late 30+ days',
   bDebtAll: 'Balance: all', bDebtYes: 'Has an unpaid balance', bDebtNo: 'No balance', bRecent: 'Applied again in the last 3 months',
   searchB: 'Search: name, personal no., phone, case ID…', sevAll: 'All', sev: { c: 'Critical', h: 'High' },
@@ -378,6 +385,11 @@ const T = {
   via_sameOwn: 'same own phone', via_theyListed: 'the applicant gave them as a contact', via_listedThem: 'they gave the applicant as a contact', via_sharedContact: 'both gave the same contact number', via_account: 'same account', via_email: 'same e-mail', via_device: 'same browser', via_address: 'same address',
   xP: ['Cluster', 'Name', 'Personal no.', 'Phone', 'Case IDs', 'Applications', 'Loans', 'Active', 'Balance', 'Late now (days)', 'Max delay (days)', 'Rejected', 'Suspected fraud', 'Bad payer', 'Workplace', 'Address', 'Last application'], xMem: 'Members', xLinks: 'Links', xA: ['Case ID', 'Date', 'Name', 'Personal no.', 'Own phone', 'Contact numbers (relation: name)', 'Item', 'Amount', 'CRM status', 'Manager', 'Assessment', 'Why', 'Cluster', 'CRM: reason / comment'], xApps: 'Applications', yes: 'yes',
   how: {
+   nameH: 'ARGUS',
+   name: [
+     'Application Risk & Graph Unified Screening.',
+     'The name comes from Greek myth. Argus Panoptes ("the all-seeing") was a hundred-eyed giant who kept some of his eyes open even in sleep, so nothing got past him.',
+     'This page works the same way: it looks at each application with many "eyes" at once (payment history, contact persons, shared phones, addresses and contracts) and spots links that are not visible at first sight.'],
    whatH: 'What is on this page',
    what: ['“Application assessment”: every application of the last 3 months with our assessment (how risky it is) and the reasons.', '“Clusters”: groups of linked customers. Fraudsters often list each other as contacts, fill in applications from one phone or account, and then do not pay.', 'The assessment is a hint, not a decision: the underwriter has the final word.'],
    rulesH: 'How an application is assessed', rulesNote: 'We check the applicant’s own history and the people they are linked to. The application gets the highest level any of its signals reaches.',
@@ -894,6 +906,7 @@ function numsTable(p, me) {
 function renderHow() {
   const H = t('how');
   document.getElementById('how').innerHTML =
+    `<div class="card"><h2>${H.nameH}</h2>${H.name.map(x => `<p style="margin:0 0 8px;max-width:1100px">${esc(x)}</p>`).join('')}</div>` +
     `<div class="card"><h2>${H.whatH}</h2><ul>${H.what.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` +
     `<div class="card"><h2>${H.rulesH}</h2><p class="note">${esc(H.rulesNote)}</p><div class="scroll"><table><tbody>${H.rules.map(([l, xs]) => `<tr><td><span class="pill ${l}">${t('lv')[l]}</span></td><td><ul style="margin:0">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></td></tr>`).join('')}</tbody></table></div></div>` +
     `<div class="card"><h2>${H.blH2}</h2><ul>${H.bl.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` +
