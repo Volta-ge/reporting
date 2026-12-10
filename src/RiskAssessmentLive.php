@@ -15,6 +15,17 @@ final class RiskAssessmentLive
     /** a finished build younger than this many seconds is fresh enough -- no new build is started */
     public const FRESH = 20;
 
+    /**
+     * A build holding the lock longer than this is hung (2026-12-10: one hung from 12:30 and blocked every later build --
+     * PHP's max_execution_time does not count time spent waiting on the database). The builds then move on to a new lock
+     * file (build.lock.<n>, the number in build.gen) and leave the hung one behind; the hung process is ended when
+     * posix_kill is available.
+     */
+    public const HUNG = 300;
+
+    /** longest a build may run (wall clock, checked before every query) */
+    public const MAX_SECONDS = 200;
+
     public static function base(): string
     {
         return sys_get_temp_dir() . '/volta-risk';
@@ -60,14 +71,34 @@ final class RiskAssessmentLive
         if (!is_dir($base) && !@mkdir($base, 0700, true) && !is_dir($base)) {
             throw new \RuntimeException('cannot create ' . $base);
         }
-        $lock = fopen($base . '/build.lock', 'c');
+        $lock = fopen(self::lockPath(), 'c');
         if ($lock === false) {
             throw new \RuntimeException('cannot open the build lock');
         }
-        try {
-            if (!flock($lock, $wait ? LOCK_EX : LOCK_EX | LOCK_NB)) {
+        if (!flock($lock, LOCK_EX | LOCK_NB)) {
+            $owner = self::owner();
+            $n = self::newest();
+            // since when the lock is held: the holder's own note, else (a build from before the note existed) the end of
+            // the newest build
+            $since = $owner['since'] ?? ($n === null ? 0 : time() - $n[1]);
+            if ($since > 0 && time() - $since > self::HUNG) {
+                if (($owner['pid'] ?? 0) > 0 && function_exists('posix_kill')) {
+                    @posix_kill((int) $owner['pid'], 9);
+                }
+                fclose($lock);
+                @file_put_contents($base . '/build.gen', (string) (self::gen() + 1));
+                @unlink($base . '/build.owner');
+                $lock = fopen(self::lockPath(), 'c');
+                if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+                    return null;
+                }
+            } elseif (!$wait || !flock($lock, LOCK_EX)) {
+                fclose($lock);
                 return null;
             }
+        }
+        @file_put_contents($base . '/build.owner', json_encode(['pid' => getmypid(), 'since' => time()]));
+        try {
             $n = self::newest();
             if ($n !== null && $n[1] < self::FRESH) {
                 return $n[0];
@@ -95,14 +126,23 @@ final class RiskAssessmentLive
                 }
             });
             $save('started');
-            $stepTick = static function () use ($tick, $save, &$step): void {
+            $stepTick = static function () use ($tick, $save, &$step, $t0): void {
                 $step++;
                 $save('running');
+                if (microtime(true) - $t0 > self::MAX_SECONDS) {
+                    throw new \RuntimeException(sprintf('the build took longer than %d s (step %d)', self::MAX_SECONDS, $step));
+                }
                 if ($tick) {
                     $tick();
                 }
             };
+            // never wait on the database for ever: mysqlnd's read timeout (default a day) and the server's own statement limit
+            @ini_set('mysqlnd.net_read_timeout', '150');
             $pdo = Database::connect($config['voltastoredb']);
+            try {
+                $pdo->exec('SET SESSION MAX_EXECUTION_TIME=150000');
+            } catch (\Throwable) {
+            }
             $id = bin2hex(random_bytes(8));
             // + the Customer 360 tab's six scripts (c360.php / c360data.php), from the same read of the tables
             $data = (new RiskAssessmentReport($pdo, $stepTick))->withCustomer360($base . '/' . $id)->build();
@@ -121,6 +161,9 @@ final class RiskAssessmentLive
             }
             return $id;
         } finally {
+            if ((self::owner()['pid'] ?? null) === getmypid()) {
+                @unlink($base . '/build.owner');
+            }
             flock($lock, LOCK_UN);
             fclose($lock);
         }
@@ -145,6 +188,42 @@ final class RiskAssessmentLive
                 $p['step'], $p['seconds'], $p['mb'], $p['peak_mb']);
         }
         return '';
+    }
+
+    /** the running build's note: ['pid' => .., 'since' => unix time], or null */
+    public static function owner(): ?array
+    {
+        $f = self::base() . '/build.owner';
+        $o = is_file($f) ? json_decode((string) @file_get_contents($f), true) : null;
+        return is_array($o) ? $o : null;
+    }
+
+    private static function gen(): int
+    {
+        return (int) @file_get_contents(self::base() . '/build.gen');
+    }
+
+    /** the current lock file: build.lock, then build.lock.1, .2 ... after each hung build */
+    private static function lockPath(): string
+    {
+        $g = self::gen();
+        return self::base() . '/build.lock' . ($g > 0 ? '.' . $g : '');
+    }
+
+    /** for poll.php?diag=1: is the build lock held right now, by whom, and how many hung builds were left behind */
+    public static function lockState(): array
+    {
+        $f = self::lockPath();
+        $held = false;
+        if (is_file($f) && ($h = @fopen($f, 'c')) !== false) {
+            $held = !flock($h, LOCK_EX | LOCK_NB);
+            if (!$held) {
+                flock($h, LOCK_UN);
+            }
+            fclose($h);
+        }
+        return ['held' => $held, 'owner' => self::owner(), 'hung_left_behind' => self::gen(),
+            'posix_kill' => function_exists('posix_kill')];
     }
 
     /** progress.json plus 'idle' = seconds since it was last written, or null */

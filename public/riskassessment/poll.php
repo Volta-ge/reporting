@@ -46,7 +46,7 @@ $cron = isset($_GET['cron']);
 if (isset($_GET['diag'])) {
     $n = RiskAssessmentLive::newest();
     echo json_encode(['newest_build' => $n === null ? null : ['id' => $n[0], 'seconds_ago' => $n[1]],
-        'progress' => RiskAssessmentLive::progress(), 'failure' => RiskAssessmentLive::lastFailure(),
+        'progress' => RiskAssessmentLive::progress(), 'failure' => RiskAssessmentLive::lastFailure(), 'lock' => RiskAssessmentLive::lockState(),
         'php' => ['sapi' => PHP_SAPI, 'version' => PHP_VERSION, 'memory_limit' => ini_get('memory_limit'),
             'max_execution_time' => ini_get('max_execution_time'), 'fastcgi_finish_request' => function_exists('fastcgi_finish_request')],
         'now' => date('c')], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
