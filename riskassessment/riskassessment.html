@@ -291,7 +291,7 @@ const T = {
     rClean: 'დროულად', rLate: 'დაგვიანებით', rWo: 'ჩამოწერილი', thisApp: 'ეს განაცხადი' },
   appT: a => `განაცხადი ${a.id} · ${a.dt}`, applicant: 'განმცხადებელი', assessH: 'შეფასება', directH: 'პირდაპირი კავშირები', openClu: id => `კლასტერი #${id}-ის გახსნა →`, back: '← უკან',
   numsH: 'ყველა ნომერი მის განაცხადებში', numsNote: 'საკუთარი ნომრები ყველა წყაროდან და საკონტაქტო პირების ნომრები, მაშინაც, თუ სხვას არავის უკავშირდება.', nNum: 'ნომერი', nWhose: 'ვისი ნომერია', nOthers: 'ამ ნომრით სხვა ვინ ჩანს', nContact: 'საკონტაქტო პირი', nNone: 'არავინ', nHub: 'ჰაბი: კლასტერებს არ აერთებს',
-  kvSt: 'CRM სტატუსი', kvProd: 'ნივთი და თანხა', kvMgr: 'მენეჯერი', kvCrm: 'CRM: მიზეზი / კომენტარი', kvClu: 'კლასტერი',
+  kvSt: 'CRM სტატუსი', kvProd: 'ნივთი და თანხა', kvMgr: 'მენეჯერი', kvCrm: 'CRM: მიზეზი / კომენტარი', kvClu: 'კლასტერი', kvCluNone: 'რისკიანი წევრების გარეშე', kvCluBad: n => `აქედან ${n} რისკიანი`,
   s_curDpd: d => `ახლა აგვიანებს გადახდას: ${d} დღე`, s_max30: d => `წინა სესხზე მაქსიმალური დაგვიანება ${d} დღე`, s_max8: d => `წინა სესხზე დაგვიანება ${d} დღე`, s_fraud: n => `თაღლითობის ეჭვით უარყოფილი განაცხადი (${n})`, s_reg: n => `მოვალეთა რეესტრის გამო უარყოფილი განაცხადი (${n})`,
   s_parallel: n => `პარალელური აქტიური სესხი (${n})`, s_linkBad: (nm, via, why) => `დაკავშირებულია: ${nm}, ${why} (${via})`, s_more: n => `და კიდევ ${n} ასეთი კავშირი`, s_shareOwn: n => `საკუთარი ნომერი ან ანგარიში სხვა პირად ნომერზეც გამოიყენება (${n})`, s_mutual: 'ურთიერთ-კონტაქტი: ერთმანეთი მიუთითეს საკონტაქტოდ',
   s_cluBad: (id, n, b) => `კლასტერი #${id}: ${n} წევრი, აქედან ${b} რისკიანი`, s_clean: n => `წინა სესხები დროულად დაფარა (${n})`, s_new: 'ახალი კლიენტი, სესხის ისტორია არ აქვს', s_clu: (id, n) => `კლასტერი #${id} (${n} წევრი), რისკიანი წევრების გარეშე`,
@@ -368,7 +368,7 @@ const T = {
     rClean: 'on time', rLate: 'with a delay', rWo: 'written off', thisApp: 'this application' },
   appT: a => `Application ${a.id} · ${a.dt}`, applicant: 'Applicant', assessH: 'Assessment', directH: 'Direct links', openClu: id => `Open cluster #${id} →`, back: '← Back',
   numsH: 'Every number on their applications', numsNote: 'Own numbers from every source and the contact persons’ numbers, even when they link to no one else.', nNum: 'Number', nWhose: 'Whose number', nOthers: 'Who else has this number', nContact: 'contact person', nNone: 'no one', nHub: 'hub: does not join clusters',
-  kvSt: 'CRM status', kvProd: 'Item and amount', kvMgr: 'Manager', kvCrm: 'CRM: reason / comment', kvClu: 'Cluster',
+  kvSt: 'CRM status', kvProd: 'Item and amount', kvMgr: 'Manager', kvCrm: 'CRM: reason / comment', kvClu: 'Cluster', kvCluNone: 'no risky members', kvCluBad: n => `${n} of them risky`,
   s_curDpd: d => `Late on a payment now: ${d} days`, s_max30: d => `Max delay on a previous loan: ${d} days`, s_max8: d => `Previous loan delay: ${d} days`, s_fraud: n => `Application rejected as suspected fraud (${n})`, s_reg: n => `Application rejected for the debtor registry (${n})`,
   s_parallel: n => `Parallel active loan (${n})`, s_linkBad: (nm, via, why) => `Linked to ${nm}, ${why} (${via})`, s_more: n => `and ${n} more such links`, s_shareOwn: n => `Own phone or account also used by another personal number (${n})`, s_mutual: 'Mutual contacts: they listed each other',
   s_cluBad: (id, n, b) => `Cluster #${id}: ${n} members, ${b} of them risky`, s_clean: n => `Previous loans repaid on time (${n})`, s_new: 'New customer, no loan history', s_clu: (id, n) => `Cluster #${id} (${n} members), no risky members`,
@@ -533,12 +533,9 @@ function assess(a) {
       if ([...listed].some(i => listedBy.has(i))) S.push(['m', 's_mutual']);
     }
     const rk = c.m.filter(i => P[i].risky && i !== me && !seen.has(i)).length;
-    const rAll = c.m.filter(i => P[i].risky && i !== me).length;
-    // the cluster line is always listed (2026-12-10, the user: it is the way into the cluster window); it raises the level
-    // only when the cluster has risky members not already counted above as direct links -- otherwise it is a neutral line
-    if (rk > 0) S.push(['m', 's_cluBad', c.id, c.size, rAll]);
-    else if (rAll > 0) S.push(['n0', 's_cluBad', c.id, c.size, rAll]);
-    else S.push(['n0', 's_clu', c.id, c.size]);
+    // listed only when it raises the level (risky members not already counted above as direct links); the cluster itself
+    // and how many of its members are risky are in the window's "Cluster" field (2026-12-10, the user)
+    if (rk > 0) S.push(['m', 's_cluBad', c.id, c.size, c.m.filter(i => P[i].risky && i !== me).length]);
   }
   const prevLoans = p.loans - (isLoan ? 1 : 0);
   if (!S.some(s => s[0] === 'h' || s[0] === 'm')) { if (prevLoans > 0 && p.maxDelay < 8) S.push(['l', 's_clean', prevLoans]); else if (prevLoans <= 0) S.push(['n', 's_new']); }
@@ -759,13 +756,18 @@ function cxFill(a) {
   box.className = ''; box.innerHTML = `<h4>${a.id != null ? t('applicant') : t('cx').h}</h4><p class="legend" style="margin-top:0">${esc(note)}</p><div class="scroll">${personRows([a.person])}</div>`;
   if (!x) { c360Load(); setTimeout(() => cxFill(a), 700); }
 }
+// the "Cluster" field: how many of the other members are risky (bad payer, late now, suspected fraud)
+function cluRisky(c, me) {
+  const n = c.m.filter(i => P[i].risky && i !== me).length;
+  return n ? `<span class="pill h">${esc(t('kvCluBad')(n))}</span>` : `<span class="mut">${esc(t('kvCluNone'))}</span>`;
+}
 function openA(a) {
   seenA(a);
   const c = a.clu;
   const direct = []; const seen = new Set();
   keysOf[a.person].forEach(k => { if (k.hub || !on[k.t]) return; if (!seen.has(k)) { seen.add(k); direct.push(k); } });
   const kv = [[t('kvSt'), esc(stName(a.st)) + (a.risk && RISKW[a.risk] ? ` · ${t('uwRisk')}: ${RISKW[a.risk][L]}` : '')], [t('kvProd'), `${esc(a.product)} · ${gel(a.amount)}`], [t('kvMgr'), esc(a.manager) || '–'], [t('kvCrm'), esc(crmTxt(a)) || '–'],
-    [t('kvClu'), c ? `<a class="lk cl" data-oc="${c.id}">#${c.id}</a> · ${c.size} ${t('kPeople')}` : '–']];
+    [t('kvClu'), c ? `<a class="lk cl" data-oc="${c.id}">#${c.id}</a> · ${c.size} ${t('kPeople')} · ${cluRisky(c, a.person)}` : '–']];
   show(t('appT')(a), `<div class="kv">${kv.map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join('')}</div>
     <h4>${t('assessH')}: <span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></h4>${sigList(a.as.S, true)}
     <div id="cxBox" data-k="a${a.id}"></div>
