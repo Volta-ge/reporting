@@ -127,6 +127,11 @@ a.lk.cl:hover{background:#2b2b4f}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin:10px 0 4px}
 .kv div{background:var(--soft);border-radius:8px;padding:8px 10px}.kv b{display:block;font-size:.85em;color:var(--mut);font-weight:600}
 td.w{min-width:200px}td.ww{min-width:280px}
+/* the applications table fits the page without a side scroll (2026-12-10, the user): date over time, personal number
+   over phones, narrower text columns, tighter cells */
+#atbl th,#atbl td{padding:6px clamp(4px,.4vw,8px)}
+#atbl td.ww{min-width:200px}#atbl td.w{min-width:130px}#atbl td.ap{min-width:140px}
+@media (max-width:1500px){#atbl{font-size:calc(var(--fs-tbl) * .93)}#atbl td.ww{min-width:160px}#atbl td.w{min-width:100px}#atbl td.ap{min-width:115px}#atbl .pill{padding-left:6px;padding-right:6px}}
 /* dialogs fit the window: no sideways scrolling, long values wrap */
 #dlg .scroll{overflow-x:visible}#dlg td.w,#dlg td.ww{min-width:0}#dlg td{overflow-wrap:anywhere}
 table.pt th:nth-child(1){width:19%}table.pt th:nth-child(2){width:27%}table.pt th:nth-child(3){width:13%}table.pt th:nth-child(4){width:15%}table.pt th:nth-child(5){width:10%}
@@ -746,7 +751,7 @@ function moreA() {
   const rows = aview.slice(ashown, ashown + 150);
   document.querySelector('#atbl tbody').insertAdjacentHTML('beforeend', rows.map(a => {
     const p = a.p;
-    return `<tr class="row${a.isNew ? ' isnew' : ''}" data-a="${a.id}"><td class="nw"><b>${a.id}</b><span class="nwm">${newMark(a)}</span>${a.dup ? `<div class="mut small">${t('dup')}</div>` : ''}</td><td class="nw">${a.date}${a.tm ? ` <span class="mut">${a.tm}</span>` : ''}</td><td class="nw"><b>${esc(p.name)}</b>${p.bl ? ` <span class="pill bad">${t('blPill')}</span>` : ''}<div class="mut small">${esc(p.pid)} · ${esc(p.phones)}</div></td><td><span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></td><td class="ww">${sigList(a.as.S)}</td><td class="n">${a.clu ? `<a class="lk" data-oc="${a.clu.id}">#${a.clu.id}</a><div class="mut small">${a.clu.size} ${t('kPeople')}</div>` : '<span class="mut">–</span>'}</td><td>${esc(stName(a.st))}${riskTxt(a)}</td><td class="w">${esc(a.product)}</td><td class="n">${gel(a.amount)}</td><td class="w small">${esc(crmTxt(a))}</td><td class="nw small">${esc(a.manager)}</td></tr>`;
+    return `<tr class="row${a.isNew ? ' isnew' : ''}" data-a="${a.id}"><td class="nw"><b>${a.id}</b><span class="nwm">${newMark(a)}</span>${a.dup ? `<div class="mut small">${t('dup')}</div>` : ''}</td><td class="nw">${a.date}${a.tm ? `<div class="mut small">${a.tm}</div>` : ''}</td><td class="ap"><b>${esc(p.name)}</b>${p.bl ? ` <span class="pill bad">${t('blPill')}</span>` : ''}<div class="mut small">${esc(p.pid)}${p.phones ? `<br>${esc(p.phones)}` : ''}</div></td><td><span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></td><td class="ww">${sigList(a.as.S)}</td><td class="n">${a.clu ? `<a class="lk" data-oc="${a.clu.id}">#${a.clu.id}</a><div class="mut small">${a.clu.size} ${t('kPeople')}</div>` : '<span class="mut">–</span>'}</td><td>${esc(stName(a.st))}${riskTxt(a)}</td><td class="w">${esc(a.product)}</td><td class="n">${gel(a.amount)}</td><td class="w small">${esc(crmTxt(a))}</td><td class="small">${esc(a.manager)}</td></tr>`;
   }).join(''));
   ashown += rows.length;
   const b = document.getElementById('amore'); b.hidden = ashown >= aview.length; b.textContent = t('more')(f(Math.min(150, aview.length - ashown))) + ' (' + t('of')(f(aview.length)) + ')';
