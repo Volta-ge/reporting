@@ -75,13 +75,42 @@ final class RiskAssessmentLive
             if (!isset($config['voltastoredb'])) {
                 throw new \RuntimeException('config.php has no voltastoredb block');
             }
+            // progress.json (2026-12-10): how far the running build got -- step, seconds, memory -- rewritten before every
+            // query. If the server ends the build (a time limit or out of memory) nothing else is left behind; poll.php
+            // reads this to say where it stopped (and ?diag=1 shows it). A PHP fatal error goes to error.txt.
+            $prog = $base . '/progress.json';
+            $t0 = microtime(true);
+            $step = 0;
+            $finished = false;
+            $save = static function (string $state) use ($prog, $t0, &$step): void {
+                @file_put_contents($prog, json_encode(['state' => $state, 'step' => $step, 'seconds' => (int) round(microtime(true) - $t0),
+                    'mb' => memory_get_usage(true) >> 20, 'peak_mb' => memory_get_peak_usage(true) >> 20, 'pid' => getmypid(),
+                    'at' => date('c')]));
+            };
+            register_shutdown_function(static function () use ($base, $t0, &$step, &$finished): void {
+                $e = error_get_last();
+                if (!$finished && $e !== null && in_array($e['type'], [E_ERROR, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
+                    @file_put_contents($base . '/error.txt', sprintf('build stopped at step %d after %d s, peak %d MB: %s', $step,
+                        (int) round(microtime(true) - $t0), memory_get_peak_usage(true) >> 20, $e['message']));
+                }
+            });
+            $save('started');
+            $stepTick = static function () use ($tick, $save, &$step): void {
+                $step++;
+                $save('running');
+                if ($tick) {
+                    $tick();
+                }
+            };
             $pdo = Database::connect($config['voltastoredb']);
             $id = bin2hex(random_bytes(8));
             // + the Customer 360 tab's six scripts (c360.php / c360data.php), from the same read of the tables
-            $data = (new RiskAssessmentReport($pdo, $tick))->withCustomer360($base . '/' . $id)->build();
+            $data = (new RiskAssessmentReport($pdo, $stepTick))->withCustomer360($base . '/' . $id)->build();
             RiskAssessmentReport::writeScript($data, $base . '/' . $id);
             unset($data);
             @touch($base . '/' . $id . '/done');
+            $finished = true;
+            $save('done');
             // keep the last 15 minutes of builds (a page loads its build right after it is announced; with a build about
             // every minute, two hours of them would be ~2GB) and the newest
             foreach (glob($base . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
@@ -95,6 +124,39 @@ final class RiskAssessmentLive
             flock($lock, LOCK_UN);
             fclose($lock);
         }
+    }
+
+    /**
+     * Why the last build did not finish, or '' when it did / is still running: error.txt (an exception or a PHP fatal
+     * error), else a progress.json that stopped moving (the server ended the process: time limit or out of memory).
+     */
+    public static function lastFailure(): string
+    {
+        clearstatcache();
+        $n = self::newest();
+        $since = $n === null ? PHP_INT_MAX : $n[1];               // seconds since the newest finished build
+        $err = self::base() . '/error.txt';
+        if (is_file($err) && time() - (int) @filemtime($err) < $since) {
+            return trim((string) @file_get_contents($err));
+        }
+        $p = self::progress();
+        if ($p !== null && $p['state'] !== 'done' && $p['idle'] > 90 && $p['idle'] < $since) {
+            return sprintf('the server stopped the build at step %d after %d s (memory %d MB, peak %d MB); no error was left behind -- a time limit or out of memory',
+                $p['step'], $p['seconds'], $p['mb'], $p['peak_mb']);
+        }
+        return '';
+    }
+
+    /** progress.json plus 'idle' = seconds since it was last written, or null */
+    public static function progress(): ?array
+    {
+        $f = self::base() . '/progress.json';
+        $p = is_file($f) ? json_decode((string) @file_get_contents($f), true) : null;
+        if (!is_array($p)) {
+            return null;
+        }
+        $p['idle'] = time() - (int) @filemtime($f);
+        return $p + ['state' => '', 'step' => 0, 'seconds' => 0, 'mb' => 0, 'peak_mb' => 0];
     }
 
     /** the error text to show: the message plus the driver's own words when PDO wrapped them */

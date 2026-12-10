@@ -42,6 +42,17 @@ $out = static function (array $a): void {
 // page open) -- only builds when the newest build is stale, answers like a page's poll; see config.example.php
 $cron = isset($_GET['cron']);
 
+// ?diag=1 (2026-12-10): what the server says about the builds -- for finding out why the page stops refreshing
+if (isset($_GET['diag'])) {
+    $n = RiskAssessmentLive::newest();
+    echo json_encode(['newest_build' => $n === null ? null : ['id' => $n[0], 'seconds_ago' => $n[1]],
+        'progress' => RiskAssessmentLive::progress(), 'failure' => RiskAssessmentLive::lastFailure(),
+        'php' => ['sapi' => PHP_SAPI, 'version' => PHP_VERSION, 'memory_limit' => ini_get('memory_limit'),
+            'max_execution_time' => ini_get('max_execution_time'), 'fastcgi_finish_request' => function_exists('fastcgi_finish_request')],
+        'now' => date('c')], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    exit;
+}
+
 $n = RiskAssessmentLive::newest();
 if (!$cron && $n !== null && $n[0] !== $have && RiskAssessmentLive::age($have) > $n[1]) {
     $out(['id' => $n[0]]);
@@ -54,8 +65,7 @@ if ($n !== null && $n[1] < RiskAssessmentLive::FRESH) {
 // failed". Now the page gets {"building": true} at once and finds the new build on one of its next polls. A failed
 // build leaves its message in error.txt; polls report it (the page shows "refresh failed") until a build succeeds.
 $errFile = RiskAssessmentLive::base() . '/error.txt';
-clearstatcache();
-$err = is_file($errFile) && time() - (int) @filemtime($errFile) < ($n[1] ?? PHP_INT_MAX) ? trim((string) @file_get_contents($errFile)) : '';
+$err = RiskAssessmentLive::lastFailure();
 $body = json_encode($err !== '' ? ['error' => $err] : ['building' => true], JSON_UNESCAPED_UNICODE);
 header('Content-Length: ' . strlen($body));
 header('Connection: close');

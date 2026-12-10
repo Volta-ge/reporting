@@ -79,12 +79,13 @@ $live = static function (string $id): string {
     return <<<HTML
 <script>
 (function (cur) {
-  var pending = null, busy = false, failed = false;
+  var pending = null, busy = false, failed = false, why = '';
   function note() {
     var el = document.getElementById('stampLive');
     if (!el) return;
     var t = failed ? (document.documentElement.lang === 'en' ? ' · refresh failed, retrying' : ' · განახლება ვერ მოხერხდა, ვცდი ისევ') : '';
     if (el.textContent !== t) { el.textContent = t; el.style.color = '#a33a2b'; }
+    el.title = failed ? why : '';   // the server's reason, on hover
   }
   function swap(id) {
     if (window.__raBusy && window.__raBusy()) { pending = id; return; }
@@ -107,8 +108,8 @@ $live = static function (string $id): string {
     busy = true;
     fetch('poll.php?have=' + cur, { cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { busy = false; failed = !!j.error; note(); if (j.id && j.id !== cur) swap(j.id); })
-      .catch(function () { busy = false; failed = true; note(); });
+      .then(function (j) { busy = false; failed = !!j.error; why = j.error || ''; note(); if (j.id && j.id !== cur) swap(j.id); })
+      .catch(function (e) { busy = false; failed = true; why = String(e); note(); });
   }
   // the Customer 360 data frame (2026-12-10; hidden since the same day -- the application and person windows take each
   // customer's profile from it): gets every new build (~29MB, ~6MB gzip, about a second of work in the browser), waits
