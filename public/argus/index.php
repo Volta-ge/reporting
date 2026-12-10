@@ -130,10 +130,31 @@ $live = static function (string $id): string {
     var id = c360Next; c360Next = null; c360Loading = true;
     w.__c360Live(id, function () { c360Loading = false; window.__raC360At = Date.now(); });
   }
+  // shared NEW marks (2026-12-10): seen.php holds which new applications someone has opened, for every user of the page;
+  // told at once when this tab opens one, read every 2 s while the tab is on screen (the user: as close to live as
+  // possible -- a tiny file, no database) and every 15 s in a background tab. Not a held-open connection (SSE/long poll):
+  // each would keep a PHP worker busy for as long as the page is open, and the workers serve the whole site.
+  var seenBusy = false;
+  function seen(q) {
+    if (!window.__raShared || (!q && seenBusy)) return;
+    if (!q) seenBusy = true;
+    fetch('seen.php' + (q ? '?' + q : ''), { method: q ? 'POST' : 'GET', cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!q) seenBusy = false;
+        if (j && j.base === 0 && window.__raMaxId) { seen('base=' + window.__raMaxId()); return; }   // the list starts now
+        window.__raShared(j);
+      })
+      .catch(function () { if (!q) seenBusy = false; });
+  }
+  window.__raSeenPost = function (id) { seen('open=' + id); };
+  var seenLast = 0;
+  setInterval(function () { if (!document.hidden || Date.now() - seenLast > 15000) { seenLast = Date.now(); seen(''); } }, 2000);
+  seen('');
   setInterval(poll, 20000);
   setInterval(c360Tick, 1000);
   setInterval(function () { if (pending && !(window.__raBusy && window.__raBusy())) swap(pending); note(); }, 2000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { poll(); seen(''); } });
   poll();
 })('$id');
 </script>

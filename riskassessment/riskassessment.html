@@ -239,7 +239,7 @@ const CLU = __DATA__;
 // ---------------- i18n ----------------
 const T = {
  ka: { title: 'ARGUS · Application Risk & Graph Unified Screening', sub: 'ახალი განაცხადების რისკი და კლიენტებს შორის კავშირები: ვინ ვის უთითებს საკონტაქტოდ, ვის აქვს საერთო ტელეფონი, ანგარიში ან ბრაუზერი. მიზანია, დროულად შევნიშნოთ თაღლითური ჯგუფები და ცუდი გადამხდელები.',
-  stamp: 'მონაცემები: VoltaStoreDB (CRM, განაცხადის ფორმა, სესხები და გადახდები, საიტი) · ', upd: 'განახლდა ', newN: n => `ახალი: ${n}`, newT: 'NEW = განაცხადი, რომელიც ამ ჩანართის გახსნის შემდეგ, ავტომატური განახლებისას დაემატა', newClr: 'ნიშნულების მოხსნა', onlyNew: 'მხოლოდ NEW', light: '☀', dark: '☾', lightT: 'ღია თემა', darkT: 'მუქი თემა',
+  stamp: 'მონაცემები: VoltaStoreDB (CRM, განაცხადის ფორმა, სესხები და გადახდები, საიტი) · ', upd: 'განახლდა ', openedAt: x => `გახსნილია ${x}`, newTS: 'NEW = ახალი განაცხადი (ბოლო 3 დღე), რომელიც ჯერ არავის გაუხსნია. ვინმემ რომ გახსნას, NEW ყველასთან ქრება და ჩანს, როდის გაიხსნა', newN: n => `ახალი: ${n}`, newT: 'NEW = განაცხადი, რომელიც ამ ჩანართის გახსნის შემდეგ, ავტომატური განახლებისას დაემატა', newClr: 'ნიშნულების მოხსნა', onlyNew: 'მხოლოდ NEW', light: '☀', dark: '☾', lightT: 'ღია თემა', darkT: 'მუქი თემა',
   tabApps: 'განაცხადების შეფასება', tabBlack: 'შავი სია', blIntro: 'ცუდი კლიენტები: ვინც ჩვენს სესხს ახლა 30+ დღით აგვიანებს ან ოდესმე 30+ დღით დააგვიანა, ან ვისი განაცხადიც თაღლითობის ეჭვით უარვყავით. ახალი განაცხადისას ჯერ ეს სია შეამოწმეთ.',
   bWhyAll: 'მიზეზი: ყველა', bWhyFraud: 'თაღლითობის ეჭვი', bWhyNow: 'ახლა აგვიანებს 30+ დღე', bWhyPast: 'წარსულში დააგვიანა 30+ დღე',
   bDebtAll: 'ნაშთი: ყველა', bDebtYes: 'აქვს გადაუხდელი ნაშთი', bDebtNo: 'ნაშთი არ აქვს', bRecent: 'ბოლო 3 თვეში ისევ მოგვმართა',
@@ -316,7 +316,7 @@ const T = {
    terms: [['ცუდი გადამხდელი', 'კლიენტი, რომელმაც რომელიმე სესხზე 30 დღეზე მეტით დააგვიანა გადახდა (ახლა ან ოდესმე).'], ['ახლა აგვიანებს', 'კლიენტს ამ წუთას აქვს ვადაგადაცილებული შენატანი; რიცხვი აჩვენებს, რამდენი დღით.'], ['თაღლითობის ეჭვი', 'Volta-მ კლიენტის განაცხადი უარყო მიზეზით „თაღლითობის ეჭვი“ („ხიშნიკი“).'], ['მოვალეთა რეესტრი', 'განაცხადი უარყოფილია, რადგან კლიენტი მოვალეთა რეესტრშია.'], ['ურთიერთ-კონტაქტი', 'ორმა ადამიანმა ერთმანეთი მიუთითა საკონტაქტო პირად: A-მ B-ს ნომერი, B-მ A-სი.'], ['საერთო საკუთარი ნომერი', 'ერთსა და იმავე ნომერს საკუთარ ნომრად რამდენიმე სხვადასხვა პირადი ნომრის მქონე კლიენტი უთითებს.'], ['საერთო ანგარიში', 'საიტის ერთი ანგარიშიდან რამდენიმე სხვადასხვა ადამიანის განაცხადია შევსებული.'], ['საერთო ბრაუზერი', 'ერთი და იმავე ბრაუზერიდან (მოწყობილობიდან) საიტზე სხვადასხვა ანგარიში შევიდა.'], ['ჰაბი', 'ნომერი ან ანგარიში, რომელიც ძალიან ბევრ ადამიანზეა მიბმული. კლასტერებს არ აერთებს და ცალკე სიაშია.'], ['აქტიური ნაშთი', 'აქტიურ სესხებზე დარჩენილი გადასახდელი თანხა.'], ['ვადაგადაცილებული ნაშთი', 'იმ წევრების აქტიური ნაშთი, ვინც ახლა აგვიანებს.'], ['case ID', 'განაცხადის ნომერი CRM-ში.'], ['დუბლიკატი', 'CRM-მა განაცხადი მონიშნა, როგორც იმავე კლიენტის განმეორებითი განაცხადი.']]
   } },
  en: { title: 'ARGUS · Application Risk & Graph Unified Screening', sub: 'Risk of new applications and the links between customers: who lists whom as a contact, who shares a phone, an account or a browser. The goal is to spot fraud rings and bad payers early.',
-  stamp: 'Data: VoltaStoreDB (CRM, application form, loans and payments, website) · ', upd: 'updated ', newN: n => `new: ${n}`, newT: 'NEW = an application that arrived with an automatic refresh after this tab was opened', newClr: 'clear the marks', onlyNew: 'only NEW', light: '☀', dark: '☾', lightT: 'Light theme', darkT: 'Dark theme',
+  stamp: 'Data: VoltaStoreDB (CRM, application form, loans and payments, website) · ', upd: 'updated ', openedAt: x => `opened ${x}`, newTS: 'NEW = a new application (last 3 days) nobody has opened yet; once anyone opens it, NEW goes away for everyone and the time it was opened shows', newN: n => `new: ${n}`, newT: 'NEW = an application that arrived with an automatic refresh after this tab was opened', newClr: 'clear the marks', onlyNew: 'only NEW', light: '☀', dark: '☾', lightT: 'Light theme', darkT: 'Dark theme',
   tabApps: 'Application assessment', tabBlack: 'Black list', blIntro: 'Bad clients: late on one of our loans by 30+ days now or at any time, or an application rejected on suspicion of fraud. Check this list first when a new application comes in.',
   bWhyAll: 'Reason: all', bWhyFraud: 'Suspected fraud', bWhyNow: 'Late 30+ days now', bWhyPast: 'Was late 30+ days',
   bDebtAll: 'Balance: all', bDebtYes: 'Has an unpaid balance', bDebtNo: 'No balance', bRecent: 'Applied again in the last 3 months',
@@ -452,13 +452,51 @@ if (!seenMax) seenMax = maxId;
 // 2026-12-09: an application the user opened is no longer NEW (kept per tab, like the baseline)
 let opened = new Set();
 try { opened = new Set(JSON.parse(sessionStorage.getItem('raOpened') || '[]')); } catch (e) {}
-const markNew = () => A.forEach(a => a.isNew = a.id > seenMax && !opened.has(a.id));
+// shared NEW (2026-12-10, the user: when one person opens a new application, its NEW goes away for everyone): on the live
+// site the refresh script hands over the server's list (seen.php) through __raShared. NEW is then "arrived after the list
+// was started (base case id), within the last 3 days, and nobody has opened it yet"; an opened one shows when it was
+// opened. Without that list (the Artifact, or seen.php not answering) NEW stays per tab as above.
+let SH = null, shSig = '';
+const markNew = () => A.forEach(a => {
+  if (SH) { const s = SH.seen[a.id] || 0; a.seenAt = a.id > SH.base ? s : 0; a.isNew = a.id > SH.base && !s && a.date >= dayMinus(lastDay, 2); }
+  else a.isNew = a.id > seenMax && !opened.has(a.id);
+});
+function seenTime(s) {
+  const d = new Date(s * 1000), p = n => String(n).padStart(2, '0'), hm = p(d.getHours()) + ':' + p(d.getMinutes());
+  const day = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()), now = new Date();
+  return day === now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate()) ? hm : p(d.getDate()) + '.' + p(d.getMonth() + 1) + ' ' + hm;
+}
+const newMark = a => a.isNew ? ` <span class="pill new" title="${esc(t(SH ? 'newTS' : 'newT'))}">NEW</span>`
+  : a.seenAt ? `<div class="mut small">${esc(t('openedAt')(seenTime(a.seenAt)))}</div>` : '';
+// the marks of the rows on screen, in place (no re-render: rows, scroll and an open window stay as they are)
+function paintMarks() {
+  const byId = new Map(A.map(a => [a.id, a]));
+  document.querySelectorAll('#atbl tr[data-a]').forEach(tr => {
+    const a = byId.get(+tr.dataset.a); if (!a) return;
+    tr.classList.toggle('isnew', !!a.isNew);
+    const m = tr.querySelector('.nwm'); if (m) m.innerHTML = newMark(a);
+  });
+  if (document.getElementById('aOnlyNew').checked) applyA(); else paintNew();
+}
+window.__raMaxId = () => maxId;
+window.__raShared = j => {
+  if (!j || typeof j.base !== 'number' || !j.base) return;
+  const seen = {};
+  Object.keys(j.seen || {}).forEach(k => { seen[+k] = +j.seen[k]; });
+  // this tab's own opens that the server has not confirmed yet
+  if (SH) Object.keys(SH.seen).forEach(k => { if (!(k in seen) && SH.seen[k] > Date.now() / 1000 - 60) seen[k] = SH.seen[k]; });
+  const sig = j.base + '|' + Object.keys(seen).sort().join(',');
+  if (SH && sig === shSig) return;
+  SH = { base: j.base, seen }; shSig = sig;
+  markNew(); paintMarks();
+};
 function seenA(a) {
   if (!a.isNew) return;
+  if (SH) { SH.seen[a.id] = a.seenAt = Math.floor(Date.now() / 1000); if (window.__raSeenPost) window.__raSeenPost(a.id); }
   a.isNew = false; opened.add(a.id);
   try { sessionStorage.setItem('raOpened', JSON.stringify([...opened].filter(id => id > seenMax))); } catch (e) {}
   const tr = document.querySelector('#atbl tr[data-a="' + a.id + '"]');
-  if (tr) { tr.classList.remove('isnew'); const pl = tr.querySelector('.pill.new'); if (pl) pl.remove(); }
+  if (tr) { tr.classList.remove('isnew'); const m = tr.querySelector('.nwm'); if (m) m.innerHTML = newMark(a); }
   paintNew();
 }
 markNew();
@@ -663,7 +701,9 @@ function dayMinus(d, n) { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDa
 function paintNew() {
   const nn = A.filter(a => a.isNew).length;
   document.getElementById('aNew').innerHTML = `<b>${esc(t('newN')(nn))}</b>`;
-  document.getElementById('newClr').hidden = !nn;
+  document.getElementById('newClr').hidden = !nn || !!SH;   // shared marks: one person must not clear them for everyone
+  const np = document.querySelector('.newbar .pill.new');
+  if (np && np.setAttribute) { np.title = t(SH ? 'newTS' : 'newT'); np.setAttribute('aria-label', np.title); }
 }
 function applyA() {
   const per = document.getElementById('aDays').value, st = document.getElementById('aSt').value;
@@ -694,7 +734,7 @@ function moreA() {
   const rows = aview.slice(ashown, ashown + 150);
   document.querySelector('#atbl tbody').insertAdjacentHTML('beforeend', rows.map(a => {
     const p = a.p;
-    return `<tr class="row${a.isNew ? ' isnew' : ''}" data-a="${a.id}"><td class="nw"><b>${a.id}</b>${a.isNew ? ` <span class="pill new" title="${esc(t('newT'))}">NEW</span>` : ''}${a.dup ? `<div class="mut small">${t('dup')}</div>` : ''}</td><td class="nw">${a.date}${a.tm ? ` <span class="mut">${a.tm}</span>` : ''}</td><td class="nw"><b>${esc(p.name)}</b>${p.bl ? ` <span class="pill bad">${t('blPill')}</span>` : ''}<div class="mut small">${esc(p.pid)} · ${esc(p.phones)}</div></td><td><span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></td><td class="ww">${sigList(a.as.S)}</td><td class="n">${a.clu ? `<a class="lk" data-oc="${a.clu.id}">#${a.clu.id}</a><div class="mut small">${a.clu.size} ${t('kPeople')}</div>` : '<span class="mut">–</span>'}</td><td>${esc(stName(a.st))}${riskTxt(a)}</td><td class="w">${esc(a.product)}</td><td class="n">${gel(a.amount)}</td><td class="w small">${esc(crmTxt(a))}</td><td class="nw small">${esc(a.manager)}</td></tr>`;
+    return `<tr class="row${a.isNew ? ' isnew' : ''}" data-a="${a.id}"><td class="nw"><b>${a.id}</b><span class="nwm">${newMark(a)}</span>${a.dup ? `<div class="mut small">${t('dup')}</div>` : ''}</td><td class="nw">${a.date}${a.tm ? ` <span class="mut">${a.tm}</span>` : ''}</td><td class="nw"><b>${esc(p.name)}</b>${p.bl ? ` <span class="pill bad">${t('blPill')}</span>` : ''}<div class="mut small">${esc(p.pid)} · ${esc(p.phones)}</div></td><td><span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></td><td class="ww">${sigList(a.as.S)}</td><td class="n">${a.clu ? `<a class="lk" data-oc="${a.clu.id}">#${a.clu.id}</a><div class="mut small">${a.clu.size} ${t('kPeople')}</div>` : '<span class="mut">–</span>'}</td><td>${esc(stName(a.st))}${riskTxt(a)}</td><td class="w">${esc(a.product)}</td><td class="n">${gel(a.amount)}</td><td class="w small">${esc(crmTxt(a))}</td><td class="nw small">${esc(a.manager)}</td></tr>`;
   }).join(''));
   ashown += rows.length;
   const b = document.getElementById('amore'); b.hidden = ashown >= aview.length; b.textContent = t('more')(f(Math.min(150, aview.length - ashown))) + ' (' + t('of')(f(aview.length)) + ')';
