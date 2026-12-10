@@ -533,8 +533,12 @@ function assess(a) {
       if ([...listed].some(i => listedBy.has(i))) S.push(['m', 's_mutual']);
     }
     const rk = c.m.filter(i => P[i].risky && i !== me && !seen.has(i)).length;
-    if (rk > 0) S.push(['m', 's_cluBad', c.id, c.size, c.m.filter(i => P[i].risky && i !== me).length]);
-    else if (!direct.length) S.push(['n0', 's_clu', c.id, c.size]);
+    const rAll = c.m.filter(i => P[i].risky && i !== me).length;
+    // the cluster line is always listed (2026-12-10, the user: it is the way into the cluster window); it raises the level
+    // only when the cluster has risky members not already counted above as direct links -- otherwise it is a neutral line
+    if (rk > 0) S.push(['m', 's_cluBad', c.id, c.size, rAll]);
+    else if (rAll > 0) S.push(['n0', 's_cluBad', c.id, c.size, rAll]);
+    else S.push(['n0', 's_clu', c.id, c.size]);
   }
   const prevLoans = p.loans - (isLoan ? 1 : 0);
   if (!S.some(s => s[0] === 'h' || s[0] === 'm')) { if (prevLoans > 0 && p.maxDelay < 8) S.push(['l', 's_clean', prevLoans]); else if (prevLoans <= 0) S.push(['n', 's_new']); }

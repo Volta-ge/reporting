@@ -29,7 +29,7 @@ final class Customer360Report
         'employment', 'salary', 'extra_income', 'extra_income_amt', 'extra_income_source', 'obligation',
         'obligation_amt', 'apps_n', 'approved_n', 'loans_n', 'single_n', 'rejected_n', 'other_n', 'active_n',
         'active_outstanding', 'active_monthly', 'active_term', 'cur_dpd', 'dpd_sum_all', 'dpd_sum_active',
-        'closed_n', 'closed_clean_n', 'closed_overdue_n', 'max_delay', 'first_app', 'last_app', 'key_type'];
+        'closed_n', 'closed_clean_n', 'closed_overdue_n', 'max_delay', 'first_app', 'last_app', 'key_type', 'contacts'];
     public const A_COLS = ['c', 'id', 'date', 'st', 'status', 'product', 'price', 'legacy', 'rc'];
     public const L_COLS = ['c', 'id', 'issued', 'product', 'price', 'adv', 'sched_total', 'term', 'monthly', 'active', 'outstanding',
         'cur_dpd', 'dpd_sum', 'worst', 'close_date', 'close_kind', 'paid_total', 'penalty_paid', 'legacy', 'ct',
@@ -325,6 +325,7 @@ final class Customer360Report
             $u['key_type'] = preg_match('/^\d{11}$/', (string) $k) ? 'პირადი ნომერი' : (str_starts_with((string) $k, 'C') ? 'მხოლოდ ანგარიში (PID არ არის)' : 'მხოლოდ განაცხადი');
         }
         unset($u);
+        $this->phones($O, $cust);
         foreach ($L as $li => $x) {
             $cust[$x['key']]['loans'][] = $li;
         }
@@ -359,6 +360,163 @@ final class Customer360Report
         unset($u);
 
         return ['O' => $O, 'L' => $L, 'cust' => $cust];
+    }
+
+    // ================= phones (build.py, 2026-12-10) =================
+    // Own phones and the contact persons' numbers ("599123456 (relation: name) | ..."), the user: "საკუთარი ტელეფონი და
+    // საკონტაქტო პირების ნომრები (ურთიერთობა: სახელი)". Same sources as Risk Assessment: the application form (family /
+    // friend / coworker + an extra own number), the call interview (extra own number + two references), the CRM customer
+    // contacts ('self' = own) and the old-CRM profile phone1..4. Account-based sources only when exactly one person ever
+    // applied from that account. Ordering matches build.py exactly.
+    private const REL_CODE = ['relative' => 'ნათესავი', 'parent' => 'მშობელი', 'sibling' => 'და/ძმა', 'friend' => 'მეგობარი',
+        'colleague' => 'კოლეგა', 'neighbour' => 'მეზობელი', 'child' => 'შვილი', 'spouse' => 'მეუღლე', 'other' => 'სხვა',
+        'employer' => 'დამსაქმებელი'];
+    private const FAMILY = ['დედა' => true, 'მამა' => true, 'და' => true, 'ძმა' => true, 'ბებია' => true, 'ბაბუა' => true];
+
+    private function phones(array $O, array &$cust): void
+    {
+        $appKey = $appN = $cidKeys = [];
+        foreach ($O as $o) {
+            $appKey[$o['id']] = $o['key'];
+            $appN[$o['id']] = (int) $o['id'];
+            if ($o['cid'] !== '' && $o['cid'] !== 'NULL') {
+                $cidKeys[$o['cid']][$o['key']] = true;
+            }
+        }
+        $oneKey = [];
+        foreach ($cidKeys as $cid => $ks) {
+            if (count($ks) === 1) {
+                $oneKey[$cid] = (string) array_key_first($ks);
+            }
+        }
+        unset($cidKeys);
+        $own = $cts = [];
+        $opt = static fn ($v): string => $v === null || $v === 'NULL' ? '' : (string) $v;
+        $addCt = static function (string $k, int $prio, int $oid, string $p, string $rel, string $nm) use (&$cts): void {
+            $cts[$k][] = [$prio, -$oid, $p, $rel !== '' ? $rel : 'საკონტაქტო პირი', self::cut(self::clean($nm), 60)];
+        };
+
+        $W = [];
+        foreach ($this->q("SELECT order_id, field_code, field_value v FROM volta_application_data WHERE field_code IN
+                ('family_phone','friend_phone','coworker_phone','family_contact','friend_contact','coworker_info','family_membertype','foreign_number')
+                ORDER BY id") as $r) {
+            $oid = (string) $r['order_id'];
+            if (isset($appKey[$oid])) {
+                $W[$oid][$r['field_code']] ??= $opt($r['v']);
+            }
+        }
+        foreach ($W as $oid => $w) {
+            $k = $appKey[$oid];
+            $mt = trim($w['family_membertype'] ?? '');
+            foreach ([['family', 'family_contact', isset(self::FAMILY[$mt]) ? $mt : 'ოჯახის წევრი'], ['friend', 'friend_contact', 'მეგობარი'],
+                    ['coworker', 'coworker_info', 'კოლეგა']] as [$f, $nmc, $rel]) {
+                foreach (self::phonesIn($w[$f . '_phone'] ?? '') as $p) {
+                    $addCt($k, 0, $appN[$oid], $p, $rel, $w[$nmc] ?? '');
+                }
+            }
+            foreach (self::phonesIn($w['foreign_number'] ?? '') as $p) {
+                $own[$k][] = [0, $appN[$oid], $p];
+            }
+        }
+        unset($W);
+        foreach ($this->q('SELECT installment_id order_id, foreign_phone_actual own_extra, ref1_name, ref1_phone, ref1_relation,
+                ref2_name, ref2_phone, ref2_relation FROM crm_call_interviews ORDER BY id') as $r) {
+            $oid = (string) $r['order_id'];
+            $k = $appKey[$oid] ?? null;
+            if ($k === null) {
+                continue;
+            }
+            foreach (self::phonesIn($opt($r['own_extra'])) as $p) {
+                $own[$k][] = [1, $appN[$oid], $p];
+            }
+            foreach (['1', '2'] as $j) {
+                foreach (self::phonesIn($opt($r['ref' . $j . '_phone'])) as $p) {
+                    $addCt($k, 1, $appN[$oid], $p, self::REL_CODE[$opt($r['ref' . $j . '_relation'])] ?? '', $opt($r['ref' . $j . '_name']));
+                }
+            }
+        }
+        foreach ($this->q("SELECT customer_id, kind, value, relation, label FROM crm_customer_contacts WHERE active=1 OR active IS NULL ORDER BY id") as $r) {
+            $k = $oneKey[(string) $r['customer_id']] ?? null;
+            if ($k === null || $r['kind'] !== 'phone') {
+                continue;
+            }
+            foreach (self::phonesIn($opt($r['value'])) as $p) {
+                if ($r['relation'] === 'self') {
+                    $own[$k][] = [2, 0, $p];
+                } else {
+                    $addCt($k, 2, 0, $p, self::REL_CODE[$opt($r['relation'])] ?? '', $opt($r['label']));
+                }
+            }
+        }
+        foreach ($this->q('SELECT customer_id, phone1, rel1, phone2, rel2, phone3, rel3, phone4, rel4 FROM crm_customer_profile ORDER BY id') as $r) {
+            $k = $oneKey[(string) $r['customer_id']] ?? null;
+            if ($k === null) {
+                continue;
+            }
+            for ($i = 1; $i <= 4; $i++) {
+                $rel = self::clean($opt($r['rel' . $i]));
+                foreach (self::phonesIn($opt($r['phone' . $i])) as $p) {
+                    $addCt($k, 3, 0, $p, ($rel === 'არ მყავს' || $rel === 'არმყავს') ? '' : self::cut($rel, 40), '');
+                }
+            }
+        }
+
+        foreach ($cust as $k => &$u) {
+            $ph = $u['phones'];                                   // number => true, in application order
+            if (isset($own[$k])) {
+                $x = $own[$k];
+                sort($x);
+                foreach ($x as [, , $p]) {
+                    $ph[$p] ??= true;
+                }
+            }
+            $u['phones'] = $ph;
+            $best = [];
+            if (isset($cts[$k])) {
+                $x = $cts[$k];
+                usort($x, static fn ($a, $b) => [$a[0], $a[1], $a[2], $a[3], $a[4]] <=> [$b[0], $b[1], $b[2], $b[3], $b[4]]);
+                foreach ($x as [, , $p, $rel, $nm]) {
+                    if (isset($ph[$p])) {
+                        continue;
+                    }
+                    if (!isset($best[$p])) {
+                        $best[$p] = [$rel, $nm];
+                    } elseif ($best[$p][1] === '' && $nm !== '') {
+                        $best[$p][1] = $nm;
+                    }
+                }
+            }
+            $lines = [];
+            foreach ($best as $p => [$rel, $nm]) {
+                $lines[] = $p . ' (' . $rel . ($nm !== '' ? ': ' . $nm : '') . ')';
+            }
+            $u['contacts'] = implode(' | ', $lines);
+        }
+        unset($u);
+    }
+
+    /** every Georgian mobile number typed in a field (build.py phones_in) */
+    private static function phonesIn(string $v): array
+    {
+        $out = [];
+        preg_match_all('/\d[\d\s\-]{7,15}\d/u', str_replace('+', ' ', $v), $m);
+        foreach ($m[0] as $d) {
+            $d = preg_replace('/\D/', '', $d);
+            if (str_starts_with($d, '995')) {
+                $d = substr($d, 3);
+            }
+            if (strlen($d) === 9 && $d[0] === '5' && count(array_unique(str_split(substr($d, 1)))) > 2
+                && !in_array($d, ['512345678', '598765432', '501234567'], true)) {
+                $out[] = $d;
+            }
+        }
+        return $out;
+    }
+
+    /** first $n characters (no mbstring on the server) */
+    private static function cut(string $v, int $n): string
+    {
+        return preg_match('/^.{' . $n . '}/us', $v, $m) ? $m[0] : $v;
     }
 
     // ================= analysis (analysis.py) =================
@@ -693,7 +851,7 @@ final class Customer360Report
                 $u['single_n'], $u['rejected_n'], $u['other_n'], $u['active_n'], round($u['active_outstanding'], 2),
                 round($u['active_monthly'], 2), $u['active_term'], (int) $u['cur_dpd'], (int) $u['dpd_sum_all'], (int) $u['dpd_sum_active'],
                 $u['closed_n'], $u['closed_clean_n'], $u['closed_overdue_n'], (int) $u['max_delay'], self::ymd($u['first_app']),
-                self::ymd($u['last_app']), $u['key_type']];
+                self::ymd($u['last_app']), $u['key_type'], $u['contacts']];
         }
         $prod = [];
         $pi = function (string $name) use (&$prod): int {

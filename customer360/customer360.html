@@ -83,6 +83,7 @@
   #list tbody tr{cursor:pointer}
   #list tbody tr:hover td{background:var(--hover)}
   td.nm{font-weight:600;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+  td.ph{white-space:nowrap}td.ct{min-width:230px;font-size:.92em;line-height:1.35}.ctl{white-space:nowrap}.kv .ctl{white-space:normal}.ctp{font-variant-numeric:tabular-nums}.ctr{color:var(--muted)}
   .z{color:var(--muted)}
   .pill{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;font-family:var(--f-num)}
   .p-good{background:var(--good-soft);color:var(--good)} .p-bad{background:var(--bad-soft);color:var(--bad)}
@@ -246,11 +247,11 @@
       f_never:'არასდროს მიუღია სესხი', f_rejected:'ერთხელ მაინც უარყოფილი',
       o_lastloan:'ბოლოს აღებული სესხი ↓', o_out:'ვალდებულება ↓', o_dpd:'მიმდინარე DPD ↓', o_dpdsum:'DPD ჯამი ↓', o_apps:'განაცხადები ↓', o_loans:'სესხები ↓', o_last:'ბოლო განაცხადი ↓', o_name:'სახელი (ა–ჰ)',
       xlsx:'⇩ Excel (ფილტრის მიხედვით)', xlsxBusy:'მზადდება…', prev:'← წინა', next:'შემდეგი →', nclients:'კლიენტი', none:'ამ ფილტრით კლიენტი ვერ მოიძებნა.',
-      h_name:'სახელი, გვარი', h_pid:'პირადი ნომერი', h_phone:'ტელეფონი', h_apps:'განაცხ.', h_appr:'დადასტ.', h_rej:'უარყ.', h_act:'აქტიური', h_out:'ვალდებულება ₾', h_mon:'თვეში ₾',
+      h_name:'სახელი, გვარი', h_pid:'პირადი ნომერი', h_phone:'საკუთარი ტელეფონი', h_ct:'საკონტაქტო პირების ნომრები', h_apps:'განაცხ.', h_appr:'დადასტ.', h_rej:'უარყ.', h_act:'აქტიური', h_out:'ვალდებულება ₾', h_mon:'თვეში ₾',
       h_dpd:'DPD ახლა', h_dpdsum:'DPD ჯამი', h_closed:'დახურული', h_clean:'სუფთად', noname:'(სახელი არ არის)', loadingData:'მონაცემები იტვირთება… (დაახლოებით ნახევარი წუთი)', st_loading:'ახალი მონაცემები იტვირთება…', st_done:'განახლდა', st_err:'ახალი მონაცემები ვერ ჩაიტვირთა:',
       close:'დახურვა ×', pidl:'პირადი №', firstapp:'პირველი განაცხადი',
       s1:'1. პირადი ინფორმაცია', s2:'2. დასაქმება და შემოსავალი', s3:'3. Volta-სთან ურთიერთობის ისტორია',
-      pf_name:'სახელი და გვარი', pf_pid:'პირადი ნომერი', pf_gender:'სქესი', pf_dob:'დაბადების თარიღი', pf_phone:'ტელეფონი', pf_fact:'ფაქტობრივი / საცხოვრებელი მისამართი', pf_ship:'მიტანის მისამართი',
+      pf_name:'სახელი და გვარი', pf_pid:'პირადი ნომერი', pf_gender:'სქესი', pf_dob:'დაბადების თარიღი', pf_phone:'საკუთარი ტელეფონი', pf_ct:'საკონტაქტო პირების ნომრები', ct_more:'კიდევ', pf_fact:'ფაქტობრივი / საცხოვრებელი მისამართი', pf_ship:'მიტანის მისამართი',
       pf_work:'სამუშაო ადგილი', pf_pos:'თანამდებობა', pf_emp:'დასაქმების ტიპი', pf_sal:'ხელფასი', pf_extra:'დამატებითი შემოსავალი', pf_obl:'ფინანსური ვალდებულებები', pf_oblamt:'ვალდებულებების ოდენობა (თვეში)',
       pf_apps:'მოთხოვნილი განაცხადი', pf_appr:'დადასტურებული', pf_single:'ერთჯერადი', pf_rej:'უარყოფილი (Volta)', pf_other:'სხვა (კლიენტის უარი, მოლოდინი…)', pf_act:'აქტიური სესხი',
       pf_out:'მიმდინარე ვალდებულება', pf_mon:'ყოველთვიური გადასახადი', pf_term:'ვადა (თვე), აქტიური', pf_dpd:'მიმდინარე DPD', pf_dpdsum:'DPD ჯამი, ყველა სესხი', pf_closed:'დახურული სესხი', pf_clean:'დახურული ვადაგადაცილების გარეშე', incl:'მ.შ.',
@@ -268,11 +269,11 @@
       f_never:'Never got a loan', f_rejected:'Rejected at least once',
       o_lastloan:'Latest loan taken ↓', o_out:'Outstanding ↓', o_dpd:'Current DPD ↓', o_dpdsum:'DPD total ↓', o_apps:'Applications ↓', o_loans:'Loans ↓', o_last:'Last application ↓', o_name:'Name (A–Z)',
       xlsx:'⇩ Excel (current filter)', xlsxBusy:'Preparing…', prev:'← Previous', next:'Next →', nclients:'customers', none:'No customers match this filter.',
-      h_name:'Name', h_pid:'Personal no.', h_phone:'Phone', h_apps:'Apps', h_appr:'Approved', h_rej:'Rejected', h_act:'Active', h_out:'Outstanding ₾', h_mon:'Monthly ₾',
+      h_name:'Name', h_pid:'Personal no.', h_phone:'Own phone', h_ct:'Contact persons\' numbers', h_apps:'Apps', h_appr:'Approved', h_rej:'Rejected', h_act:'Active', h_out:'Outstanding ₾', h_mon:'Monthly ₾',
       h_dpd:'DPD now', h_dpdsum:'DPD total', h_closed:'Closed', h_clean:'Clean', noname:'(no name)', loadingData:'Loading data… (about half a minute)', st_loading:'Loading fresh data…', st_done:'Updated', st_err:'Fresh data could not be loaded:',
       close:'Close ×', pidl:'Personal no.', firstapp:'First application',
       s1:'1. Personal information', s2:'2. Employment and income', s3:'3. History with Volta',
-      pf_name:'Full name', pf_pid:'Personal number', pf_gender:'Gender', pf_dob:'Date of birth', pf_phone:'Phone', pf_fact:'Actual / residential address', pf_ship:'Delivery address',
+      pf_name:'Full name', pf_pid:'Personal number', pf_gender:'Gender', pf_dob:'Date of birth', pf_phone:'Own phone', pf_ct:'Contact persons\' numbers', ct_more:'more', pf_fact:'Actual / residential address', pf_ship:'Delivery address',
       pf_work:'Workplace', pf_pos:'Position', pf_emp:'Employment type', pf_sal:'Salary', pf_extra:'Additional income', pf_obl:'Financial obligations', pf_oblamt:'Obligations amount (monthly)',
       pf_apps:'Applications submitted', pf_appr:'Approved', pf_single:'single-payment', pf_rej:'Rejected (Volta)', pf_other:'Other (client declined, pending…)', pf_act:'Active loans',
       pf_out:'Current outstanding', pf_mon:'Monthly payment', pf_term:'Term (months), active', pf_dpd:'Current DPD', pf_dpdsum:'DPD total, all loans', pf_closed:'Closed loans', pf_clean:'Closed without delay', incl:'incl.',
@@ -314,7 +315,7 @@
     L.forEach(function(r,i){ (lOf[r[l.c]] || (lOf[r[l.c]]=[])).push(i); });
     hay = C.map(function(r,i){
       var ids = (aOf[i]||[]).map(function(j){ return A[j][a.id] + ' ' + (A[j][a.legacy]||''); }).join(' ');
-      return (r[c.name]+' '+r[c.pid]+' '+r[c.phones]+' '+ids).toLowerCase();
+      return (r[c.name]+' '+r[c.pid]+' '+r[c.phones]+' '+(r[c.contacts]||'')+' '+ids).toLowerCase();
     });
     // issue date of each customer's most recent loan ('' = never had one), for the default sort
     lastLoan = C.map(function(_,i){ var d=''; (lOf[i]||[]).forEach(function(j){ var v=L[j][l.issued]||''; if(v>d) d=v; }); return d; });
@@ -483,8 +484,8 @@
     segEl.setAttribute('aria-label',LANG==='ka'?'ფილტრი':'Filter'); sortEl.setAttribute('aria-label',LANG==='ka'?'დალაგება':'Sort');
     document.getElementById('xlsx').textContent=t('xlsx');
     document.getElementById('prev').textContent=t('prev'); document.getElementById('next').textContent=t('next');
-    document.getElementById('listHead').innerHTML=['h_name','h_pid','h_phone','h_apps','h_appr','h_rej','h_act','h_out','h_mon','h_dpd','h_dpdsum','h_closed','h_clean']
-      .map(function(k,i){return '<th'+(i>=3?' class="n"':'')+'>'+t(k)+'</th>'}).join('')+'<th>'+as('h_rec')+'</th>';
+    document.getElementById('listHead').innerHTML=['h_name','h_pid','h_phone','h_ct','h_apps','h_appr','h_rej','h_act','h_out','h_mon','h_dpd','h_dpdsum','h_closed','h_clean']
+      .map(function(k,i){return '<th'+(i>=4?' class="n"':'')+'>'+t(k)+'</th>'}).join('')+'<th>'+as('h_rec')+'</th>';
     var dots='…';
     var kp= !ready ? [[t('k_cust'),dots,''],[t('k_act'),dots,''],[t('k_out'),dots,''],[t('k_dpd'),dots,''],[t('k_dpd30'),dots,''],[t('k_closed'),dots,'']] :
            [[t('k_cust'),fm(C.length),fm(A.length)+' '+t('k_apps')],[t('k_act'),fm(withActive),fm(actLoans)+' '+t('k_actl')],[t('k_out'),'₾'+fm(out),t('k_outd')],
@@ -505,17 +506,17 @@
     try{ localStorage.setItem('c360v2', JSON.stringify({seg:segSel, sort:sortSel})); }catch(e){}
   }
   function render(){
-    if(!ready){ document.querySelector('#list tbody').innerHTML='<tr><td colspan="14" class="loading">'+esc(t('loadingData'))+'</td></tr>'; document.getElementById('count').textContent=''; document.getElementById('pg').textContent=''; return; }
+    if(!ready){ document.querySelector('#list tbody').innerHTML='<tr><td colspan="15" class="loading">'+esc(t('loadingData'))+'</td></tr>'; document.getElementById('count').textContent=''; document.getElementById('pg').textContent=''; return; }
     var pages=Math.max(1,Math.ceil(view.length/PER)); if(page>=pages)page=pages-1;
     var rows=view.slice(page*PER,(page+1)*PER).map(function(i){
       var r=C[i];
-      return '<tr tabindex="0" data-i="'+i+'"><td class="nm">'+esc(r[c.name]||t('noname'))+'</td><td class="n">'+esc(r[c.pid]||'—')+'</td><td class="n">'+esc((r[c.phones]||'').split(' | ')[0]||'')+'</td>'+
+      return '<tr tabindex="0" data-i="'+i+'"><td class="nm">'+esc(r[c.name]||t('noname'))+'</td><td class="n">'+esc(r[c.pid]||'—')+'</td><td class="n ph">'+(r[c.phones]||'').split(' | ').map(esc).join('<br>')+'</td><td class="ct">'+ctCell(r[c.contacts],3)+'</td>'+
         '<td class="n">'+r[c.apps_n]+'</td><td class="n">'+z(r[c.approved_n])+'</td><td class="n">'+z(r[c.rejected_n])+'</td>'+
         '<td class="n">'+z(r[c.active_n])+'</td><td class="n">'+z(r[c.active_outstanding])+'</td><td class="n">'+z(r[c.active_monthly])+'</td>'+
         '<td class="n">'+dpdPill(r[c.cur_dpd])+'</td><td class="n">'+z(r[c.dpd_sum_all])+'</td><td class="n">'+z(r[c.closed_n])+'</td><td class="n">'+z(r[c.closed_clean_n])+'</td>'+
         '<td><span class="pill '+REC_CLS[ASM[i].rec]+'">'+esc(as(ASM[i].rec))+'</span></td></tr>';
     }).join('');
-    document.querySelector('#list tbody').innerHTML = rows || '<tr><td colspan="14" class="loading">'+esc(t('none'))+'</td></tr>';
+    document.querySelector('#list tbody').innerHTML = rows || '<tr><td colspan="15" class="loading">'+esc(t('none'))+'</td></tr>';
     document.getElementById('count').textContent = fm(view.length)+' '+t('nclients');
     document.getElementById('pg').textContent = (page+1)+' / '+pages;
     document.getElementById('prev').disabled = page===0; document.getElementById('next').disabled = page>=pages-1;
@@ -539,7 +540,7 @@
     var act=lo.filter(function(x){return x[l.active]}), cl=lo.filter(function(x){return !x[l.active]});
     var h='<div class="sheet-h"><div><h2 id="pname">'+esc(r[c.name]||t('noname'))+'</h2><div class="meta"><span>'+t('pidl')+' '+esc(r[c.pid]||'—')+'</span><span>'+esc(tv(r[c.key_type]))+'</span><span>'+t('firstapp')+' '+esc(r[c.first_app])+'</span></div></div><button class="x" id="closeP" type="button">'+t('close')+'</button></div>';
     h+=asmHtml(i);
-    h+='<div class="sec"><h3>'+t('s1')+'</h3>'+kv([[t('pf_name'),esc(r[c.name])],[t('pf_pid'),esc(r[c.pid])],[t('pf_gender'),esc(tv(r[c.gender]))],[t('pf_dob'),esc(r[c.dob])],[t('pf_phone'),esc(r[c.phones])],[t('pf_fact'),esc(r[c.fact_addr])],[t('pf_ship'),esc(r[c.ship_addr])]])+'</div>';
+    h+='<div class="sec"><h3>'+t('s1')+'</h3>'+kv([[t('pf_name'),esc(r[c.name])],[t('pf_pid'),esc(r[c.pid])],[t('pf_gender'),esc(tv(r[c.gender]))],[t('pf_dob'),esc(r[c.dob])],[t('pf_phone'),(r[c.phones]||'').split(' | ').map(esc).join(', ')],[t('pf_ct'),ctCell(r[c.contacts])],[t('pf_fact'),esc(r[c.fact_addr])],[t('pf_ship'),esc(r[c.ship_addr])]])+'</div>';
     h+='<div class="sec"><h3>'+t('s2')+'</h3>'+kv([[t('pf_work'),esc(r[c.work_place])],[t('pf_pos'),esc(r[c.position])],[t('pf_emp'),esc(tv(r[c.employment]))],
       [t('pf_sal'),r[c.salary]?esc(r[c.salary])+' ₾':''],[t('pf_extra'),esc(tv(r[c.extra_income]))+(r[c.extra_income_amt]?' · '+money(r[c.extra_income_amt]):'')+(r[c.extra_income_source]?' · '+esc(tv(r[c.extra_income_source])):'')],
       [t('pf_obl'),esc(tv(r[c.obligation]))],[t('pf_oblamt'),money(r[c.obligation_amt])]])+'</div>';
@@ -573,6 +574,16 @@
   var XL='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', xlP=null;
   function loadXL(){ if(window.ExcelJS) return Promise.resolve(window.ExcelJS); if(xlP) return xlP;
     xlP=new Promise(function(res,rej){ var s=document.createElement('script'); s.src=XL; s.onload=function(){res(window.ExcelJS)}; s.onerror=function(){xlP=null;rej(new Error('ExcelJS'))}; document.head.appendChild(s); }); return xlP; }
+  // contact persons' numbers (2026-12-10): "599123456 (relation: name) | ..." -- own phones are in c.phones
+  var REL_EN={'ნათესავი':'Relative','მშობელი':'Parent','და/ძმა':'Sibling','მეგობარი':'Friend','კოლეგა':'Colleague','მეზობელი':'Neighbour',
+    'შვილი':'Child','მეუღლე':'Spouse','სხვა':'Other','დამსაქმებელი':'Employer','დედა':'Mother','მამა':'Father','და':'Sister','ძმა':'Brother',
+    'ბებია':'Grandmother','ბაბუა':'Grandfather','ოჯახის წევრი':'Family member','საკონტაქტო პირი':'Contact person','თანამშრომელი':'Coworker'};
+  function ctList(v){ return (v||'').split(' | ').filter(Boolean).map(function(x){ var m=/^(\d+) \(([^:)]*)(?:: (.*))?\)$/.exec(x);
+    if(!m) return {p:x,rel:'',nm:''}; return {p:m[1],rel:LANG==='ka'?m[2]:(REL_EN[m[2]]||m[2]),nm:m[3]||''}; }); }
+  function ctTxt(o){ return o.p+(o.rel||o.nm?' ('+o.rel+(o.nm?': '+o.nm:'')+')':''); }
+  function ctCell(v,max){ var L2=ctList(v); if(!L2.length) return ''; var sh=max?L2.slice(0,max):L2;
+    return sh.map(function(o){ return '<div class="ctl"><span class="ctp">'+esc(o.p)+'</span> <span class="ctr">('+esc(o.rel)+(o.nm?': '+esc(o.nm):'')+')</span></div>'; }).join('')+
+      (max&&L2.length>max?'<div class="ctr">+'+(L2.length-max)+' '+esc(t('ct_more'))+'</div>':''); }
   function sheetOf(wb,name,head,rows,widths){
     var ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]});
     ws.addRow(head); rows.forEach(function(r){ ws.addRow(r); });
@@ -580,6 +591,7 @@
     head.forEach(function(_,k){ ws.getColumn(k+1).width=widths[k]||14; });
     ws.autoFilter={from:{row:1,column:1},to:{row:1,column:head.length}};
     for(var i=2;i<=rows.length+1;i++){ ws.getRow(i).font={name:'Arial',size:9}; }
+    head.forEach(function(h,k){ if(/საკონტაქტო|Contact persons/.test(h)) ws.getColumn(k+1).alignment={wrapText:true,vertical:'top'}; });
   }
   function saveBlob(blob,fn){
     function fb(){ var u=URL.createObjectURL(blob), x=document.createElement('a'); x.href=u; x.download=fn; document.body.appendChild(x); x.click(); x.remove(); setTimeout(function(){URL.revokeObjectURL(u)},1000); }
@@ -587,10 +599,10 @@
     fb();
   }
   var XH = {
-    ka:{c:['პირადი ნომერი','სახელი, გვარი','სქესი','დაბადების თარიღი','ტელეფონი','ფაქტობრივი მისამართი','მიტანის მისამართი','სამუშაო ადგილი','თანამდებობა','დასაქმების ტიპი','ხელფასი','დამატებითი შემოსავალი','დამ. შემოსავლის თანხა','ფინანსური ვალდებულება','ვალდებულება თვეში ₾','განაცხადი','დადასტურებული','უარყოფილი','სხვა','აქტიური სესხი','მიმდინარე ვალდებულება ₾','ყოველთვიური ₾','ვადა (თვე)','მიმდინარე DPD','DPD ჯამი','დახურული','დახურული სუფთად','დახურული ვადაგად.','მაქს. დაგვიანება','პირველი განაცხადი','ბოლო განაცხადი','იდენტიფიკაცია'],
+    ka:{c:['პირადი ნომერი','სახელი, გვარი','სქესი','დაბადების თარიღი','საკუთარი ტელეფონი','საკონტაქტო პირების ნომრები (ურთიერთობა: სახელი)','ფაქტობრივი მისამართი','მიტანის მისამართი','სამუშაო ადგილი','თანამდებობა','დასაქმების ტიპი','ხელფასი','დამატებითი შემოსავალი','დამ. შემოსავლის თანხა','ფინანსური ვალდებულება','ვალდებულება თვეში ₾','განაცხადი','დადასტურებული','უარყოფილი','სხვა','აქტიური სესხი','მიმდინარე ვალდებულება ₾','ყოველთვიური ₾','ვადა (თვე)','მიმდინარე DPD','DPD ჯამი','დახურული','დახურული სუფთად','დახურული ვადაგად.','მაქს. დაგვიანება','პირველი განაცხადი','ბოლო განაცხადი','იდენტიფიკაცია'],
         l:['პირადი ნომერი','სახელი, გვარი','ქეისი','ძველი №','პროდუქტი','გაცემის თარიღი','სტატუსი','დახურვის თარიღი','შედეგი','ფასი ₾','ავანსი ₾','გრაფიკის ჯამი ₾','ვადა (თვე)','ყოველთვიური ₾','დარჩენილი ₾','მიმდინარე DPD','DPD ჯამი','მაქს. დაგვიანება','გადახდილი სულ ₾','მ.შ. ჯარიმა ₾'],
         a:['პირადი ნომერი','სახელი, გვარი','ქეისი','ძველი №','თარიღი','სტატუსი','პროდუქტი','ფასი ₾'], sh:['კლიენტები','სესხები','განაცხადები'], act:'აქტიური', cl:'დახურული'},
-    en:{c:['Personal no.','Name','Gender','Date of birth','Phone','Actual address','Delivery address','Workplace','Position','Employment type','Salary','Additional income','Additional income ₾','Financial obligations','Obligations monthly ₾','Applications','Approved','Rejected','Other','Active loans','Outstanding ₾','Monthly ₾','Term (months)','Current DPD','DPD total','Closed','Closed clean','Closed with delay','Max delay','First application','Last application','Identified by'],
+    en:{c:['Personal no.','Name','Gender','Date of birth','Own phone','Contact persons\' numbers (relation: name)','Actual address','Delivery address','Workplace','Position','Employment type','Salary','Additional income','Additional income ₾','Financial obligations','Obligations monthly ₾','Applications','Approved','Rejected','Other','Active loans','Outstanding ₾','Monthly ₾','Term (months)','Current DPD','DPD total','Closed','Closed clean','Closed with delay','Max delay','First application','Last application','Identified by'],
         l:['Personal no.','Name','Case','Old no.','Product','Issued','Status','Closed on','Result','Price ₾','Advance ₾','Schedule total ₾','Term (months)','Monthly ₾','Remaining ₾','Current DPD','DPD total','Max delay','Paid total ₾','of which penalty ₾'],
         a:['Personal no.','Name','Case','Old no.','Date','Status','Product','Price ₾'], sh:['Customers','Loans','Applications'], act:'Active', cl:'Closed'}
   };
@@ -601,8 +613,8 @@
     loadXL().then(function(ExcelJS){
       var wb=new ExcelJS.Workbook(), set={};
       view.forEach(function(i){ set[i]=1; });
-      sheetOf(wb,H.sh[0],H.c.concat(AS[LANG].x), view.map(function(i){ var r=C[i], s=ASM[i]; return [r[c.pid],r[c.name],tv(r[c.gender]),r[c.dob],r[c.phones],r[c.fact_addr],r[c.ship_addr],r[c.work_place],r[c.position],tv(r[c.employment]),r[c.salary],tv(r[c.extra_income]),r[c.extra_income_amt],tv(r[c.obligation]),r[c.obligation_amt],r[c.apps_n],r[c.approved_n],r[c.rejected_n],r[c.other_n],r[c.active_n],r[c.active_outstanding],r[c.active_monthly],r[c.active_term],r[c.cur_dpd],r[c.dpd_sum_all],r[c.closed_n],r[c.closed_clean_n],r[c.closed_overdue_n],r[c.max_delay],r[c.first_app],r[c.last_app],tv(r[c.key_type]),as(s.typeKey),as(s.grade),as(s.risk),as(s.rec)]; }),
-        [14,24,7,11,14,30,30,24,16,12,9,10,10,10,10,8,8,8,7,8,11,10,8,8,8,8,8,8,8,11,11,14,22,12,12,16]);
+      sheetOf(wb,H.sh[0],H.c.concat(AS[LANG].x), view.map(function(i){ var r=C[i], s=ASM[i]; return [r[c.pid],r[c.name],tv(r[c.gender]),r[c.dob],(r[c.phones]||'').split(' | ').join(', '),ctList(r[c.contacts]).map(ctTxt).join('\n'),r[c.fact_addr],r[c.ship_addr],r[c.work_place],r[c.position],tv(r[c.employment]),r[c.salary],tv(r[c.extra_income]),r[c.extra_income_amt],tv(r[c.obligation]),r[c.obligation_amt],r[c.apps_n],r[c.approved_n],r[c.rejected_n],r[c.other_n],r[c.active_n],r[c.active_outstanding],r[c.active_monthly],r[c.active_term],r[c.cur_dpd],r[c.dpd_sum_all],r[c.closed_n],r[c.closed_clean_n],r[c.closed_overdue_n],r[c.max_delay],r[c.first_app],r[c.last_app],tv(r[c.key_type]),as(s.typeKey),as(s.grade),as(s.risk),as(s.rec)]; }),
+        [14,24,7,11,14,46,30,30,24,16,12,9,10,10,10,10,8,8,8,7,8,11,10,8,8,8,8,8,8,8,11,11,14,22,12,12,16]);
       sheetOf(wb,H.sh[1],H.l, L.filter(function(x){return set[x[l.c]]}).map(function(x){ var r=C[x[l.c]]; return [r[c.pid],r[c.name],x[l.id],x[l.legacy],P[x[l.product]],x[l.issued],x[l.active]?H.act:H.cl,x[l.close_date],tv(x[l.close_kind]),x[l.price],x[l.adv],x[l.sched_total],x[l.term],x[l.monthly],x[l.outstanding],x[l.active]?x[l.cur_dpd]:null,x[l.dpd_sum],x[l.worst],x[l.paid_total],x[l.penalty_paid]]; }),
         [14,24,9,9,40,11,10,11,26,9,9,10,8,10,10,8,8,8,10,9]);
       sheetOf(wb,H.sh[2],H.a, A.filter(function(x){return set[x[a.c]]}).map(function(x){ var r=C[x[a.c]]; return [r[c.pid],r[c.name],x[a.id],x[a.legacy],x[a.date],stl(x[a.st]),P[x[a.product]],x[a.price]]; }),
