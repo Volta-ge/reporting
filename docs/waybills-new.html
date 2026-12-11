@@ -3267,6 +3267,30 @@ function drawTrend(svg, buckets, keys){
     return "<td class='num"+red+"'><button type='button' class='ic-num-link' data-idx='"+idx+"' data-field='"+field+"'>"+qtyText(x, field)+"</button></td>";
   }
 
+  function footNum(x, field, cls){
+    if (x === null || x === undefined) return "<td class='num pivot-zero"+(cls?" "+cls:"")+"'>—</td>";
+    const red = x < 0 && !RETURN_FIELDS[field] ? " owb-neg" : "";
+    return "<td class='num"+red+(cls?" "+cls:"")+"'>"+qtyText(x, field)+"</td>";
+  }
+  function renderFoot(){
+    const foot = document.getElementById("icFoot");
+    if (!filtered.length){ foot.innerHTML = ""; return; }
+    const sum = f => filtered.reduce((s,m)=>{ const v=f(m); return v===null||v===undefined?s:s+v; }, 0);
+    foot.innerHTML = "<tr>"+
+      "<td colspan='2'>"+escapeHtml(t("icLinesTotal"))+"</td>"+
+      footNum(round1(sum(m=>m.purchaseQty||0)), "purchaseQty") +
+      footNum(round1(sum(m=>m.vendorReturnQty||0)), "vendorReturnQty") +
+      footNum(round1(sum(m=>m.saleQty||0)), "saleQty") +
+      footNum(round1(sum(m=>m.customerReturnQty||0)), "customerReturnQty") +
+      footNum(round1(sum(m=>m.rsBalance||0)), "rsBalance") +
+      footNum(round1(sum(m=>m.orisBalance)), "orisBalance") +
+      footNum(round1(sum(m=>m.warehouseQty)), "warehouseQty") +
+      "<td></td>" +
+      footNum(round1(sum(diffOf)), "diff", "pivot-total") +
+      gelCell(round1(sum(fifoDiffOf)), "pivot-total") +
+    "</tr>";
+  }
+
   function categories(){
     return [...new Set(MODELS.map(m=>m.cat))].sort((a,b)=> a===UNCAT_LABEL()?1:b===UNCAT_LABEL()?-1:a.localeCompare(b));
   }
@@ -3316,6 +3340,9 @@ function drawTrend(svg, buckets, keys){
         /* compact table: tighter cells, model and category on one line (full name on hover) */
         #invctrlRoot .ic-scroll thead th{ padding:6px 8px; }
         #invctrlRoot .ic-scroll tbody td{ padding:4px 8px; }
+        #invctrlRoot .ic-scroll tfoot td{ position:sticky; bottom:0; background:var(--surface-2); color:var(--ink); font-weight:700;
+          border-top:2px solid var(--ink); z-index:1; white-space:nowrap; padding:6px 8px; }
+        #invctrlRoot .ic-scroll tfoot td.pivot-total{ background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--surface-2); color:var(--accent-ink); }
         #invctrlRoot .ic-scroll td.ic-model{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:300px; color:var(--ink); }
         #invctrlRoot .ic-scroll td.ic-cat{ white-space:nowrap; color:var(--muted); }
         #invctrlRoot .ic-kpis-6{ grid-template-columns:repeat(6,1fr); }
@@ -3384,6 +3411,7 @@ function drawTrend(svg, buckets, keys){
                 .map(([k, lab, src], i) => `<th><button data-k="${k}">${escapeHtml(t(lab))}</button><span class="ic-src${i >= 8 ? " ic-src-r" : ""}" tabindex="0">${escapeHtml(t(SRC_SHORT[src]))} …<span class="ic-src-full">${escapeHtml(t(src).replace("{date}", INV_CTRL.meta.warehouseAsOf || "—"))}</span></span></th>`).join("")}
             </tr></thead>
             <tbody id="icBody"></tbody>
+            <tfoot id="icFoot"></tfoot>
           </table>
         </div>
         <div class="pager">
@@ -3516,6 +3544,7 @@ function drawTrend(svg, buckets, keys){
     page = 0;
     renderKPIs();
     renderTable();
+    renderFoot();
   }
 
   function renderKPIs(){
