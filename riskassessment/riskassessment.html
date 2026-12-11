@@ -127,6 +127,8 @@ a.lk.cl:hover{background:#2b2b4f}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin:10px 0 4px}
 .kv div{background:var(--soft);border-radius:8px;padding:8px 10px}.kv b{display:block;font-size:.85em;color:var(--mut);font-weight:600}
 td.w{min-width:200px}td.ww{min-width:280px}
+.aqnote{margin:6px 0 10px;padding:8px 12px;border-radius:8px;background:var(--soft);border-left:4px solid #c2ff00;font-size:.92em}
+#atbl tr.old td{background:transparent}#atbl tr.old .pill.o{background:var(--soft);color:var(--mut)}
 /* the applications table fits the page without a side scroll (2026-12-10, the user): date over time, personal number
    over phones, narrower text columns, tighter cells */
 #atbl th,#atbl td{padding:6px clamp(4px,.4vw,8px)}
@@ -175,7 +177,7 @@ table.pt .st{white-space:nowrap;line-height:1.55}
 <p class="intro"><span data-i="appsIntro"></span><button type="button" class="go" data-go="how" data-i="goHow"></button></p>
 <div class="ctl">
   <div class="seg" id="aRisk" role="group" aria-label="risk"></div>
-  <select id="aDays" aria-label="period"><option value="t" data-i="dT"></option><option value="y" data-i="dY"></option><option value="7" data-i="d7"></option><option value="30" data-i="d30" selected></option><option value="92" data-i="d92"></option><option value="c" data-i="dC"></option></select>
+  <select id="aDays" aria-label="period"><option value="t" data-i="dT"></option><option value="y" data-i="dY"></option><option value="7" data-i="d7"></option><option value="30" data-i="d30" selected></option><option value="92" data-i="d92"></option><option value="a" data-i="dAll"></option><option value="c" data-i="dC"></option></select>
   <span id="aRange" class="range" hidden><input type="date" id="aFrom" data-it="dFrom"><span aria-hidden="true">–</span><input type="date" id="aTo" data-it="dTo"></span>
   <select id="aSt" aria-label="status"><option value="all" data-i="stAll"></option><option value="pend" data-i="stPend"></option><option value="open" data-i="stOpen"></option><option value="loan" data-i="stLoan"></option><option value="rej" data-i="stRej"></option><option value="decl" data-i="stDecl"></option><option value="other" data-i="stOther"></option></select>
   <label><input type="checkbox" id="aClu"> <span data-i="onlyClu"></span></label>
@@ -187,7 +189,7 @@ table.pt .st{white-space:nowrap;line-height:1.55}
 <div class="card">
   <div class="cardh"><div><h2 data-i="appsH"></h2><p class="note" data-i="appsNote"></p></div><button class="btn" id="xlsApps" type="button" data-i="xlsApps"></button></div>
   <div class="legendrow" id="aLegend"></div>
-  <div class="scroll"><table id="atbl"><thead></thead><tbody></tbody></table></div>
+  <p class="aqnote" id="aqNote" hidden></p><div class="scroll"><table id="atbl"><thead></thead><tbody></tbody></table></div>
   <button class="more" id="amore" type="button" hidden></button>
 </div>
 </section>
@@ -246,7 +248,7 @@ const CLU = __DATA__;
 // ---------------- i18n ----------------
 const T = {
  ka: { title: 'ARGUS · Application Risk & Graph Unified Screening', sub: 'ახალი განაცხადების რისკი და კლიენტებს შორის კავშირები: ვინ ვის უთითებს საკონტაქტოდ, ვის აქვს საერთო ტელეფონი, ანგარიში ან ბრაუზერი. მიზანია, დროულად შევნიშნოთ თაღლითური ჯგუფები და ცუდი გადამხდელები.',
-  stamp: 'მონაცემები: VoltaStoreDB (CRM, განაცხადის ფორმა, სესხები და გადახდები, საიტი) · ', upd: 'განახლდა ', openedAt: x => `გახსნილია ${x}`, newTS: 'NEW = ახალი განაცხადი (ბოლო 3 დღე), რომელიც ჯერ არავის გაუხსნია. ვინმემ რომ გახსნას, NEW ყველასთან ქრება და ჩანს, როდის გაიხსნა', newN: n => `ახალი: ${n}`, newT: 'NEW = განაცხადი, რომელიც ამ ჩანართის გახსნის შემდეგ, ავტომატური განახლებისას დაემატა', newClr: 'ნიშნულების მოხსნა', onlyNew: 'მხოლოდ NEW', light: '☀', dark: '☾', lightT: 'ღია თემა', darkT: 'მუქი თემა',
+  stamp: 'მონაცემები: VoltaStoreDB (CRM, განაცხადის ფორმა, სესხები და გადახდები, საიტი) · ', upd: 'განახლდა ', aqAll: 'ძებნა მთელ ბაზაში: პერიოდი, სტატუსი და სხვა ფილტრები ძებნისას არ მოქმედებს', aqRes: (n, m) => m === null ? `ბოლო 3 თვიდან ${n} · ძველი განაცხადები იტვირთება…` : `ბოლო 3 თვიდან ${n}, უფრო ძველი ${m}`, aqMore: 'ნაჩვენებია პირველი 300 ძველი, დააზუსტეთ ძებნა', oldPill: '3 თვეზე ძველი', oldNa: 'შეფასების გარეშე', oldWhy: 'შეფასებას მხოლოდ ბოლო 3 თვის განაცხადებზე ვაკეთებთ. დააჭირეთ, რომ კლიენტის სრული პროფილი ნახოთ', oldT: o => `განაცხადი ${o.id} · ${o.date}`, openedAt: x => `გახსნილია ${x}`, newTS: 'NEW = ახალი განაცხადი (ბოლო 3 დღე), რომელიც ჯერ არავის გაუხსნია. ვინმემ რომ გახსნას, NEW ყველასთან ქრება და ჩანს, როდის გაიხსნა', newN: n => `ახალი: ${n}`, newT: 'NEW = განაცხადი, რომელიც ამ ჩანართის გახსნის შემდეგ, ავტომატური განახლებისას დაემატა', newClr: 'ნიშნულების მოხსნა', onlyNew: 'მხოლოდ NEW', light: '☀', dark: '☾', lightT: 'ღია თემა', darkT: 'მუქი თემა',
   tabApps: 'ᲒᲐᲜᲐᲪᲮᲐᲓᲔᲑᲘ', tabBlack: 'ᲨᲐᲕᲘ ᲡᲘᲐ', blIntro: 'ცუდი კლიენტები: ვინც ჩვენს სესხს ახლა 30+ დღით აგვიანებს ან ოდესმე 30+ დღით დააგვიანა, ან ვისი განაცხადიც თაღლითობის ეჭვით უარვყავით. ახალი განაცხადისას ჯერ ეს სია შეამოწმეთ.',
   bWhyAll: 'მიზეზი: ყველა', bWhyFraud: 'თაღლითობის ეჭვი', bWhyNow: 'ახლა აგვიანებს 30+ დღე', bWhyPast: 'წარსულში დააგვიანა 30+ დღე',
   bDebtAll: 'ნაშთი: ყველა', bDebtYes: 'აქვს გადაუხდელი ნაშთი', bDebtNo: 'ნაშთი არ აქვს', bRecent: 'ბოლო 3 თვეში ისევ მოგვმართა',
@@ -279,7 +281,7 @@ const T = {
   members: 'წევრები', linksH: 'რა აკავშირებთ', legend: 'მუქი შრიფტით ის ადამიანია, ვისი საკუთარი ნომერი, ანგარიში ან მისამართიცაა. დანარჩენებმა ეს ნომერი საკონტაქტოდ მიუთითეს; სახელის შემდეგ ფრჩხილებში წერია პირადი ნომერი და ქეისი (ან ქეისები), რომელშიც ეს ნომერი ფიგურირებს; თუ კავშირი კონკრეტულ განაცხადს არ უკავშირდება (მაგ. CRM პროფილი, საიტის ანგარიში), ნაჩვენებია პირის ბოლო ქეისი. „მიუთითა საკონტაქტოდ“-ის შემდეგ ფრჩხილებში წერია ურთიერთობა და ფორმაში ჩაწერილი სახელი.',
   cTitle: (id, c) => `კლასტერი #${id}: ${c.size} ადამიანი · ცუდი გადამხდელი ${c.bad} · თაღლითობის ეჭვი ${c.fraud} · ახლა აგვიანებს ${c.od}`, hubT: (tt, v, n) => `ჰაბი: ${tt} ${v} (${n} ადამიანი)`,
   hubOwn: 'საკუთარი', hubContact: 'საკონტაქტოდ',
-  dT: 'პერიოდი: დღეს', dY: 'პერიოდი: გუშინ', dC: 'პერიოდი: თარიღების მითითებით', dFrom: 'საწყისი თარიღი', dTo: 'საბოლოო თარიღი', d7: 'პერიოდი: 7 დღე', d30: 'პერიოდი: 30 დღე', d92: 'პერიოდი: 3 თვე', stAll: 'სტატუსი: ყველა', stPend: 'განსახილველი + კომიტეტზე', stOpen: 'განხილვაშია', stLoan: 'გაცემულია', stRej: 'უარყოფილია', stDecl: 'კლიენტმა უარი თქვა / ვადა გაუვიდა / უკონტაქტოა', stOther: 'სხვა',
+  dT: 'პერიოდი: დღეს', dY: 'პერიოდი: გუშინ', dC: 'პერიოდი: თარიღების მითითებით', dFrom: 'საწყისი თარიღი', dTo: 'საბოლოო თარიღი', d7: 'პერიოდი: 7 დღე', d30: 'პერიოდი: 30 დღე', d92: 'პერიოდი: 3 თვე', dAll: 'პერიოდი: ყველა', oldLead: 'ასევე ნაჩვენებია ძველი განაცხადები', allNote: (n, m) => m === null ? 'იტვირთება ძველი განაცხადები…' : `ბოლო 3 თვიდან ${n}, უფრო ძველი ${m}`, stAll: 'სტატუსი: ყველა', stPend: 'განსახილველი + კომიტეტზე', stOpen: 'განხილვაშია', stLoan: 'გაცემულია', stRej: 'უარყოფილია', stDecl: 'კლიენტმა უარი თქვა / ვადა გაუვიდა / უკონტაქტოა', stOther: 'სხვა',
   rkAll: 'ყველა', onlyClu: 'მხოლოდ კლასტერის წევრები', hideDup: 'დუბლიკატების დამალვა', searchA: 'ძებნა: case ID, სახელი, პირადი ნომერი, ტელეფონი…',
   akApps: 'განაცხადი', akAppsN: 'ფილტრში', akHigh: 'მაღალი რისკით', akHighN: 'დააჭირეთ, რომ მხოლოდ ესენი დარჩეს', akOpenHigh: 'მაღალი რისკით, ჯერ განხილვაშია', akOpenHighN: 'ჯერ კიდევ შეიძლება შეჩერდეს', akClu: 'კლასტერის წევრი', akCluN: 'განმცხადებელი ვინმესთან დაკავშირებულია',
   appsH: 'განაცხადები', appsNote: 'სვეტის სათაურზე მაუსის მიტანით ჩანს, რას ნიშნავს და საიდან მოდის.', xlsApps: '⇩ Excel',
@@ -328,7 +330,7 @@ const T = {
    terms: [['ცუდი გადამხდელი', 'კლიენტი, რომელმაც რომელიმე სესხზე 30 დღეზე მეტით დააგვიანა გადახდა (ახლა ან ოდესმე).'], ['ახლა აგვიანებს', 'კლიენტს ამ წუთას აქვს ვადაგადაცილებული შენატანი; რიცხვი აჩვენებს, რამდენი დღით.'], ['თაღლითობის ეჭვი', 'Volta-მ კლიენტის განაცხადი უარყო მიზეზით „თაღლითობის ეჭვი“ („ხიშნიკი“).'], ['მოვალეთა რეესტრი', 'განაცხადი უარყოფილია, რადგან კლიენტი მოვალეთა რეესტრშია.'], ['ურთიერთ-კონტაქტი', 'ორმა ადამიანმა ერთმანეთი მიუთითა საკონტაქტო პირად: A-მ B-ს ნომერი, B-მ A-სი.'], ['საერთო საკუთარი ნომერი', 'ერთსა და იმავე ნომერს საკუთარ ნომრად რამდენიმე სხვადასხვა პირადი ნომრის მქონე კლიენტი უთითებს.'], ['საერთო ანგარიში', 'საიტის ერთი ანგარიშიდან რამდენიმე სხვადასხვა ადამიანის განაცხადია შევსებული.'], ['საერთო ბრაუზერი', 'ერთი და იმავე ბრაუზერიდან (მოწყობილობიდან) საიტზე სხვადასხვა ანგარიში შევიდა.'], ['ჰაბი', 'ნომერი ან ანგარიში, რომელიც ძალიან ბევრ ადამიანზეა მიბმული. კლასტერებს არ აერთებს და ცალკე სიაშია.'], ['აქტიური ნაშთი', 'აქტიურ სესხებზე დარჩენილი გადასახდელი თანხა.'], ['ვადაგადაცილებული ნაშთი', 'იმ წევრების აქტიური ნაშთი, ვინც ახლა აგვიანებს.'], ['case ID', 'განაცხადის ნომერი CRM-ში.'], ['დუბლიკატი', 'CRM-მა განაცხადი მონიშნა, როგორც იმავე კლიენტის განმეორებითი განაცხადი.']]
   } },
  en: { title: 'ARGUS · Application Risk & Graph Unified Screening', sub: 'Risk of new applications and the links between customers: who lists whom as a contact, who shares a phone, an account or a browser. The goal is to spot fraud rings and bad payers early.',
-  stamp: 'Data: VoltaStoreDB (CRM, application form, loans and payments, website) · ', upd: 'updated ', openedAt: x => `opened ${x}`, newTS: 'NEW = a new application (last 3 days) nobody has opened yet; once anyone opens it, NEW goes away for everyone and the time it was opened shows', newN: n => `new: ${n}`, newT: 'NEW = an application that arrived with an automatic refresh after this tab was opened', newClr: 'clear the marks', onlyNew: 'only NEW', light: '☀', dark: '☾', lightT: 'Light theme', darkT: 'Dark theme',
+  stamp: 'Data: VoltaStoreDB (CRM, application form, loans and payments, website) · ', upd: 'updated ', aqAll: 'Searching the whole database: period, status and the other filters do not apply while searching', aqRes: (n, m) => m === null ? `${n} from the last 3 months · loading older applications…` : `${n} from the last 3 months, ${m} older`, aqMore: 'showing the first 300 older ones, narrow the search', oldPill: 'older than 3 months', oldNa: 'not assessed', oldWhy: 'Only applications of the last 3 months are assessed. Click for the customer\'s full profile', oldT: o => `Application ${o.id} · ${o.date}`, openedAt: x => `opened ${x}`, newTS: 'NEW = a new application (last 3 days) nobody has opened yet; once anyone opens it, NEW goes away for everyone and the time it was opened shows', newN: n => `new: ${n}`, newT: 'NEW = an application that arrived with an automatic refresh after this tab was opened', newClr: 'clear the marks', onlyNew: 'only NEW', light: '☀', dark: '☾', lightT: 'Light theme', darkT: 'Dark theme',
   tabApps: 'Applications', tabBlack: 'Black list', blIntro: 'Bad clients: late on one of our loans by 30+ days now or at any time, or an application rejected on suspicion of fraud. Check this list first when a new application comes in.',
   bWhyAll: 'Reason: all', bWhyFraud: 'Suspected fraud', bWhyNow: 'Late 30+ days now', bWhyPast: 'Was late 30+ days',
   bDebtAll: 'Balance: all', bDebtYes: 'Has an unpaid balance', bDebtNo: 'No balance', bRecent: 'Applied again in the last 3 months',
@@ -361,7 +363,7 @@ const T = {
   members: 'Members', linksH: 'What links them', legend: 'Bold = the person whose own phone, account or address it is. The others gave this number as a contact; after each name: personal number and the case(s) the number appears on (the latest case when the link is not tied to one application, e.g. CRM profile or website account); after "gave it as a contact": the relation and the name typed on the form.',
   cTitle: (id, c) => `Cluster #${id}: ${c.size} people · bad payers ${c.bad} · suspected fraud ${c.fraud} · late now ${c.od}`, hubT: (tt, v, n) => `Hub: ${tt} ${v} (${n} people)`,
   hubOwn: 'Own', hubContact: 'As contact',
-  dT: 'Period: today', dY: 'Period: yesterday', dC: 'Period: pick dates', dFrom: 'From date', dTo: 'To date', d7: 'Period: 7 days', d30: 'Period: 30 days', d92: 'Period: 3 months', stAll: 'Status: all', stPend: 'To decide + at committee', stOpen: 'In process', stLoan: 'Issued', stRej: 'Rejected', stDecl: 'Customer declined / expired / no contact', stOther: 'Other',
+  dT: 'Period: today', dY: 'Period: yesterday', dC: 'Period: pick dates', dFrom: 'From date', dTo: 'To date', d7: 'Period: 7 days', d30: 'Period: 30 days', d92: 'Period: 3 months', dAll: 'Period: all', oldLead: 'Also showing older applications', allNote: (n, m) => m === null ? 'loading older applications…' : `${n} from the last 3 months, ${m} older`, stAll: 'Status: all', stPend: 'To decide + at committee', stOpen: 'In process', stLoan: 'Issued', stRej: 'Rejected', stDecl: 'Customer declined / expired / no contact', stOther: 'Other',
   rkAll: 'All', onlyClu: 'Cluster members only', hideDup: 'Hide duplicates', searchA: 'Search: case ID, name, personal number, phone…',
   akApps: 'Applications', akAppsN: 'in the filter', akHigh: 'High risk', akHighN: 'click to keep only these', akOpenHigh: 'High risk, still in process', akOpenHighN: 'can still be stopped', akClu: 'Cluster members', akCluN: 'the applicant is linked to someone',
   appsH: 'Applications', appsNote: 'Hover a column header to see what it means and where it comes from.', xlsApps: '⇩ Excel',
@@ -729,13 +731,21 @@ function applyA() {
   if (per === 't') from = to = lastDay;
   else if (per === 'y') from = to = dayMinus(lastDay, 1);
   else if (per === 'c') { from = document.getElementById('aFrom').value || '0000'; to = document.getElementById('aTo').value || '9999'; if (from > to) [from, to] = [to, from]; }
+  else if (per === 'a') { from = '0000'; to = '9999'; }
   else from = dayMinus(lastDay, +per - 1);
   const onlyNew = document.getElementById('aOnlyNew').checked, onlyClu = document.getElementById('aClu').checked, hideDup = document.getElementById('aDup').checked, q = document.getElementById('aq').value.trim().toLowerCase();
-  const base = A.filter(a => a.date >= from && a.date <= to && (st === 'all' || (st === 'pend' ? isPend(a) : GROUP(a.st) === st)) && (!onlyNew || a.isNew) && (!onlyClu || a.clu) && (!hideDup || !a.dup) &&
-    (!q || String(a.id).includes(q) || [a.p.name, a.p.pid, a.p.phones].join(' ').toLowerCase().includes(q)));
+  // 2026-12-11 (the user): a search looks through the whole database and ignores every filter -- period, status, the
+  // check boxes and the risk buttons; applications outside our 3 months come from the Customer 360 data (not assessed)
+  const qHit = a => String(a.id).includes(q) || [a.p.name, a.p.pid, a.p.phones].join(' ').toLowerCase().includes(q);
+  const base = q ? A.filter(qHit) : A.filter(a => a.date >= from && a.date <= to && (st === 'all' || (st === 'pend' ? isPend(a) : GROUP(a.st) === st)) && (!onlyNew || a.isNew) && (!onlyClu || a.clu) && (!hideDup || !a.dup));
+  const lo = A.length ? A[A.length - 1].date : lastDay;
+  const needOld = !q && (per === 'a' || (per === 'c' && from < lo));
+  const old = q ? oldFind(q, new Set(base.map(a => String(a.id)))) : needOld ? oldRange(from, dayMinus(lo, 1), new Set(base.map(a => String(a.id))), st) : [];
   const cnt = { all: base.length }; LV.forEach(l => cnt[l] = base.filter(a => a.as.lvl === l).length);
   document.getElementById('aRisk').innerHTML = ['all', ...LV].map(l => `<button type="button" data-r="${l}" aria-pressed="${aRisk === l}"${l !== 'all' ? ` title="${esc(t('lvD')[l])}"` : ''}>${l !== 'all' ? `<span class="dot ${l}"></span>` : ''}${l === 'all' ? t('rkAll') : t('lv')[l]} <span class="c">${f(cnt[l])}</span></button>`).join('');
-  aview = base.filter(a => aRisk === 'all' || a.as.lvl === aRisk);
+  const baseView = base.filter(a => aRisk === 'all' || a.as.lvl === aRisk);
+  aview = q ? base.concat(old || []) : needOld && aRisk === 'all' ? baseView.concat(old || []) : baseView;
+  aqNote(q, needOld, base.length, old);
   const hi = base.filter(a => a.as.lvl === 'h');
   document.getElementById('akpis').innerHTML = [[t('akApps'), f(aview.length), t('akAppsN'), '', 'all'], [t('akHigh'), f(hi.length), t('akHighN'), 'hi', 'h'], [t('akOpenHigh'), f(hi.filter(a => GROUP(a.st) === 'open').length), t('akOpenHighN'), 'hi', 'hopen'],
     [t('akClu'), f(aview.filter(a => a.clu).length), t('akCluN'), '', 'clu']].map(([l, v, n, cls, go]) => `<button type="button" class="kpi ${cls}" data-kgo="${go}"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></button>`).join('');
@@ -750,6 +760,7 @@ const riskTxt = a => a.risk && RISKW[a.risk] ? `<div class="mut small">${t('uwRi
 function moreA() {
   const rows = aview.slice(ashown, ashown + 150);
   document.querySelector('#atbl tbody').insertAdjacentHTML('beforeend', rows.map(a => {
+    if (a.old) return oldRow(a);
     const p = a.p;
     return `<tr class="row${a.isNew ? ' isnew' : ''}" data-a="${a.id}"><td class="nw"><b>${a.id}</b><span class="nwm">${newMark(a)}</span>${a.dup ? `<div class="mut small">${t('dup')}</div>` : ''}</td><td class="nw">${a.date}${a.tm ? `<div class="mut small">${a.tm}</div>` : ''}</td><td class="ap"><b>${esc(p.name)}</b>${p.bl ? ` <span class="pill bad">${t('blPill')}</span>` : ''}<div class="mut small">${esc(p.pid)}${p.phones ? `<br>${esc(p.phones)}` : ''}</div></td><td><span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></td><td class="ww">${sigList(a.as.S)}</td><td class="n">${a.clu ? `<a class="lk" data-oc="${a.clu.id}">#${a.clu.id}</a><div class="mut small">${a.clu.size} ${t('kPeople')}</div>` : '<span class="mut">–</span>'}</td><td>${esc(stName(a.st))}${riskTxt(a)}</td><td class="w">${esc(a.product)}</td><td class="n">${gel(a.amount)}</td><td class="w small">${esc(crmTxt(a))}</td><td class="small">${esc(a.manager)}</td></tr>`;
   }).join(''));
@@ -760,6 +771,52 @@ function moreA() {
 // has, without repeating what the window already shows, as simple as possible). The data is the Customer 360 tab's (its
 // iframe, loaded once in the background); this window only lays it out. Phones stay in the numbers table below; the
 // current / longest delay and parallel loans also feed our assessment above, so the Customer 360 notes skip them.
+// ---- whole-database search (2026-12-11): applications outside the 3 months, from the Customer 360 frame
+let OLD = new Map(), oldWait = 0;
+function oldFind(q, have) {
+  let r = null;
+  try { const w = c360f.contentWindow; r = w && w.__c360Find ? w.__c360Find(q, 300 + have.size) : w && w.__c360Profile ? [] : null; } catch (e) { }   // an older frame without the search: nothing older
+  if (r === null) {   // the frame is still loading: start it and search again when it is there
+    c360Load(); clearTimeout(oldWait);
+    oldWait = setTimeout(() => { const v = document.getElementById('aq').value.trim().toLowerCase(); if (v === q) applyA(); }, 800);
+    return null;
+  }
+  OLD = new Map();
+  // the 300 newest that are not in our 3 months already
+  return r.filter(o => !have.has(String(o.id))).slice(0, 300).map(o => { o.old = true; OLD.set(String(o.id), o); return o; });
+}
+function oldRange(from, to, have, st) {
+  let r = null;
+  try { const w = c360f.contentWindow; r = w && w.__c360Range ? w.__c360Range(from, to, 2000) : w && w.__c360Profile ? [] : null; } catch (e) { }
+  if (r === null) {
+    c360Load(); clearTimeout(oldWait);
+    oldWait = setTimeout(applyA, 800);
+    return null;
+  }
+  OLD = new Map();
+  return r.filter(o => !have.has(String(o.id)) && (st === 'all' || (st === 'pend' ? isPend(o) : GROUP(o.st) === st))).slice(0, 300).map(o => { o.old = true; OLD.set(String(o.id), o); return o; });
+}
+function aqNote(q, needOld, n, old) {
+  const el = document.getElementById('aqNote'); if (!el) return;
+  el.hidden = !q && !needOld; if (!q && !needOld) return;
+  el.innerHTML = esc(q ? t('aqAll') : t('oldLead')) + ' · <b>' + esc((q ? t('aqRes') : t('allNote'))(f(n), old === null ? null : f(old.length))) + '</b>' + (old && old.length >= 300 ? ' · ' + esc(t('aqMore')) : '');
+}
+function oldRow(a) {
+  const ph = String(a.phones || '').split(/\s*\|\s*/).filter(Boolean).join(', ');
+  const lab = a.date < dayMinus(lastDay, 91) ? t('oldPill') : t('oldNa');
+  return `<tr class="row old" data-o="${a.id}"><td class="nw"><b>${a.id}</b>${a.legacy ? `<div class="mut small">${esc(t('cx').old)} ${esc(a.legacy)}</div>` : ''}</td><td class="nw">${esc(a.date)}</td>` +
+    `<td class="ap"><b>${esc(a.name)}</b><div class="mut small">${esc(a.pid)}${ph ? `<br>${esc(ph)}` : ''}</div></td><td><span class="pill o">${esc(lab)}</span></td>` +
+    `<td class="ww mut small">${esc(t('oldWhy'))}</td><td class="n"><span class="mut">–</span></td><td>${esc(a.st_t)}</td><td class="w">${esc(a.product_t)}</td><td class="n">${a.price ? gel(a.price) : '–'}</td><td class="w small"></td><td class="small"></td></tr>`;
+}
+// an application outside the 3 months: the person's window when we know the person, else the Customer 360 profile alone
+function openOld(o) {
+  const pi = o.pid ? P.findIndex(p => p.pid === o.pid) : -1;
+  if (pi >= 0) { openP(pi); return; }
+  show(t('oldT')(o), `<div id="cxBox" data-k="o${o.id}"></div>`, null);
+  const box = document.getElementById('cxBox'), x = cxGet(o.pid || o.key);
+  box.className = x && !x.missing ? 'cx' : '';
+  box.innerHTML = x && !x.missing ? cxHtml({ id: o.id, p: { name: o.name, bl: null, fraudRej: 0 } }, x) : `<p class="mut">${esc(t('cx').miss)}</p>`;
+}
 function cxGet(pid) { try { const w = c360f.contentWindow; return w && w.__c360Profile ? w.__c360Profile(pid) : null; } catch (e) { return null; } }
 const cxM = v => v ? gel(Math.round(v)) : '–';
 const cxD = v => v == null || v === '' ? '<span class="mut">–</span>' : esc(v);
@@ -962,7 +1019,9 @@ document.getElementById('tbl').addEventListener('click', e => {
 document.getElementById('hubs').addEventListener('click', e => { const tr = e.target.closest('tr.row'); if (tr) openHub(HK[+tr.dataset.h]); });
 document.getElementById('atbl').addEventListener('click', e => {
   const oc = e.target.closest('[data-oc]'); if (oc) { openC(C[+oc.dataset.oc - 1], false); return; }
-  const tr = e.target.closest('tr.row'); if (tr) openA(A.find(a => a.id === +tr.dataset.a));
+  const tr = e.target.closest('tr.row'); if (!tr) return;
+  if (tr.dataset.o) { const o = OLD.get(tr.dataset.o); if (o) openOld(o); return; }
+  openA(A.find(a => a.id === +tr.dataset.a));
 });
 document.getElementById('newClr').addEventListener('click', () => { seenMax = maxId; opened = new Set(); try { sessionStorage.setItem('raSeenMax', String(maxId)); sessionStorage.removeItem('raOpened'); } catch (x) {} markNew(); applyA(); });
 document.getElementById('aRisk').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { aRisk = b.dataset.r; applyA(); } });
@@ -978,8 +1037,8 @@ document.getElementById('more').addEventListener('click', moreC);
 document.getElementById('amore').addEventListener('click', moreA);
 ['onlyRisk', 'minSize', 'loanF'].forEach(id => document.getElementById(id).addEventListener('change', applyC));
 function initRange(first) {
-  const fr = document.getElementById('aFrom'), to = document.getElementById('aTo'), lo = A.length ? A[A.length - 1].date : lastDay;
-  fr.min = to.min = lo; fr.max = to.max = lastDay;
+  const fr = document.getElementById('aFrom'), to = document.getElementById('aTo');
+  fr.min = to.min = '2015-01-01'; fr.max = to.max = lastDay;   // 2026-12-11: not the loaded 92-day window -- older dates come from the Customer 360 frame
   if (first) { fr.value = dayMinus(lastDay, 6); to.value = lastDay; }
 }
 initRange(true);

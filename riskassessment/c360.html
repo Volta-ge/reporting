@@ -854,6 +854,36 @@
       facts:{n:s.n, borrowed:s.borrowed, paid:s.paid, maxClean:s.maxClean, dti:s.dti==null?null:Math.round(s.dti*100), months:s.n?s.hist:0},
       loans:loans, apps:apps, disc:as('disc'), asOf:M.asOf};
   };
+  // 2026-12-11, ARGUS's search (the user: typing in the search looks through the whole database, whatever the filters):
+  // every application of every customer whose name / personal number / phone matches q, plus applications whose case id
+  // (or old Volta number) matches; newest first, at most max. null while the data is still loading.
+  window.__c360Find = function(q, max){
+    if(!ready) return null; q=String(q||'').trim().toLowerCase(); if(!q) return [];
+    var out=[];
+    for(var i=0;i<C.length;i++){
+      if(hay[i].indexOf(q)<0) continue;
+      var r=C[i], who=(r[c.name]+' '+r[c.pid]+' '+r[c.phones]).toLowerCase().indexOf(q)>=0;
+      (aOf[i]||[]).forEach(function(j){ var x=A[j];
+        if(who || (x[a.id]+' '+(x[a.legacy]||'')).toLowerCase().indexOf(q)>=0)
+          out.push({id:x[a.id], date:x[a.date], st:x[a.st], st_t:stl(x[a.st]), product_t:P[x[a.product]]||'', price:x[a.price], legacy:x[a.legacy]||'',
+            pid:r[c.pid], key:r[c.key], name:r[c.name], phones:r[c.phones]});
+      });
+    }
+    out.sort(function(x,y){ return (y.date>x.date)-(y.date<x.date) || y.id-x.id; });
+    return out.slice(0, max||300);
+  };
+  window.__c360Range = function(from, to, max){
+    if(!ready) return null;
+    var out=[];
+    for(var j=0;j<A.length;j++){
+      var x=A[j]; if(x[a.date]<from || x[a.date]>to) continue;
+      var r=C[x[a.c]]||[];
+      out.push({id:x[a.id], date:x[a.date], st:x[a.st], st_t:stl(x[a.st]), product_t:P[x[a.product]]||'', price:x[a.price], legacy:x[a.legacy]||'',
+        pid:r[c.pid], key:r[c.key], name:r[c.name], phones:r[c.phones]});
+    }
+    out.sort(function(x,y){ return (y.date>x.date)-(y.date<x.date) || y.id-x.id; });
+    return out.slice(0, max||300);
+  };
   window.__c360Ui = function(lg, th){ if(th) document.documentElement.setAttribute('data-theme', th); if(lg && lg!==LANG) setLang(lg); else paintTheme(); };
   if(loadData()) build();
   setLang(LANG); apply();
