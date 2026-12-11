@@ -13,6 +13,14 @@ Q "SELECT DATE(i.Order_Date) d, $SEG seg, COUNT(*) deals, SUM(i.Full_Cost) amoun
    FROM instalments i LEFT JOIN products p ON p.Product_ID=i.Product_ID
    WHERE i.Active=1 AND DATE(i.Order_Date) BETWEEN '$FROM' AND '$TO' GROUP BY d, seg ORDER BY d, seg;" > "$S/old_daily_seg.tsv"
 
+# Items in those deals (added 2026-12-07, Daily Mail "Items Sold"): same population/key/segment as old_daily_seg.tsv;
+# instalment_products has no quantity column, one row = one unit. deals is repeated only to cross-check the frozen file
+# (matched it exactly when pulled: 5,978 deals, 7,729 items).
+Q "SELECT DATE(i.Order_Date) d, $SEG seg, COUNT(*) deals, SUM(COALESCE(x.n,0)) items
+   FROM instalments i LEFT JOIN products p ON p.Product_ID=i.Product_ID
+   LEFT JOIN (SELECT Instalment_ID, COUNT(*) n FROM instalment_products GROUP BY Instalment_ID) x ON x.Instalment_ID=i.Instalment_ID
+   WHERE i.Active=1 AND DATE(i.Order_Date) BETWEEN '$FROM' AND '$TO' GROUP BY d, seg ORDER BY d, seg;" > "$S/old_daily_items.tsv"
+
 # Applications / Terms / Underwriting / Downpayment — Aplication_Date, excluding the Product_ID = 1 "lead" placeholder rows
 Q "SELECT DATE(i.Aplication_Date) d, $SEG seg, COUNT(*) applications, SUM(i.UnderWriter_Status_ID<>0) terms,
    SUM(i.UnderWriter_Status_ID=16) uw, ROUND(SUM(i.First_Payment),2) dp

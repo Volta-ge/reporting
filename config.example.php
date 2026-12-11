@@ -18,6 +18,19 @@ return [
         'password' => 'CHANGE_ME',
     ],
 
+    // ARGUS, formerly Risk Assessment (public/argus/), has its OWN login, for people who may open only that page:
+    // the site-wide 'basic_auth' login above does NOT open it once this block is filled in, and this login
+    // opens nothing else. Leave it out (or CHANGE_ME) and the page falls back to 'basic_auth' -- never open.
+    'basic_auth_riskassessment' => [
+        'username' => 'CHANGE_ME',
+        'password' => 'CHANGE_ME',
+    ],
+    // ARGUS refreshes every minute even when nobody has it open (2026-12-10): one crontab line on the server.
+    // The login goes into a netrc file readable only by the cron user (chmod 600), never into git or the command line:
+    //   ~/.volta-risk-netrc:  machine reporting.volta.ge login <the block above's username> password <its password>
+    //   * * * * * curl -s --max-time 170 --netrc-file ~/.volta-risk-netrc "https://reporting.volta.ge/argus/poll.php?cron=1" >/dev/null 2>&1
+    // (Until the block above is filled in, use the site-wide basic_auth login.)
+
     'db' => [
         'host' => 'myvolta.info',
         'port' => 3306,

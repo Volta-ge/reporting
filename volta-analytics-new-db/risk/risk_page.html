@@ -1,0 +1,36 @@
+<div class="page" data-page="riskmgmt" id="page-riskmgmt">
+<div class="wrap">
+  <style>
+    #page-riskmgmt .rk-sum td:first-child{text-align:left}
+    #page-riskmgmt table.logi-table tr.rk-low td{background:#f5ffd6;color:#1a1a34}
+    #page-riskmgmt table.logi-table tr.rk-med td{background:#fff6d6;color:#1a1a34}
+    #page-riskmgmt table.logi-table tr.rk-high td{background:#ffe1dc;color:#1a1a34}
+    #page-riskmgmt table.logi-table tr.rk-none td{background:#e9e9f1;color:#1a1a34}
+    #page-riskmgmt table.logi-table tr.rk-l1 td:first-child{padding-left:18px}
+  </style>
+  <p class="section-title">Risk Management &mdash; the risk level written on the application, 2026</p>
+  <div class="banner" id="riskBanner"></div>
+  <div class="tab-toc" id="tabToc-riskmgmt"><div class="tab-toc-head">What&rsquo;s on this tab &mdash; click a link to jump to the report</div><div class="tab-toc-grid"><div class="tab-toc-card"><div class="tab-toc-title">1. Risk levels by month</div><div class="tab-toc-desc">How many 2026 applications got each risk level (low / medium / high) and how many got none, by application month.</div><div class="tab-toc-links"><a href="#" data-tgo="riskH1">Counts</a><a href="#" data-tgo="riskH2">Shares</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">2. Approved vs not approved</div><div class="tab-toc-desc">Within each risk level: approved by underwriting, rejected, no decision, and how many became a loan &mdash; 2026 total and by month.</div><div class="tab-toc-links"><a href="#" data-tgo="riskH3">2026 total</a><a href="#" data-tgo="riskH4">By month</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">3. How to read it</div><div class="tab-toc-desc">When the risk level is written, what the sources are, and what the numbers can and cannot show.</div><div class="tab-toc-links"><a href="#" data-tgo="riskH5">Notes</a></div></div><div class="tab-toc-card"><div class="tab-toc-title">4. Also in Customers</div><div class="tab-toc-desc">Who applies and who borrows; one profile per customer.</div><div class="tab-toc-links"><a href="#" data-tnav="customers">Customers Analyze</a><a href="https://reporting.volta.ge/customer360/" target="_blank" rel="noopener">Customer 360 &#8599;</a></div></div></div></div>
+
+  <div class="logi-group">
+    <div class="logi-group-title tab-toc-target" id="riskH1">1.1 Applications by risk level &mdash; by month<a href="#" class="tab-top" data-tgo="tabToc-riskmgmt">&uarr; Contents</a></div>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="riskMixTable"><tbody></tbody></table></div></div>
+    <div class="logi-group-title tab-toc-target" id="riskH2">1.2 Share of each risk level &mdash; by month<a href="#" class="tab-top" data-tgo="tabToc-riskmgmt">&uarr; Contents</a></div>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="riskShareTable"><tbody></tbody></table></div></div>
+    <p class="note">Share of applications that got a risk level = (low + medium + high) &divide; all applications. The split low / medium / high is a share of the risk-rated applications only.</p>
+  </div>
+
+  <div class="logi-group">
+    <div class="logi-group-title tab-toc-target" id="riskH3">2.1 Approved vs not approved within each risk level &mdash; 2026 total<a href="#" class="tab-top" data-tgo="tabToc-riskmgmt">&uarr; Contents</a></div>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table rk-sum" id="riskSumTable"><tbody></tbody></table></div></div>
+    <div class="logi-group-title tab-toc-target" id="riskH4">2.2 Approved vs not approved within each risk level &mdash; by month<a href="#" class="tab-top" data-tgo="tabToc-riskmgmt">&uarr; Contents</a></div>
+    <div class="report-card"><div class="report-scroll"><table class="logi-table" id="riskMonthTable"><tbody></tbody></table></div></div>
+    <p class="note">Approved = approved by underwriting. Not approved = rejected by underwriting, or no underwriting decision (still in progress, cancelled by the customer, or never reviewed). Loan = the application became a signed loan. Approval rate = approved &divide; applications; loan rate = loans &divide; approved. Single-payment sales are not loans and are excluded.</p>
+  </div>
+
+  <div class="logi-group">
+    <div class="logi-group-title tab-toc-target" id="riskH5">3. How to read it<a href="#" class="tab-top" data-tgo="tabToc-riskmgmt">&uarr; Contents</a></div>
+    <ul class="note" id="riskNotes" style="margin-top:4px;padding-left:18px;line-height:1.6"></ul>
+  </div>
+</div>
+</div>

@@ -134,8 +134,60 @@ final class ForSalesReport
             'committee' => $committee,
             'committeeByManager' => $committeeByManager,
             'salesByManager' => $salesByManagerRows,
+            'segA' => $this->segmentA($start),
             'generatedAt' => (new \DateTimeImmutable('now'))->format('c'),
         ];
+    }
+
+    /**
+     * 5. "A სეგმენტი" tab (user 2026-12-07): every Segment A application since $start, ONE ROW PER APPLICATION, so
+     * the page can count every figure from these rows and list the applications behind any of them (drill-down).
+     * Segment A = an item from catalog category 43 „სმარტფონები" or 41 „ტელევიზორი", or base_grand_total > 2,500 ₾.
+     * (Deliberately by catalog category, not by name: the new catalog names most phones "Mobile and Smartphones/…" /
+     * "… მობილური ტელეფონი", so Daily Mail's name-prefix rule finds only 664 of November's 1,715.)
+     * Status = crm_order_status now; approved = crm_underwriter_status_id 16 or a logged move to 16.
+     * Case data only — no customer name / phone / personal number (this page also goes to the public GitHub Pages).
+     * @return array{products: list<string>, managers: list<string>, rows: list<list<int|float|string|null>>}
+     */
+    private function segmentA(string $start): array
+    {
+        $rows = $this->q("SELECT o.id, DATE(o.created_at) d, o.crm_order_status st,
+                CASE WHEN EXISTS (SELECT 1 FROM order_items oi JOIN product_categories pc ON pc.product_id=oi.product_id WHERE oi.order_id=o.id AND pc.category_id=43) THEN 0
+                     WHEN EXISTS (SELECT 1 FROM order_items oi JOIN product_categories pc ON pc.product_id=oi.product_id WHERE oi.order_id=o.id AND pc.category_id=41) THEN 1
+                     ELSE 2 END kind,
+                (COALESCE(o.crm_underwriter_status_id,0)=16 OR ap.entity_id IS NOT NULL) ap,
+                (o.crm_underwriter_status_id IS NOT NULL) uw,
+                COALESCE(o.crm_is_duplicate,0) dup, COALESCE(o.crm_reason_code,0) rc,
+                o.crm_advance_amount adv, o.base_grand_total amt,
+                COALESCE(NULLIF(TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))),''),'დაუნიშნავი') manager,
+                (SELECT pf.name FROM order_items oi JOIN product_flat pf ON pf.product_id=oi.product_id AND pf.locale='ka_GE'
+                  WHERE oi.order_id=o.id AND oi.parent_id IS NULL ORDER BY oi.base_total DESC, oi.id LIMIT 1) prod,
+                CASE WHEN o.crm_order_status=18 OR COALESCE(o.crm_reason_code,0)=0
+                     THEN LEFT(TRIM(REPLACE(REPLACE(REPLACE(COALESCE(o.crm_reason,''), CHAR(10),' '), CHAR(13),' '), CHAR(9),' ')), 160) END rtxt
+            FROM orders o
+            LEFT JOIN crm_users u ON u.id=o.crm_sales_manager_id
+            LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change'
+                       AND JSON_EXTRACT(metadata,'\$.to')=16 AND created_at >= :s1 GROUP BY entity_id) ap ON ap.entity_id=o.id
+            WHERE o.created_at >= :s2
+              AND (o.base_grand_total > 2500
+                   OR EXISTS (SELECT 1 FROM order_items oi JOIN product_categories pc ON pc.product_id=oi.product_id
+                              WHERE oi.order_id=o.id AND pc.category_id IN (41,43)))
+            ORDER BY o.id", ['s1' => $start, 's2' => $start]);
+        $products = [];
+        $managers = [];
+        $out = [];
+        foreach ($rows as $r) {
+            $p = trim((string) ($r['prod'] ?? ''));
+            $m = (string) $r['manager'];
+            $products[$p] ??= count($products);
+            $managers[$m] ??= count($managers);
+            $out[] = [
+                (int) $r['id'], (string) $r['d'], (int) $r['kind'], (int) $r['st'], (int) $r['ap'], (int) $r['uw'],
+                (int) $r['dup'], (int) $r['rc'], $r['adv'] === null ? null : round((float) $r['adv'], 2),
+                round((float) $r['amt'], 2), $managers[$m], $products[$p], $r['rtxt'] === null || $r['rtxt'] === '' ? null : (string) $r['rtxt'],
+            ];
+        }
+        return ['products' => array_keys($products), 'managers' => array_keys($managers), 'rows' => $out];
     }
 
     /** Swaps the data consts (APPS/COMMITTEE/COMMITTEE_BY_MANAGER/SALES_BY_MANAGER/GENERATED_AT) inside for-sales/for_sales.html for fresh data. */
@@ -147,9 +199,13 @@ final class ForSalesReport
             'COMMITTEE' => 'committee',
             'COMMITTEE_BY_MANAGER' => 'committeeByManager',
             'SALES_BY_MANAGER' => 'salesByManager',
+            'SEG_A' => 'segA',
             'GENERATED_AT' => 'generatedAt',
         ];
         foreach ($consts as $const => $key) {
+            if (!array_key_exists($key, $data)) {
+                continue; // e.g. a fallback cache written before the key existed: keep the committed build's value
+            }
             // \r? before the line-end anchor: the shared working tree this runs against can pick up
             // CRLF line endings from a `git checkout`/`stash pop` (core.autocrlf=true on this Windows
             // machine) even though the committed blob itself is LF-only -- without it, a CRLF-tainted

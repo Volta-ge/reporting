@@ -14,9 +14,9 @@ namespace Volta\Funnel;
  * Reads credentials from config.php's 'basic_auth' block. Absent block = gate disabled, so a
  * config.php without it does not lock everyone out by accident — add the block to turn it on.
  */
-function requireBasicAuth(array $config): void
+function requireBasicAuth(array $config, string $block = 'basic_auth', string $realm = 'Volta Reporting'): void
 {
-    $auth = $config['basic_auth'] ?? null;
+    $auth = $config[$block] ?? null;
     if (!$auth || empty($auth['username']) || empty($auth['password'])) {
         return;
     }
@@ -30,10 +30,26 @@ function requireBasicAuth(array $config): void
         return;
     }
 
-    header('WWW-Authenticate: Basic realm="Volta Reporting"');
+    header('WWW-Authenticate: Basic realm="' . $realm . '"');
     http_response_code(401);
     header('Content-Type: text/plain; charset=utf-8');
     exit('Access denied.');
+}
+
+/**
+ * A page with its own login (2026-12-09: Risk Assessment is shared with people who must not open the rest of
+ * reporting.volta.ge): config.php's $block ('username' + 'password') under its own realm, so the browser asks for
+ * that page's login separately. The site-wide 'basic_auth' login does NOT open the page once $block is filled in;
+ * until it is (block missing, or still CHANGE_ME) the page falls back to the site-wide login, never left open.
+ */
+function requireOwnAuth(array $config, string $block, string $realm): void
+{
+    $own = $config[$block] ?? null;
+    if ($own && !empty($own['username']) && !empty($own['password']) && $own['password'] !== 'CHANGE_ME') {
+        requireBasicAuth($config, $block, $realm);
+        return;
+    }
+    requireBasicAuth($config);
 }
 
 /**

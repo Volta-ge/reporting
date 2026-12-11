@@ -94,7 +94,7 @@ const zeros = () => months.map(() => 0);
 //   approved     — signed / declined after approval / rejected or expired after approval / still open.
 // Each gate's rows sum to its base exactly: sales + committee = applications, committee rows = reached, approved rows = approved.
 const S = { apps: zeros(), committee: zeros(),
-  rejSales: zeros(), declSales: zeros(), expiredSales: zeros(), openSales: zeros(), otherSales: zeros(), singlePay: zeros(),
+  rejSales: zeros(), declSales: zeros(), expiredSales: zeros(), openSales: zeros(), dupSales: zeros(), stuckSales: zeros(), otherSales: zeros(), singlePay: zeros(),
   rejCmt: zeros(), declCmt: zeros(), expiredCmt: zeros(), openCmt: zeros(), otherCmt: zeros(), approved: zeros(),
   signedActive: zeros(), declPost: zeros(), rejPost: zeros(), expiredPost: zeros(), openPost: zeros(), otherPost: zeros() };
 const IN_PROCESS = new Set([4, 7, 8, 15, 16, 17, 9, 10]);
@@ -111,7 +111,15 @@ for (const r of srcRows) {
     if (st === 6) { S.rejSales[i] += n; r.b = 'rejSales'; addReason('rejSales', r.reason, i, n); }
     else if (st === 12) { S.declSales[i] += n; r.b = 'declSales'; addReason('declSales', r.reason, i, n); }
     else if (st === 13) { S.expiredSales[i] += n; r.b = 'expiredSales'; }
-    else if (IN_PROCESS.has(st)) { S.openSales[i] += n; r.b = 'openSales'; }
+    // 3.1 split three ways (user 2026-12-07, after "ნამდვილად ამდენი აპლიკაცია ელოდება გაყიდვებიდან სტატუსის
+    // მინიჭებას?"): Sep-Nov's "awaiting" were ALL repeat applications the CRM flagged as duplicates (crm_is_duplicate,
+    // since 2026-09-21) but never closed, and Jan-Aug's were status 17 ("issuing process") with no approval -- legacy
+    // rows stuck since the migration. Only a non-duplicate 4 / 7 is really waiting for sales.
+    else if (IN_PROCESS.has(st)) {
+      if (r.dup === '1') { S.dupSales[i] += n; r.b = 'dupSales'; }
+      else if (st === 4 || st === 7) { S.openSales[i] += n; r.b = 'openSales'; }
+      else { S.stuckSales[i] += n; r.b = 'stuckSales'; }
+    }
     else { S.otherSales[i] += n; r.b = 'otherSales'; }
     continue;
   }
@@ -134,7 +142,7 @@ for (const r of srcRows) {
 }
 // self-check: the three gates must close for every month
 months.forEach((m, i) => {
-  const sales = S.rejSales[i] + S.declSales[i] + S.expiredSales[i] + S.openSales[i] + S.otherSales[i] + S.singlePay[i];
+  const sales = S.rejSales[i] + S.declSales[i] + S.expiredSales[i] + S.openSales[i] + S.dupSales[i] + S.stuckSales[i] + S.otherSales[i] + S.singlePay[i];
   const cmt = S.rejCmt[i] + S.declCmt[i] + S.expiredCmt[i] + S.openCmt[i] + S.otherCmt[i] + S.approved[i];
   const post = S.signedActive[i] + S.declPost[i] + S.rejPost[i] + S.expiredPost[i] + S.openPost[i] + S.otherPost[i];
   if (sales + cmt !== S.apps[i] || cmt !== S.committee[i] || post !== S.approved[i]) throw new Error(`funnel does not close for ${m}: apps ${S.apps[i]} vs ${sales + cmt}, committee ${S.committee[i]} vs ${cmt}, approved ${S.approved[i]} vs ${post}`);
@@ -194,7 +202,7 @@ for (const r of ga4Month) {
 // used < MIN_REASON_TOTAL times is folded into "Other (rare)" here too, its text can describe the customer's situation).
 function funnelDrill() {
   if (!drillRows) return null;
-  const BUCKETS = ["rejSales", "declSales", "expiredSales", "openSales", "otherSales", "singlePay", "rejCmt", "declCmt", "expiredCmt", "openCmt", "otherCmt", "signedActive", "declPost", "rejPost", "expiredPost", "openPost", "otherPost"];
+  const BUCKETS = ["rejSales", "declSales", "expiredSales", "openSales", "otherSales", "singlePay", "rejCmt", "declCmt", "expiredCmt", "openCmt", "otherCmt", "signedActive", "declPost", "rejPost", "expiredPost", "openPost", "otherPost", "dupSales", "stuckSales"];
   const bi = Object.fromEntries(BUCKETS.map((x, i) => [x, i]));
   // the reason rows the table shows for each bucket (same rule as reasonRows: named once used >= MIN_REASON_TOTAL times)
   const named = {};
@@ -306,13 +314,20 @@ removeBetween(NL + CSS_MARK, CSS_END, 'funnel css');
   const css = `
 ${CSS_MARK}
 #page-fullfunnel .wrap { max-width: 1500px; }
-#funnelTable { width: 100%; font-size: 12.5px; }
-#funnelTable td { padding: 7px 10px; }
-#funnelTable td:first-child { min-width: 300px; max-width: none; white-space: normal; line-height: 1.35; }
-#funnelTable td:not(:first-child) { min-width: 84px; }
-#funnelTable tr.rpt-colhead td { font-size: 11px; }
-#funnelTable tr.rpt-title td { font-size: 13px; }
-#funnelTable tr.rpt-footer td { white-space: normal; font-size: 11.5px; }
+/* compact (user 2026-12-07: "ერთ გვერდზე რომ ჩაეტიოს მთელი წლის მონაცემები და სქროლი არ გახდეს საჭირო"): the whole year
+   + total fit a ~1150 px wide card without a horizontal scroll -- smaller type and padding, a narrower label column, and
+   a row's share stacked under its count instead of beside it. Scoped to #funnelTable only. */
+/* then larger type (user 2026-12-07: "შედარებით დიდი ასოებით და ციფრებით, მაგრამ ერთ გვერდზე ეტეოდეს"): 14 px numbers / 12 px
+   shares -- the table's min-content width is ~1035 px, so it still fits the ~1180 px card with no scroll. */
+#funnelTable { width: 100%; font-size: 14px; }
+#funnelTable td { padding: 5px 7px; }
+#funnelTable td:first-child { min-width: 240px; width: 260px; max-width: 290px; white-space: normal; line-height: 1.3; }
+#funnelTable td:not(:first-child) { min-width: 0; white-space: nowrap; }
+#funnelTable tr.rpt-colhead td { font-size: 12px; white-space: normal; line-height: 1.2; }
+#funnelTable tr.rpt-title td { font-size: 14.5px; }
+#funnelTable tr.rpt-section td { white-space: normal; }
+#funnelTable tr.rpt-footer td { white-space: normal; font-size: 13px; }
+#funnelTable td .pct-inline { display: block; font-size: 12px; line-height: 1.2; }
 #funnelTable td.pct-cell { color: var(--rpt-muted); font-style: italic; }
 #funnelTable tr.rpt-peach td.pct-cell, #funnelTable tr.rpt-peach-strong td.pct-cell, #funnelTable tr.rpt-green td.pct-cell { color: var(--rpt-ink); font-style: normal; }
 #funnelTable .pct-inline { color: var(--rpt-muted); font-style: italic; font-weight: 400; }
@@ -423,7 +438,7 @@ window.__funnelBuild = function (F) {
     all: DD ? DD.buckets.slice() : [],
     committee: ['rejCmt', 'declCmt', 'expiredCmt', 'openCmt', 'otherCmt', 'signedActive', 'declPost', 'rejPost', 'expiredPost', 'openPost', 'otherPost'],
     approved: ['signedActive', 'declPost', 'rejPost', 'expiredPost', 'openPost', 'otherPost'],
-    st31: ['expiredSales', 'openSales', 'otherSales'], st61: ['expiredCmt', 'openCmt', 'otherCmt'], st81: ['rejPost', 'expiredPost', 'openPost', 'otherPost'],
+    st31: ['expiredSales', 'openSales', 'dupSales', 'stuckSales', 'otherSales'], st61: ['expiredCmt', 'openCmt', 'otherCmt'], st81: ['rejPost', 'expiredPost', 'openPost', 'otherPost'],
     finalAll: ['signedActive', 'singlePay'],
   };
   let secN = 0;
@@ -488,7 +503,8 @@ window.__funnelBuild = function (F) {
     return s;
   };
   // the sub-stage totals, needed both for their own rows and for the check at the end
-  const st31 = F.months.map((m, i) => F.expiredSales[i] + F.openSales[i] + F.otherSales[i]);
+  const dupSales = F.dupSales || F.months.map(() => 0), stuckSales = F.stuckSales || F.months.map(() => 0);
+  const st31 = F.months.map((m, i) => F.expiredSales[i] + F.openSales[i] + dupSales[i] + stuckSales[i] + F.otherSales[i]);
   const st61 = F.months.map((m, i) => F.expiredCmt[i] + F.openCmt[i] + F.otherCmt[i]);
   const st81 = F.months.map((m, i) => F.rejPost[i] + F.expiredPost[i] + F.openPost[i] + F.otherPost[i]);
 
@@ -497,8 +513,10 @@ window.__funnelBuild = function (F) {
   h += cnt(s3.id, 'rpt-peach', 'Rejected by sales (status 6, no underwriting decision)', F.rejSales, dk(['rejSales']));
   h += rate(s3.id, '% of applications', F.rejSales, F.apps);
   h += reasonRowsHtml(s3.id, F.rejectSalesReasons, 'rejSales');
-  h += subStage(s3.id, '3.1 Other statuses at the sales stage', 'Other statuses at the sales stage (awaiting, unreachable, expired)', st31, '% of applications', F.apps, [
-    { label: 'Still with sales, awaiting (status 4 / 7)', vals: F.openSales, always: true, b: 'openSales' },
+  h += subStage(s3.id, '3.1 Other statuses at the sales stage', 'Other statuses at the sales stage (awaiting, duplicates, stuck, unreachable, expired)', st31, '% of applications', F.apps, [
+    { label: 'Still with sales, awaiting (status 4 / 7, not a duplicate)', vals: F.openSales, always: true, b: 'openSales' },
+    { label: 'Duplicate application (CRM-flagged), not closed (status 4 / 7)', vals: dupSales, b: 'dupSales' },
+    { label: 'Stuck in &ldquo;issuing process&rdquo; (status 17) without approval &mdash; legacy records from the old CRM', vals: stuckSales, b: 'stuckSales' },
     { label: 'Customer unreachable &mdash; &ldquo;უკონტაქტო&rdquo; (status 14)', vals: F.otherSales, b: 'otherSales' },
     { label: 'Expired at the sales stage (status 13)', vals: F.expiredSales, b: 'expiredSales' },
   ], G.st31);

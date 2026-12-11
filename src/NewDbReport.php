@@ -29,7 +29,7 @@ final class NewDbReport
     private const OLD_BUCKET_END = '2026-08-30';
 
     private const SEG = "CASE WHEN EXISTS (SELECT 1 FROM order_items oi JOIN product_flat pf ON pf.product_id=oi.product_id AND pf.locale='ka_GE' WHERE oi.order_id=o.id AND (pf.name LIKE 'ტელეფონი%' OR pf.name LIKE 'ტელევიზორ%')) OR o.base_grand_total>2500 THEN 'A' ELSE 'B' END";
-    private const METRICS = ['closed', 'amount', 'applications', 'terms', 'uw', 'dp'];
+    private const METRICS = ['closed', 'amount', 'applications', 'terms', 'uw', 'dp', 'items'];
     private const NO_BRAND = ['none', 'n/a', 'ბრენდის გარეშე', ''];
 
     /** @var array<string, array{categoryGe:string,subcategoryGe:string,categoryEn:string,subcategoryEn:string,productEn:string}> */
@@ -658,6 +658,7 @@ final class NewDbReport
      (COALESCE(o.crm_underwriter_status_id,0)=16 AND ap.entity_id IS NULL) uw16,
      (o.crm_underwriter_status_id IS NOT NULL AND cm.entity_id IS NULL) cmt,
      CASE WHEN COALESCE(rev.st_from, o.crm_order_status) IN (6,12) THEN LEFT(TRIM(REPLACE(REPLACE(REPLACE(COALESCE(o.crm_reason,''), CHAR(10),' '), CHAR(13),' '), CHAR(9),' ')), 80) ELSE '' END reason,
+     (COALESCE(o.crm_is_duplicate,0)=1 AND (o.crm_duplicate_at IS NULL OR o.crm_duplicate_at <= :e4)) dup,
      ROUND(COALESCE(o.base_grand_total,0)) amt, TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))) mgr, it.items
    FROM orders o
    LEFT JOIN (SELECT f.entity_id, CAST(JSON_EXTRACT(l.metadata,'$.from') AS UNSIGNED) st_from
@@ -671,7 +672,7 @@ final class NewDbReport
    LEFT JOIN crm_users u ON u.id=o.crm_sales_manager_id
    WHERE o.created_at >= :mstart AND DATE(o.created_at) <= :today
    ORDER BY o.id");
-        $stmt->execute(['mstart' => self::FUNNEL_MONTH_START . '-01', 'mstart2' => self::FUNNEL_MONTH_START . '-01', 'today' => $through->format('Y-m-d'), 'e1' => $endTs, 'e2' => $endTs, 'e3' => $endTs]);
+        $stmt->execute(['mstart' => self::FUNNEL_MONTH_START . '-01', 'mstart2' => self::FUNNEL_MONTH_START . '-01', 'today' => $through->format('Y-m-d'), 'e1' => $endTs, 'e2' => $endTs, 'e3' => $endTs, 'e4' => $endTs]);
         $rows = $stmt->fetchAll();
         foreach ($rows as &$r) { $r['m'] = substr((string) $r['d'], 0, 7); $r['n'] = 1; }
         unset($r);
@@ -692,7 +693,7 @@ final class NewDbReport
         // Three gates since 2026-09-24 (see build_funnel.js): sales stage (no underwriting decision) / committee
         // (decision recorded, at the committee, or signed) / approved. Same key order as the Node payload.
         $keys = ['apps', 'committee',
-            'rejSales', 'declSales', 'expiredSales', 'openSales', 'otherSales', 'singlePay',
+            'rejSales', 'declSales', 'expiredSales', 'openSales', 'dupSales', 'stuckSales', 'otherSales', 'singlePay',
             'rejCmt', 'declCmt', 'expiredCmt', 'openCmt', 'otherCmt', 'approved',
             'signedActive', 'declPost', 'rejPost', 'expiredPost', 'openPost', 'otherPost'];
         $S = [];
@@ -720,7 +721,12 @@ final class NewDbReport
                 if ($st === 6) { $S['rejSales'][$i] += $cnt; $bk[$k] = 'rejSales'; $addReason('rejSales', $reason, $i, $cnt); }
                 elseif ($st === 12) { $S['declSales'][$i] += $cnt; $bk[$k] = 'declSales'; $addReason('declSales', $reason, $i, $cnt); }
                 elseif ($st === 13) { $S['expiredSales'][$i] += $cnt; $bk[$k] = 'expiredSales'; }
-                elseif (in_array($st, self::FUNNEL_IN_PROCESS, true)) { $S['openSales'][$i] += $cnt; $bk[$k] = 'openSales'; }
+                elseif (in_array($st, self::FUNNEL_IN_PROCESS, true)) {
+                    // 3.1 split three ways (2026-12-07, see build_funnel.js): CRM-flagged duplicate / really awaiting (4, 7) / stuck legacy (17 …)
+                    if ((int) ($r['dup'] ?? 0) === 1) { $S['dupSales'][$i] += $cnt; $bk[$k] = 'dupSales'; }
+                    elseif ($st === 4 || $st === 7) { $S['openSales'][$i] += $cnt; $bk[$k] = 'openSales'; }
+                    else { $S['stuckSales'][$i] += $cnt; $bk[$k] = 'stuckSales'; }
+                }
                 else { $S['otherSales'][$i] += $cnt; $bk[$k] = 'otherSales'; }
                 continue;
             }
@@ -742,7 +748,7 @@ final class NewDbReport
             }
         }
         foreach ($months as $i => $m) {
-            $sales = $S['rejSales'][$i] + $S['declSales'][$i] + $S['expiredSales'][$i] + $S['openSales'][$i] + $S['otherSales'][$i] + $S['singlePay'][$i];
+            $sales = $S['rejSales'][$i] + $S['declSales'][$i] + $S['expiredSales'][$i] + $S['openSales'][$i] + $S['dupSales'][$i] + $S['stuckSales'][$i] + $S['otherSales'][$i] + $S['singlePay'][$i];
             $cmt = $S['rejCmt'][$i] + $S['declCmt'][$i] + $S['expiredCmt'][$i] + $S['openCmt'][$i] + $S['otherCmt'][$i] + $S['approved'][$i];
             $post = $S['signedActive'][$i] + $S['declPost'][$i] + $S['rejPost'][$i] + $S['expiredPost'][$i] + $S['openPost'][$i] + $S['otherPost'][$i];
             if ($sales + $cmt !== $S['apps'][$i] || $cmt !== $S['committee'][$i] || $post !== $S['approved'][$i]) {
@@ -787,7 +793,7 @@ final class NewDbReport
      */
     private static function funnelDrill(array $rows, array $bk, array $reasonAcc): array
     {
-        $buckets = ['rejSales', 'declSales', 'expiredSales', 'openSales', 'otherSales', 'singlePay', 'rejCmt', 'declCmt', 'expiredCmt', 'openCmt', 'otherCmt', 'signedActive', 'declPost', 'rejPost', 'expiredPost', 'openPost', 'otherPost'];
+        $buckets = ['rejSales', 'declSales', 'expiredSales', 'openSales', 'otherSales', 'singlePay', 'rejCmt', 'declCmt', 'expiredCmt', 'openCmt', 'otherCmt', 'signedActive', 'declPost', 'rejPost', 'expiredPost', 'openPost', 'otherPost', 'dupSales', 'stuckSales'];
         $bi = array_flip($buckets);
         $named = [];
         foreach ($reasonAcc as $b => $acc) {
@@ -933,7 +939,7 @@ final class NewDbReport
 
     private static function emptySeg(): array
     {
-        return ['closed' => 0, 'amount' => 0, 'applications' => 0, 'terms' => 0, 'uw' => 0, 'dp' => 0];
+        return ['closed' => 0, 'amount' => 0, 'applications' => 0, 'terms' => 0, 'uw' => 0, 'dp' => 0, 'items' => 0];
     }
 
     private function dailyMail(string $end): array
@@ -955,6 +961,11 @@ final class NewDbReport
         foreach ($this->tsv('old_daily_seg.tsv') as $r) {
             if ($r['d'] >= self::CUTOVER) { throw new \RuntimeException('old-DB row past cutover: ' . $r['d']); }
             $add($r['d'], $r['seg'], ['closed' => (int) $r['deals'], 'amount' => (float) $r['amount']]);
+        }
+        // items in the closed deals (Daily Mail Items Sold / Items per Deal, 2026-12-07): frozen old-DB extract
+        foreach ($this->tsv('old_daily_items.tsv') as $r) {
+            if ($r['d'] >= self::CUTOVER) { throw new \RuntimeException('old-DB items row past cutover: ' . $r['d']); }
+            $add($r['d'], $r['seg'], ['items' => (int) $r['items']]);
         }
         foreach ($this->tsv('old_daily_apps.tsv') as $r) {
             if ($r['d'] >= self::CUTOVER) { throw new \RuntimeException('old-DB row past cutover: ' . $r['d']); }
@@ -1003,13 +1014,14 @@ final class NewDbReport
                                 WHERE oi.order_id=o.id
                               ) THEN (1.15*1.05*1.20) ELSE (1.05*1.20) END)) / 10) * 10
                          WHEN s.tot + COALESCE(o.crm_advance_amount,0) <= o.base_grand_total + 0.01 THEN s.tot + COALESCE(o.crm_advance_amount,0)
-                         ELSE s.tot END) amount
+                         ELSE s.tot END) amount, COALESCE(SUM(it.qty),0) items
               FROM act JOIN orders o ON o.id=act.entity_id AND o.crm_active=1
               LEFT JOIN (SELECT installment_id, SUM(schedule_amount) tot FROM crm_installment_schedules GROUP BY installment_id) s ON s.installment_id=o.id
+              LEFT JOIN (SELECT order_id, SUM(qty_ordered) qty FROM order_items WHERE parent_id IS NULL GROUP BY order_id) it ON it.order_id=o.id
               WHERE DATE(act.t) BETWEEN :cutover AND :end GROUP BY d, seg ORDER BY d, seg");
         $stmt->execute(['cutover' => self::CUTOVER, 'end' => $end]);
         foreach ($stmt->fetchAll() as $r) {
-            $add($r['d'], $r['seg'], ['closed' => (int) $r['deals'], 'amount' => (float) $r['amount']]);
+            $add($r['d'], $r['seg'], ['closed' => (int) $r['deals'], 'amount' => (float) $r['amount'], 'items' => (int) $r['items']]);
         }
 
         // Applications / Terms / Underwriting — application date (created_at)
