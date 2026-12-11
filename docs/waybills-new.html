@@ -3340,9 +3340,9 @@ function drawTrend(svg, buckets, keys){
         /* compact table: tighter cells, model and category on one line (full name on hover) */
         #invctrlRoot .ic-scroll thead th{ padding:6px 8px; }
         #invctrlRoot .ic-scroll tbody td{ padding:4px 8px; }
-        #invctrlRoot .ic-scroll tfoot td{ position:sticky; bottom:0; background:var(--surface-2); color:var(--ink); font-weight:700;
-          border-top:2px solid var(--ink); z-index:1; white-space:nowrap; padding:6px 8px; }
-        #invctrlRoot .ic-scroll tfoot td.pivot-total{ background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--surface-2); color:var(--accent-ink); }
+        #invctrlRoot .ic-scroll tbody#icFoot td{ background:var(--surface-2); color:var(--ink); font-weight:700;
+          border-bottom:2px solid var(--ink); white-space:nowrap; padding:6px 8px; }
+        #invctrlRoot .ic-scroll tbody#icFoot td.pivot-total{ background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--surface-2); color:var(--accent-ink); }
         #invctrlRoot .ic-scroll td.ic-model{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:300px; color:var(--ink); }
         #invctrlRoot .ic-scroll td.ic-cat{ white-space:nowrap; color:var(--muted); }
         #invctrlRoot .ic-kpis-6{ grid-template-columns:repeat(6,1fr); }
@@ -3410,8 +3410,8 @@ function drawTrend(svg, buckets, keys){
                  ["diff","icColDiff","icSrcDiff"],["fifoDiff","icColFifoDiff","icSrcFifoDiff"]]
                 .map(([k, lab, src], i) => `<th><button data-k="${k}">${escapeHtml(t(lab))}</button><span class="ic-src${i >= 8 ? " ic-src-r" : ""}" tabindex="0">${escapeHtml(t(SRC_SHORT[src]))} …<span class="ic-src-full">${escapeHtml(t(src).replace("{date}", INV_CTRL.meta.warehouseAsOf || "—"))}</span></span></th>`).join("")}
             </tr></thead>
+            <tbody id="icFoot"></tbody>
             <tbody id="icBody"></tbody>
-            <tfoot id="icFoot"></tfoot>
           </table>
         </div>
         <div class="pager">
