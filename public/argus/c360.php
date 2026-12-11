@@ -25,16 +25,20 @@ if ($page === false) {
 }
 $page = str_replace("\r\n", "\n", $page);
 
-// the six static script tags of the Artifact copy -> this server's newest build (none yet: the tab shows "loading" and
+// the seven static script tags of the Artifact copy -> this server's newest build (none yet: the tab shows "loading" and
 // the parent page hands it the first build when it is ready)
 $tags = "<script>window.C360_DATA_URL='c360data.php';</script>\n";
 $n = RiskAssessmentLive::newest();
 if ($n !== null && is_file(RiskAssessmentLive::base() . '/' . $n[0] . '/loans.js')) {
-    foreach (['meta', 'analysis', 'cust1', 'cust2', 'apps', 'loans'] as $p) {
+    // 'hist' (payments + staff comments, 2026-12-11) is missing from builds made before it: skipped then
+    foreach (['meta', 'analysis', 'cust1', 'cust2', 'apps', 'loans', 'hist'] as $p) {
+        if ($p === 'hist' && !is_file(RiskAssessmentLive::base() . '/' . $n[0] . '/hist.js')) {
+            continue;
+        }
         $tags .= '<script src="c360data.php?b=' . $n[0] . '&amp;p=' . $p . '" charset="utf-8"></script>' . "\n";
     }
 }
-$page = preg_replace('#<script src="c360_meta\.js" charset="utf-8"></script>\n(?:<script src="c360_[a-z0-9]+\.js" charset="utf-8"></script>\n){5}#',
+$page = preg_replace('#<script src="c360_meta\.js" charset="utf-8"></script>\n(?:<script src="c360_[a-z0-9]+\.js" charset="utf-8"></script>\n){6}#',
     str_replace('\\', '\\\\', $tags), $page, 1, $count);
 if ($count !== 1) {
     http_response_code(500);

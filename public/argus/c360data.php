@@ -16,7 +16,7 @@ requireOwnAuth($config, 'basic_auth_riskassessment', 'Volta ARGUS');   // its ow
 
 $b = (string) ($_GET['b'] ?? '');
 $p = (string) ($_GET['p'] ?? '');
-if (!preg_match('/^[a-f0-9]{16}$/', $b) || !in_array($p, ['meta', 'analysis', 'cust1', 'cust2', 'apps', 'loans'], true)) {
+if (!preg_match('/^[a-f0-9]{16}$/', $b) || !in_array($p, ['meta', 'analysis', 'cust1', 'cust2', 'apps', 'loans', 'hist'], true)) {
     http_response_code(400);
     exit('bad request');
 }

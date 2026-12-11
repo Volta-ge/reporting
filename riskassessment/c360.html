@@ -219,17 +219,22 @@
 <script src="c360_cust2.js" charset="utf-8"></script>
 <script src="c360_apps.js" charset="utf-8"></script>
 <script src="c360_loans.js" charset="utf-8"></script>
+<script src="c360_hist.js" charset="utf-8"></script>
 <script>
 (function(){
   // Data can arrive after the page script runs: on reporting.volta.ge the page opens on the previous build (or empty) and
   // the server streams in a fresh build once computed (window.__c360Live). Everything derived from the data is rebuilt by
   // loadData() + build(); controls and listeners are wired once.
-  var M, AN, C = [], A = [], L = [], P = [], c = {}, a = {}, l = {}, ready = false;
+  var M, AN, C = [], A = [], L = [], P = [], c = {}, a = {}, l = {}, ready = false, HU = [], HP = {}, HM = {};
   function ix(cols){ var o={}; cols.forEach(function(c,i){o[c]=i}); return o; }
   function loadData(){
     if(!window.C360_META) return false;
     M = window.C360_META; AN = window.C360_AN || {}; C = (window.C360_C1||[]).concat(window.C360_C2||[]); A = window.C360_A||[]; L = window.C360_L||[];
     P = M.P; c = ix(M.C); a = ix(M.A); l = ix(M.L);
+    // ARGUS (2026-12-11): payments (with the portfolio they were paid into) and staff comments, by application id
+    var H = window.C360_H || {U:[], pay:[], com:[]}; HU = H.U; HP = {}; HM = {};
+    H.pay.forEach(function(r){ (HP[r[0]] || (HP[r[0]]=[])).push(r); });
+    H.com.forEach(function(r){ (HM[r[0]] || (HM[r[0]]=[])).push(r); });
     return true;
   }
 
@@ -814,11 +819,12 @@
     if(openKey){ var ni=-1; for(var i=0;i<C.length;i++){ if(C[i][c.key]===openKey){ ni=i; break; } } if(ni>=0) openP(ni); else closeP(); }
   };
   window.__c360Live = function(id, cb){
-    var parts=['meta','analysis','cust1','cust2','apps','loans'], k=0;
+    var parts=['meta','analysis','cust1','cust2','apps','loans','hist'], k=0;
     (function next(){
       if(k>=parts.length){ window.__c360Reload(); var d=new Date(); window.__c360State('done', String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')); if(cb) cb(true); return; }
       var s=document.createElement('script'); s.src=(window.C360_DATA_URL||'data.php')+'?b='+id+'&p='+parts[k++]; s.charset='utf-8';
-      s.onload=next; s.onerror=function(){ window.__c360State('error', 'data '+parts[k-1]); if(cb) cb(false); };
+      s.onload=next; s.onerror=function(){ if(parts[k-1]==='hist'){ next(); return; }   // builds made before 2026-12-11 have no hist
+        window.__c360State('error', 'data '+parts[k-1]); if(cb) cb(false); };
       document.head.appendChild(s);
     })();
   };
@@ -847,7 +853,14 @@
     function obj(cols, x){ var y={}; cols.forEach(function(col,j){ y[col]=x[j]; }); return y; }
     var loans=(lOf[i]||[]).map(function(j){ var y=obj(M.L,L[j]); y.product_t=P[y.product]||''; return y; });
     var apps=(aOf[i]||[]).map(function(j){ var y=obj(M.A,A[j]); y.product_t=P[y.product]||''; y.st_t=stl(y.st); return y; }).reverse();
-    return {p:o, type:as(s.typeKey),
+    var pays=[], coms=[];
+    apps.forEach(function(y){
+      (HP[y.id]||[]).forEach(function(r){ pays.push({id:y.id, legacy:y.legacy, d:r[1], amt:r[2], pr:r[3], pen:r[4], who:HU[r[5]]||'', adv:r[6]}); });
+      (HM[y.id]||[]).forEach(function(r){ coms.push({id:y.id, legacy:y.legacy, at:r[1], who:HU[r[2]]||'', body:r[3], ed:r[4]}); });
+    });
+    pays.sort(function(x,y){ return (y.d>x.d)-(y.d<x.d) || y.id-x.id; });
+    coms.sort(function(x,y){ return (y.at>x.at)-(y.at<x.at) || y.id-x.id; });
+    return {pays:pays, coms:coms, p:o, type:as(s.typeKey),
       grade:{k:s.grade.slice(2), label:as(s.grade), desc:as('gd_'+s.grade.slice(2)), h:as('grade')},
       rec:{k:s.rec.slice(3), label:as(s.rec), desc:as('rcd_'+s.rec.slice(3)), h:as('rec')},
       pos:pos, extra:extra,
@@ -872,6 +885,7 @@
     out.sort(function(x,y){ return (y.date>x.date)-(y.date<x.date) || y.id-x.id; });
     return out.slice(0, max||300);
   };
+  // 2026-12-11, ARGUS's ALL period / old-reaching custom range: every application in [from,to], not text-matched
   window.__c360Range = function(from, to, max){
     if(!ready) return null;
     var out=[];
