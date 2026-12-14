@@ -1639,6 +1639,7 @@
 "→ Refused to pay": "→ გადახდაზე უარი",
 "Comments": "კომენტარები",
 "Loading comments": "კომენტარები იტვირთება",
+"Blurred in the comments: first name, surname, personal number, phone number, e-mail and the end of outside links (for example a Facebook profile). The rest of every comment is shown in full.": "კომენტარებში დაბლარულია: სახელი, გვარი, პირადი ნომერი, ტელეფონის ნომერი, ელფოსტა და გარე ბმულის ბოლო ნაწილი (მაგალითად, Facebook-ის პროფილი). კომენტარის დანარჩენი ტექსტი სრულად ჩანს.",
 "Comments did not load": "კომენტარები ვერ ჩაიტვირთა",
 "Applied": "შემოსვლის თარიღი",
 "Name": "სახელი",

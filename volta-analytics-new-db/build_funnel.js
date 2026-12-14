@@ -436,6 +436,8 @@ ${sales ? SALES_CSS : '#page-fullfunnel .wrap { max-width: 1500px; }'}
 .fn-drill-title { font-weight: 700; font-size: 15px; color: var(--text-primary); }
 .fn-drill-sub { color: var(--text-secondary); font-size: 12px; margin-top: 4px; }
 .fn-drill-x { border: 1px solid var(--border); background: var(--page); color: var(--text-secondary); border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-size: 18px; line-height: 1; flex: none; }
+.fn-mask-note { margin: 4px 18px 8px; padding: 8px 12px; border-left: 3px solid #c2ff00; border-radius: 6px; background: var(--page); color: var(--text-primary); font-size: 12.5px; line-height: 1.5; }
+.fn-mask-note.top { margin: 0 0 12px; background: var(--surface-1); font-size: 13px; }
 .fn-drill-mix { font-size: 11.5px; color: var(--text-secondary); padding: 2px 18px 8px; line-height: 1.6; }
 .fn-drill-mix b { color: var(--text-primary); font-weight: 600; }
 .fn-drill-tools { padding: 2px 18px 10px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -728,6 +730,8 @@ window.__funnelBuild = function (F) {
   // staff comments: only where the page names their source (the private Artifact copy, the live site behind its login); loaded once, the first time a list
   // opens. COM = null (loading) / false (failed) / { u: authors, c: { case: [[at, author, text], newest first] } }
   const COM_SRC = (typeof FUNNEL_COM_SRC !== 'undefined' && FUNNEL_COM_SRC) ? FUNNEL_COM_SRC : null;
+  // only the public copy has masked comments: say on top what is blurred (user, 2026-12-14)
+  const MASK_NOTE = COM_SRC && /public/.test(COM_SRC) ? 'Blurred in the comments: first name, surname, personal number, phone number, e-mail and the end of outside links (for example a Facebook profile). The rest of every comment is shown in full.' : '';
   let COM = null, comP = null;
   const loadCom = () => comP || (comP = new Promise(res => {
     if (window.FUNNEL_COM) { COM = window.FUNNEL_COM; res(); return; }
@@ -875,7 +879,7 @@ window.__funnelBuild = function (F) {
     if (!ov) {
       ov = document.createElement('div');
       ov.className = 'fn-drill-ov';
-      ov.innerHTML = '<div class="fn-drill' + (PII ? ' has-pii' : '') + (COM_SRC ? ' has-com' : '') + '" role="dialog" aria-modal="true"><div class="fn-drill-head"><div><div class="fn-drill-title"></div><div class="fn-drill-sub"></div></div><button type="button" class="fn-drill-x" aria-label="Close">&times;</button></div>'
+      ov.innerHTML = '<div class="fn-drill' + (PII ? ' has-pii' : '') + (COM_SRC ? ' has-com' : '') + '" role="dialog" aria-modal="true"><div class="fn-drill-head"><div><div class="fn-drill-title"></div><div class="fn-drill-sub"></div></div><button type="button" class="fn-drill-x" aria-label="Close">&times;</button></div>' + (MASK_NOTE ? '<div class="fn-mask-note">' + MASK_NOTE + '</div>' : '')
         + '<div class="fn-drill-mix"></div><div class="fn-drill-tools"><input type="search" placeholder="Search case number, ' + (PII ? 'name, phone, personal number, ' : '') + 'item, status, reason, sales manager"><button type="button" class="fn-drill-xlsx" title="Download this list as Excel (all rows, the search applied)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Excel</span></button><span class="fn-drill-count"></span></div>'
         + '<div class="fn-drill-body"><table class="fn-drill-tbl"><thead><tr><th>Case No.</th><th>Applied</th>' + (PII ? '<th>Name</th><th>Phone</th><th>Personal number</th>' : '') + '<th>Items</th><th class="num">Amount (&#8382;)</th>' + (PII ? '<th class="num">Advance asked (&#8382;)</th>' : '') + '<th>Status at the end of ' + longDate(F.appsThrough) + '</th><th>Reason</th>' + (COM_SRC ? '<th>Comments</th>' : '') + '<th>Sales manager</th>' + (PII ? '<th>GDPR consent</th><th>Active loan now</th>' : '') + '</tr></thead><tbody></tbody></table><div class="fn-drill-more"></div></div></div>';
       document.body.appendChild(ov);
@@ -977,6 +981,7 @@ window.__funnelBuild = function (F) {
       });
     }
     const banner = document.getElementById('funnelBanner');
+    if (banner && MASK_NOTE && !document.getElementById('funnelMaskNote')) banner.insertAdjacentHTML('beforebegin', '<div class="fn-mask-note top" id="funnelMaskNote">' + MASK_NOTE + '</div>');
     if (banner) banner.innerHTML = (DD ? '<b>Click any count</b> to list the applications behind it (case number, date, items, amount, status, reason, sales manager). ' : '') + '<b>How to read it:</b> each month starts with the website sessions Google Analytics counted, then the applications submitted that month, then the sales screening (rejected by sales with the recorded reason, still with sales, the customer withdrew there with their reason) and how many were passed on to the committee, then the committee\\'s decision on those (rejected with the reason, still waiting, the customer withdrew there, approved), then the approved ones that did not end in a contract (rejected or expired after approval, still in process, declined by the customer with their reason), and finally the signed installment contracts and single-payment sales together. 3 + 3.1 + 4 + 5 + single-payment sales = applications; 6 + 6.1 + 7 + 8 = reached the committee; 8.1 + 9 + signed = approved' + (anyGa4 || RISK !== 'all' ? '' : ' &mdash; GA4 sessions are not available in this build (funnel_ga4_month.tsv missing)') + '.';
     if (window.__funnelScrollUpdate) window.__funnelScrollUpdate();
   }

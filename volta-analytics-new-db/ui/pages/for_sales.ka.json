@@ -162,6 +162,7 @@
 "Download this list as Excel (all rows, the search applied)": "ამ სიის ჩამოტვირთვა Excel-ად (ყველა მწკრივი, ძებნის გათვალისწინებით)",
 "Close": "დახურვა",
 "# of # match": "ნაპოვნია {0}, სულ {1}",
+"Blurred in the comments: first name, surname, personal number, phone number, e-mail and the end of outside links (for example a Facebook profile). The rest of every comment is shown in full.": "კომენტარებში დაბლარულია: სახელი, გვარი, პირადი ნომერი, ტელეფონის ნომერი, ელფოსტა და გარე ბმულის ბოლო ნაწილი (მაგალითად, Facebook-ის პროფილი). კომენტარის დანარჩენი ტექსტი სრულად ჩანს.",
 "Comments did not load": "კომენტარები ვერ ჩაიტვირთა",
 "Loading the current data from the database": "მიმდინარე მონაცემები იტვირთება ბაზიდან",
 "Current data from the database, #-#-# #:# UTC": "მიმდინარე მონაცემები ბაზიდან, {0}-{1}-{2} {3}:{4} UTC",
