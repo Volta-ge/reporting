@@ -657,7 +657,7 @@ final class NewDbReport
         // always agree. Case data only (date, amount, items, sales manager) — no customer data on the live site (user,
         // 2026-11-12: "საიტზე მხოლოდ ქეისის ინფორმაცია გამოჩნდეს"). ~37K rows, ~3-4 s.
         $stmt = $this->pdo->prepare("SELECT /*+ MAX_EXECUTION_TIME(30000) */ o.id, DATE(o.created_at) d, COALESCE(rev.st_from, o.crm_order_status) st,
-     (COALESCE(o.crm_underwriter_status_id,0)=16 AND ap.entity_id IS NULL) uw16,
+     COALESCE(ap.a1 <= :e2, COALESCE(o.crm_underwriter_status_id,0)=16) uw16,
      (o.crm_underwriter_status_id IS NOT NULL AND cm.entity_id IS NULL) cmt,
      CASE WHEN COALESCE(rev.st_from, o.crm_order_status) IN (6,12) THEN LEFT(TRIM(REPLACE(REPLACE(REPLACE(COALESCE(o.crm_reason,''), CHAR(10),' '), CHAR(13),' '), CHAR(9),' ')), 80) ELSE '' END reason,
      (COALESCE(o.crm_is_duplicate,0)=1 AND (o.crm_duplicate_at IS NULL OR o.crm_duplicate_at <= :e4)) dup,
@@ -667,7 +667,7 @@ final class NewDbReport
    LEFT JOIN (SELECT f.entity_id, CAST(JSON_EXTRACT(l.metadata,'$.from') AS UNSIGNED) st_from
               FROM (SELECT entity_id, MIN(id) mid FROM crm_activity_log WHERE action='installment.status_change' AND created_at > :e1 GROUP BY entity_id) f
               JOIN crm_activity_log l ON l.id = f.mid) rev ON rev.entity_id=o.id
-   LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'$.to')=16 GROUP BY entity_id HAVING MIN(created_at) > :e2) ap ON ap.entity_id=o.id
+   LEFT JOIN (SELECT entity_id, MIN(created_at) a1 FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'$.to')=16 GROUP BY entity_id) ap ON ap.entity_id=o.id
    LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'$.to')=8 GROUP BY entity_id HAVING MIN(created_at) > :e3) cm ON cm.entity_id=o.id
    LEFT JOIN (SELECT oi.order_id, GROUP_CONCAT(TRIM(REPLACE(REPLACE(REPLACE(oi.name, CHAR(9),' '), CHAR(10),' '), CHAR(13),' ')) ORDER BY oi.id SEPARATOR ' | ') items,
                 MAX(pc.product_id IS NOT NULL OR oi.base_total / GREATEST(oi.qty_ordered, 1) > 2500 OR oi.name REGEXP '" . self::PHONE_TV_RE . "') pt
@@ -721,7 +721,8 @@ final class NewDbReport
             if ($st === 99) { $S['singlePay'][$i] += $cnt; $bk[$k] = 'singlePay'; continue; }
             $signed = $st === 11 || $st === 5 || $st === 1;
             // reached the committee = underwriting decision recorded, at the committee, or signed (January's legacy loans have no underwriter status)
-            $reached = (int) $r['cmt'] === 1 || $signed || $st === 8;
+            // or approved at least once (2026-12-14: an approval withdrawn later still counts, as in For Sales)
+            $reached = (int) $r['cmt'] === 1 || $signed || $st === 8 || $uw16;
             if (!$reached) {
                 if ($st === 6) { $S['rejSales'][$i] += $cnt; $bk[$k] = 'rejSales'; $addReason('rejSales', $reason, $i, $cnt); }
                 elseif ($st === 12) { $S['declSales'][$i] += $cnt; $bk[$k] = 'declSales'; $addReason('declSales', $reason, $i, $cnt); }

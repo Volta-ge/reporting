@@ -767,12 +767,14 @@ wc -l "$S"/pf_*.tsv | sed "s#$S/##"
 # crm_activity_log shows a status change after END 23:59:59, the `from` of the earliest such change is the status
 # the case had at that moment (rev); an approval (to=16) first logged after END does not count yet (ap). Migrated
 # Jan–Aug cases have no log before Sep 1 but any later change IS logged, so the same rule covers them. ~2 s.
+# uw16 = approved AT LEAST ONCE by END (user 2026-12-14, as For Sales counts it): an approval in the log counts even when it was
+# withdrawn later (returned for clarification / rejected: 8.1); without a log entry (Jan-Aug) the underwriting status decides.
 # NEVER write these as correlated subqueries (MIN(id) per l.entity_id / NOT EXISTS per row): the PHP twin runs the
 # same text as a server-side prepared statement, where that plan re-scanned the log per outer row (> 10 min) and
 # took reporting.volta.ge down on 2026-09-24. Keep every derived table a single non-correlated GROUP BY pass.
 FUNNEL_MSTART='2026-01-01'
 Q "SELECT DATE_FORMAT(o.created_at,'%Y-%m') m, COALESCE(rev.st_from, o.crm_order_status) st,
-     (COALESCE(o.crm_underwriter_status_id,0)=16 AND ap.entity_id IS NULL) uw16,
+     COALESCE(ap.a1 <= '$END 23:59:59', COALESCE(o.crm_underwriter_status_id,0)=16) uw16,
      (o.crm_underwriter_status_id IS NOT NULL AND cm.entity_id IS NULL) cmt,
      CASE WHEN COALESCE(rev.st_from, o.crm_order_status) IN (6,12) THEN LEFT(TRIM(REPLACE(REPLACE(REPLACE(COALESCE(o.crm_reason,''), CHAR(10),' '), CHAR(13),' '), CHAR(9),' ')), 80) ELSE '' END reason,
      (COALESCE(o.crm_is_duplicate,0)=1 AND (o.crm_duplicate_at IS NULL OR o.crm_duplicate_at <= '$END 23:59:59')) dup, COUNT(*) n
@@ -780,7 +782,7 @@ Q "SELECT DATE_FORMAT(o.created_at,'%Y-%m') m, COALESCE(rev.st_from, o.crm_order
    LEFT JOIN (SELECT f.entity_id, CAST(JSON_EXTRACT(l.metadata,'\$.from') AS UNSIGNED) st_from
               FROM (SELECT entity_id, MIN(id) mid FROM crm_activity_log WHERE action='installment.status_change' AND created_at > '$END 23:59:59' GROUP BY entity_id) f
               JOIN crm_activity_log l ON l.id = f.mid) rev ON rev.entity_id=o.id
-   LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'\$.to')=16 GROUP BY entity_id HAVING MIN(created_at) > '$END 23:59:59') ap ON ap.entity_id=o.id
+   LEFT JOIN (SELECT entity_id, MIN(created_at) a1 FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'\$.to')=16 GROUP BY entity_id) ap ON ap.entity_id=o.id
    LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'\$.to')=8 GROUP BY entity_id HAVING MIN(created_at) > '$END 23:59:59') cm ON cm.entity_id=o.id
    WHERE o.created_at >= '$FUNNEL_MSTART' AND DATE(o.created_at) <= '$END'
    GROUP BY m, st, uw16, cmt, reason, dup ORDER BY m, st, uw16, cmt, reason, dup;" > "$S/funnel_apps.tsv"
@@ -803,7 +805,7 @@ Q "SELECT DATE_FORMAT(o.created_at,'%Y-%m') m, COALESCE(rev.st_from, o.crm_order
 # TV stand) does not count. The same expression is in NewDbReport (PHONE_TV_RE, fullFunnel).
 PHONE_TV_RE='^(none - none - |root - [^-]+ - )?(ტელეფონი(?!ს)|მობილური(?!ს)|მობილურები & აქსესუარები,სმარტფონ|სმარტფონი(?!ს)|აიფონ(?!ის)|mobile and smartphones|(apple )?iphone|honor ?(x?[0-9]|magic)|honor(?!.)|samsung (galaxy )?[asz][0-9]{2}|ტელევიზორი(?!ს)|ტელევიზორები(?!.)|ტელევიზორები & [^-]*ტელევიზორ(ი|ები) - |tv/)|^none - none - .*(ტელევიზორი(?!ს)|ტელეფონი(?!ს))'
 Q "SELECT o.id, DATE(o.created_at) d, COALESCE(rev.st_from, o.crm_order_status) st,
-     (COALESCE(o.crm_underwriter_status_id,0)=16 AND ap.entity_id IS NULL) uw16,
+     COALESCE(ap.a1 <= '$END 23:59:59', COALESCE(o.crm_underwriter_status_id,0)=16) uw16,
      (o.crm_underwriter_status_id IS NOT NULL AND cm.entity_id IS NULL) cmt,
      CASE WHEN COALESCE(rev.st_from, o.crm_order_status) IN (6,12) THEN LEFT(TRIM(REPLACE(REPLACE(REPLACE(COALESCE(o.crm_reason,''), CHAR(10),' '), CHAR(13),' '), CHAR(9),' ')), 80) ELSE '' END reason,
      (COALESCE(o.crm_is_duplicate,0)=1 AND (o.crm_duplicate_at IS NULL OR o.crm_duplicate_at <= '$END 23:59:59')) dup,
@@ -813,7 +815,7 @@ Q "SELECT o.id, DATE(o.created_at) d, COALESCE(rev.st_from, o.crm_order_status) 
    LEFT JOIN (SELECT f.entity_id, CAST(JSON_EXTRACT(l.metadata,'\$.from') AS UNSIGNED) st_from
               FROM (SELECT entity_id, MIN(id) mid FROM crm_activity_log WHERE action='installment.status_change' AND created_at > '$END 23:59:59' GROUP BY entity_id) f
               JOIN crm_activity_log l ON l.id = f.mid) rev ON rev.entity_id=o.id
-   LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'\$.to')=16 GROUP BY entity_id HAVING MIN(created_at) > '$END 23:59:59') ap ON ap.entity_id=o.id
+   LEFT JOIN (SELECT entity_id, MIN(created_at) a1 FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'\$.to')=16 GROUP BY entity_id) ap ON ap.entity_id=o.id
    LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'\$.to')=8 GROUP BY entity_id HAVING MIN(created_at) > '$END 23:59:59') cm ON cm.entity_id=o.id
    LEFT JOIN (SELECT oi.order_id, GROUP_CONCAT(TRIM(REPLACE(REPLACE(REPLACE(oi.name, CHAR(9),' '), CHAR(10),' '), CHAR(13),' ')) ORDER BY oi.id SEPARATOR ' | ') items,
                 MAX(pc.product_id IS NOT NULL OR oi.base_total / GREATEST(oi.qty_ordered, 1) > 2500 OR oi.name REGEXP '$PHONE_TV_RE') pt
