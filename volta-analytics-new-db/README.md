@@ -96,8 +96,10 @@ Excel export of Logistics Daily: `node build_logistics_xlsx.js`, then the same w
 (`deals_amount_migration_private.html`, `for_sales_private.html`, gitignored, customer data). Live: `index.php` streams the
 numbers, For Sales asks `public/funnel-data.php` when the tab opens. The For Sales page takes its Georgian from
 `ui/pages/for_sales.ka.json`: a new or changed funnel text needs an entry there as well as in `ui/ka.json`.
-Comments on the public For Sales page (GitHub Pages): `public_comments.js` writes `../docs/funnel_comments_public.js`, where every
-comment with a word outside `comment_words.json` (reviewed by eye) or a long number goes out without its text and is shown blurred.
+Comments on the public For Sales page (GitHub Pages): `public_comments.js` writes `../docs/funnel_comments_public.js` with the
+full comments, only first names, surnames, personal numbers and phones replaced by a block that the page blurs (user, 2026-12-14).
+The names come from local files outside git (`Volta_Waybills/customer360`, `comment_names_extra.json`, `funnel_pii.tsv`); without
+them the public file is not rewritten. `comment_words.json` = ordinary words, never a name, always shown.
 Daily order: `php bin/for_sales_dump.php <config.php>`, `node build_funnel.js`, then `ui/build_ui.py` on every page.
 
 One column per calendar month of 2026, from the top of the funnel to the signed contract: **website sessions**

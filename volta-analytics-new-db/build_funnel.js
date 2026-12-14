@@ -459,8 +459,7 @@ ${sales ? SALES_CSS : '#page-fullfunnel .wrap { max-width: 1500px; }'}
 .has-com .fn-drill-tbl td.it { min-width: 150px; overflow-wrap: anywhere; }
 .has-com .fn-drill-tbl td.nm { min-width: 90px; }
 .fn-drill-tbl td.com { width: 34%; min-width: 260px; overflow-wrap: anywhere; }
-.fn-drill-tbl .cmx { display: block; filter: blur(3px); color: var(--text-muted); user-select: none; overflow: hidden; white-space: nowrap; }
-.fn-drill-tbl .cmn { display: block; font-size: 12px; font-style: italic; color: var(--text-muted); }
+.fn-drill-tbl .cmx { display: inline-block; filter: blur(3px); color: var(--text-muted); user-select: none; white-space: nowrap; }
 .fn-drill-tbl .cm + .cm, .fn-drill-tbl details .cm { margin-top: 5px; }
 .fn-drill-tbl .cmh { display: block; color: var(--text-muted); font-size: 11px; }
 .fn-drill-tbl td.com summary { cursor: pointer; color: var(--text-secondary); margin-top: 4px; }
@@ -740,14 +739,14 @@ window.__funnelBuild = function (F) {
   }));
   const comOf = id => (COM && COM.c[id]) || [];
   const comHead = x => [x[0], x[1] >= 0 ? COM.u[x[1]] : ''].filter(Boolean).join(' · ');
-  // the public page (docs/for-sales.html): a comment with personal information arrives without its text, x[2] = 0 (public_comments.js)
-  const comText = id => comOf(id).map(x => (comHead(x) ? comHead(x) + ': ' : '') + (x[2] === 0 ? 'დაფარულია (პირადი ინფორმაცია)' : x[2])).join(String.fromCharCode(10));
+  // the public page (docs/for-sales.html): names, personal numbers and phones arrive as blocks instead of text (MARK in public_comments.js)
+  const comText = id => comOf(id).map(x => (comHead(x) ? comHead(x) + ': ' : '') + x[2].replace(/▒+/g, '[დაფარულია]')).join(String.fromCharCode(10));
   const comCell = id => {
     if (COM === null) return '<span style="color:var(--text-muted)">Loading comments</span>';
     if (COM === false) return '<span style="color:var(--text-muted)">Comments did not load</span>';
     const l = comOf(id);
     if (!l.length) return dashC;
-    const one = x => '<div class="cm">' + (comHead(x) ? '<span class="cmh">' + esc(comHead(x)) + '</span>' : '') + (x[2] === 0 ? '<span class="cmx" aria-hidden="true">▒▒▒▒▒ ▒▒▒▒▒▒▒ ▒▒▒▒</span><span class="cmn">Hidden: personal information</span>' : esc(x[2])) + '</div>';
+    const one = x => '<div class="cm">' + (comHead(x) ? '<span class="cmh">' + esc(comHead(x)) + '</span>' : '') + esc(x[2]).replace(/▒+/g, '<span class="cmx" aria-label="hidden">$&</span>') + '</div>';
     return l.slice(0, 3).map(one).join('') + (l.length > 3 ? '<details><summary>+' + (l.length - 3) + '</summary>' + l.slice(3).map(one).join('') + '</details>' : '');
   };
   let DEC = null;
@@ -1075,10 +1074,14 @@ function writePrivate(file, { text: page, crlf }, lines) {
   if (com) {
     fs.writeFileSync(comPath, 'window.FUNNEL_COM=' + JSON.stringify(com) + ';\n');
     console.log('funnel_comments.js: ' + Object.values(com.c).reduce((x, l) => x + l.length, 0) + ' comments on ' + Object.keys(com.c).length + ' applications (PRIVATE: publish next to the two private pages only)');
-    // the PUBLIC copy for GitHub Pages (For Sales): comments with personal information go out without their text
-    const pub = require('./public_comments.js').publicComments(com), pubPath = path.join(dir, '..', 'docs', 'funnel_comments_public.js');
-    fs.writeFileSync(pubPath, 'window.FUNNEL_COM=' + JSON.stringify(pub.data) + ';\n');
-    console.log('docs/funnel_comments_public.js (public): ' + pub.shown + ' comments shown, ' + pub.hidden + ' hidden as personal information');
+    // the PUBLIC copy for GitHub Pages (For Sales): names, personal numbers and phones masked. Without the local name list it
+    // throws: the previous public file stays, unmasked text never goes out
+    const pubPath = path.join(dir, '..', 'docs', 'funnel_comments_public.js');
+    try {
+      const pub = require('./public_comments.js').publicComments(com);
+      fs.writeFileSync(pubPath, 'window.FUNNEL_COM=' + JSON.stringify(pub.data) + ';\n');
+      console.log('docs/funnel_comments_public.js (public): ' + pub.shown + ' comments in full, ' + pub.masked + ' with a name or number masked');
+    } catch (e) { console.warn('WARNING: docs/funnel_comments_public.js NOT updated (comments could not be masked): ' + e.message); }
   } else if (fs.existsSync(comPath)) fs.unlinkSync(comPath);
   const own = pii ? ['const FUNNEL_PII = ' + JSON.stringify(pii) + ';'].concat(com ? ["var FUNNEL_COM_SRC = 'funnel_comments.js';"] : []) : [];
   writePrivate(path.join(dir, 'for_sales_private.html'), salesPage, own);
