@@ -28,7 +28,8 @@ final class RiskAssessmentReport
 {
     private const HUB = ['phone' => 10, 'account' => 6, 'email' => 6, 'device' => 6, 'address' => 8];
     private const PCOLS = ['pid', 'name', 'phones', 'apps', 'loans', 'active', 'outstanding', 'curDpd', 'maxDelay', 'rejected',
-        'fraudRej', 'registryRej', 'work', 'addr', 'lastApp', 'cases', 'nums'];
+        'fraudRej', 'registryRej', 'work', 'addr', 'lastApp', 'cases', 'pos', 'nums'];
+    private const POS_RE = '/პოლიც|პატრულ|მართლწესრიგ|დეტექტივ|ჯარისკაც|სამხედრ|კაპრალ|ოცეულ|მეომარ/u';
     private const RCOLS = ['id', 'date', 'st', 'person', 'amount', 'product', 'rc', 'risk', 'uw', 'dup', 'reason', 'comment', 'manager', 'tm'];
     private const REL = ['family' => 'ოჯახის წევრი', 'friend' => 'მეგობარი', 'coworker' => 'კოლეგა'];
     private const OWN_SRC = ['contact' => 'განაცხადის ტელეფონი', 'order_billing' => 'გადამხდელის ტელეფონი', 'order_shipping' => 'მიწოდების ტელეფონი'];
@@ -268,6 +269,12 @@ final class RiskAssessmentReport
             }
         }
         $used += $black;
+        // workplace clusters (2026-12-14): the page groups people by employer, so everyone with a workplace is kept
+        foreach ($cust as $k => $c) {
+            if (trim((string) $c['work_place']) !== '') {
+                $used[(string) $k] = true;
+            }
+        }
         $people = array_map('strval', array_keys($used));
         sort($people, SORT_STRING);
         $pidx = array_flip($people);
@@ -301,6 +308,8 @@ final class RiskAssessmentReport
                 self::cut((string) $c['work_place'], 60), self::cut((string) ($c['fact_addr'] !== '' ? $c['fact_addr'] : $c['ship_addr']), 90),
                 self::ymd($c['last_app']),
                 array_map(fn ($i) => [(int) $O[$i]['id'], self::ymd($O[$i]['created']), ctype_digit($O[$i]['st']) ? (int) $O[$i]['st'] : 0], $cases),
+                // only where it names the police or the army: it decides for a vague workplace
+                preg_match(self::POS_RE, (string) $c['position']) ? self::cut((string) $c['position'], 40) : '',
             ];
         }
         unset($appsOf);

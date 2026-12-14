@@ -128,6 +128,11 @@ a.lk.cl:hover{background:#2b2b4f}
 .x{font:inherit;font-size:24px;border:none;background:transparent;color:var(--mut);cursor:pointer;width:40px;height:40px}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin:10px 0 4px}
 .kv div{background:var(--soft);border-radius:8px;padding:8px 10px}.kv b{display:block;font-size:.85em;color:var(--mut);font-weight:600}
+#wkF{max-width:min(420px,100%)}#wkF[hidden],.more[hidden],#wkCard[hidden]{display:none}
+/* both cluster tables fit the page without a side scroll (2026-12-14): headers wrap, tighter cells and font on laptops */
+#tbl th,#wtbl th{white-space:normal;overflow-wrap:break-word}#tbl td.w,#wtbl td.w{min-width:130px}#tbl th,#tbl td,#wtbl th,#wtbl td{padding:6px clamp(3px,.36vw,8px)}#tbl .pill{white-space:normal}
+@media (min-width:861px) and (max-width:1700px){#tbl,#wtbl{font-size:clamp(11px,.8vw,13.5px)}#tbl thead th,#wtbl thead th{font-size:clamp(9.5px,.66vw,11.5px)}}
+.vars{display:flex;flex-wrap:wrap;gap:4px 6px;margin:4px 0}.vars span{background:var(--soft);border-radius:999px;padding:2px 10px;font-size:.9em}
 td.w{min-width:200px}td.ww{min-width:280px}
 .aqnote{margin:6px 0 10px;padding:8px 12px;border-radius:8px;background:var(--soft);border-left:4px solid #c2ff00;font-size:.92em}
 #atbl tr.old td{background:transparent}#atbl tr.old .pill.o{background:var(--soft);color:var(--mut)}
@@ -199,12 +204,18 @@ table.pt .st{white-space:nowrap;line-height:1.55}
 <p class="intro"><span data-i="cluIntro"></span><button type="button" class="go" data-go="how" data-i="goHow"></button></p>
 <div class="ctl">
   <div class="grp" id="types"><b data-i="linkType"></b></div>
-  <label><input type="checkbox" id="onlyRisk" checked> <span data-i="onlyRisk"></span></label>
+  <select id="wkF" aria-label="workplace"></select>
+  <label><input type="checkbox" id="onlyRisk"> <span data-i="onlyRisk"></span></label>
   <select id="loanF" aria-label="loans"><option value="all" data-i="loanAll"></option><option value="active" data-i="loanActive"></option><option value="closed" data-i="loanClosed"></option><option value="none" data-i="loanNone"></option></select>
   <select id="minSize" aria-label="size"><option value="2" data-i="sz2"></option><option value="3" data-i="sz3"></option><option value="5" data-i="sz5"></option><option value="10" data-i="sz10"></option></select>
   <input type="search" id="q" data-ip="searchC">
 </div>
 <div class="kpis" id="kpis"></div>
+<div class="card" id="wkCard">
+  <div class="cardh"><div><h2 data-i="wkH"></h2><p class="note" data-i="wkNote"></p></div><button class="btn" id="xlsWk" type="button" data-i="xlsAll"></button></div>
+  <div class="scroll"><table id="wtbl"><thead></thead><tbody></tbody></table></div>
+  <button class="more" id="wmore" type="button" hidden></button>
+</div>
 <div class="card">
   <div class="cardh"><div><h2 data-i="clustersH"></h2><p class="note" data-i="clustersNote"></p></div><button class="btn" id="xlsAll" type="button" data-i="xlsAll"></button></div>
   <div class="scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div>
@@ -265,15 +276,18 @@ const T = {
   newHint: 'NEW = განაცხადი, რომელიც გვერდის გახსნის შემდეგ შემოვიდა და ჯერ არ გაგიხსნიათ; გახსნისას ნიშანი ქრება.',
   tabClusters: 'ᲙᲚᲐᲡᲢᲔᲠᲔᲑᲘ', tabHow: 'ᲠᲝᲒᲝᲠ ᲛᲣᲨᲐᲝᲑᲡ', goHow: 'როგორ ვითვლით? →', cntAppsT: 'განსახილველი განაცხადები: ჯერ არ განხილულა (მოლოდინში, მუშავდება, საჭიროა დაზუსტება) ან კომიტეტის დასტურს ელოდება — ყველა რისკის დონე, ბოლო 3 თვე, დუბლიკატების გარეშე', cntCluT: 'რისკიანი კლასტერი',
   appsIntro: 'ბოლო 3 თვის ყველა განაცხადი. თითოეულს ჩვენი შეფასება აქვს (მაღალი, საშუალო ან დაბალი რისკი, ან ახალი კლიენტი) და გვერდით უწერია, რატომ. მწკრივზე დაჭერით იხსნება დეტალები, კლასტერის ნომერზე დაჭერით კი კლასტერი.',
-  cluIntro: 'კლასტერი ადამიანების ჯგუფია, რომლებიც ერთმანეთს ტელეფონით, ანგარიშით, ელფოსტით ან ბრაუზერით უკავშირდებიან, პირდაპირ ან სხვების გავლით. რისკიანია კლასტერი, სადაც ერთი წევრი მაინც ცუდი გადამხდელია, ახლა აგვიანებს გადახდას ან თაღლითობის ეჭვით არის უარყოფილი.',
-  linkType: 'კავშირი:', tphone: 'ტელეფონი', taccount: 'საიტის ანგარიში', temail: 'ელფოსტა', tdevice: 'ბრაუზერი', taddress: 'მისამართი',
+  cluIntro: 'კლასტერი ადამიანების ჯგუფია, რომლებიც ერთმანეთს ტელეფონით, ანგარიშით, ელფოსტით, ბრაუზერით ან მისამართით უკავშირდებიან, პირდაპირ ან სხვების გავლით. ცალკე ცხრილშია სამსახურის კლასტერები: ერთ სამსახურში დასაქმებული ადამიანები. რისკიანია კლასტერი, სადაც ერთი წევრი მაინც ცუდი გადამხდელია, ახლა აგვიანებს გადახდას ან თაღლითობის ეჭვით არის უარყოფილი.',
+  linkType: 'კავშირი:', tphone: 'ტელეფონი', taccount: 'საიტის ანგარიში', temail: 'ელფოსტა', tdevice: 'ბრაუზერი', taddress: 'მისამართი', twork: 'სამსახური',
+  wkAll: 'სამსახური: ყველა', wkTop: 'ტოპ 10 სამსახური', wkOne: 'არჩეული სამსახური', wkH: 'სამსახურის კლასტერები', wkNote: 'ერთ სამსახურში დასაქმებული ადამიანები, როგორც არ უნდა ჰქონდეს ოპერატორს სამუშაო ადგილი ჩაწერილი. მაგალითად, „შსს“, „საპატრულო პოლიცია“ და „Shss“ ერთი კლასტერია. მწკრივზე დაჭერით იხსნება თანამშრომლები და მათ შორის სხვა კავშირები.',
+  wkName: 'სამსახური', kRiskyM: 'რისკიანი სულ', wkShare: 'რისკიანი, %', wkLinked: 'სხვა კავშირითაც', wkKind: n => `${n} სხვადასხვა ჩანაწერი`, wkNone: 'ამ ფილტრში სამსახურის კლასტერი არ არის', wkKpi: (c, p) => `სამსახურის კლასტერი: ${c} (${p} ადამიანი)`, wkVars: 'როგორ წერია განაცხადებში', wkMemH: 'თანამშრომლები (ჯერ რისკიანები)', wkLinksH: 'სხვა კავშირები თანამშრომლებს შორის', wkNoLinks: 'სხვა კავშირი (ტელეფონი, ანგარიში, ელფოსტა, ბრაუზერი, მისამართი) თანამშრომლებს შორის არ ჩანს.', wkSame: (n, b) => `იმავე სამსახურიდან: ${n} ადამიანი, რისკიანი ${b}`, wkT: (n, c) => `სამსახური „${n}“: ${c.size} ადამიანი · ცუდი გადამხდელი ${c.bad} · თაღლითობის ეჭვი ${c.fraud} · ახლა აგვიანებს ${c.od}`, wkField: 'სამსახურის კლასტერი',
   onlyRisk: 'მხოლოდ რისკიანი კლასტერები', loanAll: 'სესხები: ყველა', loanActive: 'აქტიური სესხით', loanClosed: 'მხოლოდ დახურული სესხებით', loanNone: 'სესხის გარეშე', sz2: 'ზომა: 2+ ადამიანი', sz3: 'ზომა: 3+', sz5: 'ზომა: 5+', sz10: 'ზომა: 10+', searchC: 'ძებნა: სახელი, პირადი ნომერი, ტელეფონი, case ID…',
   kC: 'კლასტერი', kPeople: 'ადამიანი', kRisky: 'რისკიანი კლასტერი', kRiskyN: 'ცუდი გადამხდელით, ვადაგადაცილებით ან თაღლითობის ეჭვით', kView: 'ფილტრში ჩანს', kOd: 'ვადაგადაცილებული ნაშთი (ფილტრში)', kOut: 'აქტიური ნაშთი',
   clustersH: 'კლასტერები, დალაგებული რისკის ქულით', clustersNote: 'ყველაზე სარისკო კლასტერი ზემოთაა. სვეტის სათაურზე მაუსის მიტანით ჩანს, რას ნიშნავს, დაჭერით კი ცხრილი ამ სვეტით ლაგდება. კლასტერზე დაჭერით იხსნება წევრები და ის, რაც მათ აკავშირებს.',
   xlsAll: '⇩ Excel', hubsH: 'ჰაბები: ძალიან ბევრ ადამიანზე მიბმული ნომრები და ანგარიშები', hubsNote: 'ასეთი ნომერი ან ანგარიში კლასტერებს არ აერთებს, თორემ ათასობით უცნობი ადამიანი ერთ ჯგუფში მოხვდებოდა. ხშირად ეს მაღაზიის ან მენეჯერის ნომერია, ზოგჯერ ყალბი ნომერი ან ორგანიზატორის, რომელსაც ყველა უთითებს. თითოეულს ხელით გადახედვა სჭირდება.',
   gRisk: 'რისკიანი წევრები', gLink: 'კავშირის სიძლიერე', gLoan: 'სესხები',
   hNum: '#', hScore: 'ქულა', hSize: 'ადამ.', hNames: 'წევრები', hBad: 'ცუდი გადამხდ.', hOd: 'ახლა აგვიანებს', hFraud: 'თაღლ. ეჭვი', hMutual: 'ურთიერთ-კონტაქტი', hShared: 'საერთო საკუთ. ნომერი', hAcct: 'საერთო ანგარიში', hLoans: 'სულ', hActive: 'აქტიური', hOut: 'აქტიური ნაშთი', hOutOd: 'ვადაგად. ნაშთი', hTypes: 'რით არიან დაკავშირებული',
-  tip: { id: 'კლასტერის ნომერი. #1 ყველაზე მაღალი ქულის მქონეა. ნომრები იცვლება, თუ კავშირის ტიპებს ჩართავთ ან გამორთავთ.', score: 'რისკის ქულა = 3 × ცუდი გადამხდელი + 3 × თაღლითობის ეჭვი + 2 × ახლა აგვიანებს + 2 × ურთიერთ-კონტაქტი + 2 × საერთო ანგარიში + საერთო საკუთარი ნომერი + საერთო ბრაუზერი', size: 'რამდენი ადამიანია (პირადი ნომერი) კლასტერში', names: 'პირველი სამი წევრი', bad: 'წევრები, ვინც რომელიმე სესხზე 30+ დღით დააგვიანა', od: 'წევრები, ვინც ახლა აგვიანებს გადახდას', fraud: 'წევრები, ვისი განაცხადიც Volta-მ თაღლითობის ეჭვით უარყო', mutual: 'წყვილები, რომლებმაც ერთმანეთი მიუთითეს საკონტაქტოდ (A-მ B, B-მ A). ძლიერი სიგნალია', sharedOwn: 'ნომრები, რომლებსაც საკუთარ ნომრად 2+ სხვადასხვა პირადი ნომერი უთითებს', acct: 'საიტის ანგარიშები, საიდანაც 2+ სხვადასხვა ადამიანის განაცხადია შევსებული', loans: 'წევრების გაცემული სესხები სულ', active: 'ახლა აქტიური სესხები', out: 'აქტიური სესხების დარჩენილი გადასახდელი', outOd: 'იმ წევრების აქტიური ნაშთი, ვინც ახლა აგვიანებს', types: 'კავშირის ტიპები ამ კლასტერში',
+  tip: { wkName: 'სამსახურის სახელი; ქვემოთ წერია, რამდენნაირად არის ის განაცხადებში ჩაწერილი', wkSize: 'რამდენ ადამიანს აქვს ბოლო განაცხადში ეს სამსახური მითითებული', wkShare: 'რისკიანი თანამშრომლების წილი: ცუდი გადამხდელი, ახლა აგვიანებს ან თაღლითობის ეჭვით უარყოფილია', wkLinked: 'რამდენი თანამშრომელია იმავე სამსახურის სხვა თანამშრომელთან დაკავშირებული ტელეფონით, ანგარიშით, ელფოსტით, ბრაუზერით ან მისამართით (მხოლოდ ჩართული კავშირები)',
+   id: 'კლასტერის ნომერი. #1 ყველაზე მაღალი ქულის მქონეა. ნომრები იცვლება, თუ კავშირის ტიპებს ჩართავთ ან გამორთავთ.', score: 'რისკის ქულა = 3 × ცუდი გადამხდელი + 3 × თაღლითობის ეჭვი + 2 × ახლა აგვიანებს + 2 × ურთიერთ-კონტაქტი + 2 × საერთო ანგარიში + საერთო საკუთარი ნომერი + საერთო ბრაუზერი', size: 'რამდენი ადამიანია (პირადი ნომერი) კლასტერში', names: 'პირველი სამი წევრი', bad: 'წევრები, ვინც რომელიმე სესხზე 30+ დღით დააგვიანა', od: 'წევრები, ვინც ახლა აგვიანებს გადახდას', fraud: 'წევრები, ვისი განაცხადიც Volta-მ თაღლითობის ეჭვით უარყო', mutual: 'წყვილები, რომლებმაც ერთმანეთი მიუთითეს საკონტაქტოდ (A-მ B, B-მ A). ძლიერი სიგნალია', sharedOwn: 'ნომრები, რომლებსაც საკუთარ ნომრად 2+ სხვადასხვა პირადი ნომერი უთითებს', acct: 'საიტის ანგარიშები, საიდანაც 2+ სხვადასხვა ადამიანის განაცხადია შევსებული', loans: 'წევრების გაცემული სესხები სულ', active: 'ახლა აქტიური სესხები', out: 'აქტიური სესხების დარჩენილი გადასახდელი', outOd: 'იმ წევრების აქტიური ნაშთი, ვინც ახლა აგვიანებს', types: 'კავშირის ტიპები ამ კლასტერში',
    aId: 'განაცხადის ნომერი CRM-ში', aDate: 'განაცხადის შექმნის თარიღი და დრო (თბილისის დროით). ცხრილი ახლიდან ძველისკენ არის დალაგებული', aApplicant: 'სახელი, პირადი ნომერი და ტელეფონი', aProduct: 'ნივთი განაცხადიდან', aAmt: 'განაცხადის თანხა', aSt: 'სტატუსი CRM-ში ახლა; ქვემოთ ანდერრაიტერის რისკი, თუ მითითებულია', aRisk: 'ჩვენი შეფასება: კლიენტის ისტორია + მისი კავშირები. წესები „როგორ მუშაობს“ ჩანართშია', aWhy: 'კონკრეტული ნიშნები, რის გამოც ეს შეფასება მიიღო', aClu: 'კლასტერის ნომერი და წევრების რაოდენობა. დააჭირეთ გასახსნელად', aCrm: 'უარყოფის მიზეზი და კომენტარი CRM-იდან', aMgr: 'გაყიდვების მენეჯერი CRM-ში',
    hType: 'კავშირის ტიპი', hVal: 'ნომერი, ანგარიში, ელფოსტა, ბრაუზერი ან მისამართი', hOwn: 'რამდენი უთითებს საკუთრად', hContact: 'რამდენმა მიუთითა საკონტაქტოდ' },
   more: n => `კიდევ ${n}`, of: n => `სულ ${n}`, none: 'არ არის.',
@@ -328,7 +342,7 @@ const T = {
      ['l', ['რისკის ნიშანი არ აქვს და წინა სესხები 8 დღეზე მეტი დაგვიანების გარეშე დაფარა']],
      ['n', ['რისკის ნიშანი არ აქვს და Volta-სთან სესხის ისტორია ჯერ არ აქვს']]],
    blH2: 'შავი სია — ვინ ხვდება', bl: ['პირი შავ სიაში ხვდება, თუ ერთი პირობა მაინც სრულდება: (1) თაღლითობის ეჭვი — განაცხადი უარყოფილია მიზეზით „ხიშნიკი“ (კოდი 6) ან უარის ტექსტში წერია თაღლითობა; (2) ახლა აგვიანებს — აქტიურ სესხზე მიმდინარე დაგვიანება 30 დღე ან მეტია; (3) წარსულში დააგვიანა — რომელიმე სესხზე (დახურულზეც) დაგვიანება ერთხელ მაინც 30 დღეს მიაღწია.', 'დონე: კრიტიკული — თაღლითობის ეჭვი ან 90+ დღის დაგვიანება; მაღალი — 30–89 დღე.', 'მოვალეთა რეესტრი თავისთავად შავ სიაში არ აგდებს (ეს სხვა კომპანიების ვალია), მაგრამ ტეგად ჩანს. ასევე ჩანს, თუ პირმა ბოლო 3 თვეში ისევ მოგვმართა და მის კლასტერში სხვა ვინ არის შავ სიაში.', 'სია ყოველ განახლებაზე თავიდან ითვლება: ვინც ვალს დაფარავს, „ახლა აგვიანებს“-დან „წარსულში დააგვიანა“-ში გადადის და სიაში რჩება.', 'შავ სიაში მყოფი ადამიანი განაცხადების ცხრილში და კლასტერის ფანჯარაშიც მოინიშნება წითელი „შავი სია“ ნიშნით.'],
-   cluH: 'როგორ ვაგებთ კლასტერებს', clu: ['ორი ადამიანი დაკავშირებულია, თუ აქვთ საერთო: ტელეფონი (საკუთარი ან საკონტაქტოდ მითითებული), საიტის ანგარიში, ელფოსტა, ბრაუზერი ან, თუ ჩართავთ, მისამართი.', 'კავშირი ჯაჭვურად ვრცელდება: თუ A დაკავშირებულია B-სთან, B კი C-სთან, სამივე ერთ კლასტერშია.', 'ჰაბები (ძალიან ბევრ ადამიანზე მიბმული ნომრები და ანგარიშები) კლასტერებს არ აერთებს. ტელეფონისთვის ზღვარი 10 ადამიანია, ანგარიშის, ელფოსტისა და ბრაუზერისთვის 6, მისამართისთვის 8.', 'მისამართი ნაგულისხმევად გამორთულია: ერთ კორპუსში მცხოვრები ბევრი უცნობი ადამიანი ერთ კლასტერში მოხვდებოდა.', 'კლასტერები დალაგებულია რისკის ქულით: 3 × ცუდი გადამხდელი + 3 × თაღლითობის ეჭვი + 2 × ახლა აგვიანებს + 2 × ურთიერთ-კონტაქტი + 2 × საერთო ანგარიში + საერთო საკუთარი ნომერი + საერთო ბრაუზერი.', 'კავშირი თავისთავად საეჭვო არ არის: ოჯახის წევრები ხშირად ერთმანეთს უთითებენ. მნიშვნელოვანია კავშირი რისკიან ადამიანთან.'],
+   cluH: 'როგორ ვაგებთ კლასტერებს', clu: ['ორი ადამიანი დაკავშირებულია, თუ აქვთ საერთო: ტელეფონი (საკუთარი ან საკონტაქტოდ მითითებული), საიტის ანგარიში, ელფოსტა, ბრაუზერი ან მისამართი.', 'კავშირი ჯაჭვურად ვრცელდება: თუ A დაკავშირებულია B-სთან, B კი C-სთან, სამივე ერთ კლასტერშია.', 'ჰაბები (ძალიან ბევრ ადამიანზე მიბმული ნომრები და ანგარიშები) კლასტერებს არ აერთებს. ტელეფონისთვის ზღვარი 10 ადამიანია, ანგარიშის, ელფოსტისა და ბრაუზერისთვის 6, მისამართისთვის 8.', 'ნაგულისხმევად ყველა კავშირი ჩართულია, რომ არც ერთი შემთხვევა არ გამოგრჩეთ. მისამართი ყველაზე სუსტი კავშირია: ერთ მისამართზე ხშირად ოჯახის წევრები ცხოვრობენ.', 'სამსახურის კლასტერები ცალკე ცხრილშია და სხვა კლასტერებს არ აერთებს: ერთ დიდ სამსახურში ასობით ადამიანი მუშაობს და ეს თავისთავად საეჭვო არ არის. სამსახური განაცხადის რისკის დონეზეც არ მოქმედებს.', 'სამსახური ჯგუფდება დამწერლობითაც (ქართული, ლათინური, შემოკლება, ბეჭდვის შეცდომა) და შინაარსითაც: პოლიცია, საპატრულო, სასაზღვრო და დაცვის პოლიცია და 112 შსს-შია, თავდაცვის სამინისტრო, თავდაცვის ძალები და ჯარი კი ცალკეა.', 'ჩანაწერი, რომელიც კონკრეტულ სამსახურს არ ასახელებს („თვითდასაქმებული“, „მშენებლობა“, „ტაქსი“, „სახლი“), სამსახურის კლასტერს არ ქმნის.', 'კლასტერები დალაგებულია რისკის ქულით: 3 × ცუდი გადამხდელი + 3 × თაღლითობის ეჭვი + 2 × ახლა აგვიანებს + 2 × ურთიერთ-კონტაქტი + 2 × საერთო ანგარიში + საერთო საკუთარი ნომერი + საერთო ბრაუზერი.', 'კავშირი თავისთავად საეჭვო არ არის: ოჯახის წევრები ხშირად ერთმანეთს უთითებენ. მნიშვნელოვანია კავშირი რისკიან ადამიანთან.'],
    srcH: 'საიდან მოდის მონაცემები', srcHead: ['მონაცემი', 'წყარო (VoltaStoreDB)'],
    src: [['განაცხადები, სტატუსი, მენეჯერი, დუბლიკატის ნიშანი', 'CRM: შეკვეთები (orders) და მათი CRM სტატუსი'], ['უარყოფის მიზეზი და კომენტარი', 'CRM: უარყოფის მიზეზის კოდი და ტექსტი; განაცხადის კომენტარი'], ['ანდერრაიტერის რისკი', 'CRM: ანდერრაიტერის შეფასება (იწერება მხოლოდ დამტკიცებულ განაცხადებზე)'], ['სესხები, დაგვიანება, ნაშთი', 'CRM: გადახდის გრაფიკი და გადახდები (პირდაპირ ბაზიდან), ყოველი კლიენტისთვის პირადი ნომრით'], ['განმცხადებლის საკუთარი ტელეფონები', 'განაცხადის ტელეფონი; გადამხდელისა და მიწოდების ტელეფონი; დამატებითი ნომერი ფორმაზე; ოპერატორის ზარის ინტერვიუ; CRM კონტაქტები; საიტის ანგარიშისა და თანხმობის (GDPR) ფორმის ტელეფონი (მხოლოდ იმ ანგარიშზე, საიდანაც ერთი ადამიანი აკეთებს განაცხადს)'], ['საკონტაქტო პირების ტელეფონები', 'განაცხადის ფორმა (ოჯახის წევრი, მეგობარი, კოლეგა); კლიენტის პროფილი CRM-ში; ოპერატორის ზარის ინტერვიუს ორი რეფერენსი'], ['სამსახური, მისამართი', 'განაცხადის ფორმა და კლიენტის პროფილი CRM-ში'], ['ელფოსტა', 'შეკვეთები და საიტის ანგარიში'], ['ბრაუზერი', 'საიტის ვიზიტები: რომელი ანგარიშები შევიდა ერთი და იმავე ბრაუზერიდან']],
    termsH: 'ტერმინები',
@@ -350,15 +364,18 @@ const T = {
   newHint: 'NEW = an application that came in after you opened the page and that you have not opened yet; opening it clears the mark.',
   tabClusters: 'Clusters', tabHow: 'How it works', goHow: 'How is it calculated? →', cntAppsT: 'Applications to decide: not reviewed yet (waiting, in progress, needs clarification) or waiting for the committee — all risk levels, last 3 months, duplicates excluded', cntCluT: 'Risky clusters',
   appsIntro: 'Every application of the last 3 months. Each has our assessment (high, medium or low risk, or a new customer) with the reasons next to it. Click a row for details, a cluster number to open the cluster.',
-  cluIntro: 'A cluster is a group of people linked to each other by a phone, website account, e-mail or browser, directly or through others. A cluster is risky when at least one member is a bad payer, is late on a payment right now, or was rejected as suspected fraud.',
-  linkType: 'Links:', tphone: 'Phone', taccount: 'Website account', temail: 'E-mail', tdevice: 'Browser', taddress: 'Address',
+  cluIntro: 'A cluster is a group of people linked to each other by a phone, website account, e-mail, browser or address, directly or through others. Workplace clusters, people employed at the same place, are in a table of their own. A cluster is risky when at least one member is a bad payer, is late on a payment right now, or was rejected as suspected fraud.',
+  linkType: 'Links:', tphone: 'Phone', taccount: 'Website account', temail: 'E-mail', tdevice: 'Browser', taddress: 'Address', twork: 'Work',
+  wkAll: 'Work: all', wkTop: 'Top 10 workplaces', wkOne: 'Selected workplace', wkH: 'Workplace clusters', wkNote: 'People employed at the same place, however the operator wrote the workplace. For example the Interior Ministry, the patrol police and “Shss” are one cluster. Click a row to see the employees and the other links between them.',
+  wkName: 'Workplace', kRiskyM: 'Risky in total', wkShare: 'Risky, %', wkLinked: 'Also linked', wkKind: n => `${n} different spellings`, wkNone: 'No workplace cluster in this filter', wkKpi: (c, p) => `workplace clusters: ${c} (${p} people)`, wkVars: 'How it is written on the applications', wkMemH: 'Employees (risky first)', wkLinksH: 'Other links between the employees', wkNoLinks: 'No other link (phone, account, e-mail, browser, address) between the employees.', wkSame: (n, b) => `Same workplace: ${n} people, ${b} risky`, wkT: (n, c) => `Workplace “${n}”: ${c.size} people · bad payers ${c.bad} · suspected fraud ${c.fraud} · late now ${c.od}`, wkField: 'Workplace cluster',
   onlyRisk: 'Risky clusters only', loanAll: 'Loans: all', loanActive: 'With an active loan', loanClosed: 'Closed loans only', loanNone: 'No loans', sz2: 'Size: 2+ people', sz3: 'Size: 3+', sz5: 'Size: 5+', sz10: 'Size: 10+', searchC: 'Search: name, personal number, phone, case ID…',
   kC: 'Clusters', kPeople: 'people', kRisky: 'Risky clusters', kRiskyN: 'with a bad payer, a late payment or suspected fraud', kView: 'Shown by the filter', kOd: 'Overdue balance (in filter)', kOut: 'Active balance',
   clustersH: 'Clusters, ranked by risk score', clustersNote: 'The riskiest cluster is at the top. Hover a column header to see what it means; click it to sort. Click a cluster to see its members and what links them.',
   xlsAll: '⇩ Excel', hubsH: 'Hubs: phones and accounts tied to too many people', hubsNote: 'They do not join clusters, or thousands of strangers would end up in one group. Often a shop or manager phone, sometimes a fake number or an organiser everyone lists. Each needs a manual look.',
   gRisk: 'Risky members', gLink: 'Link strength', gLoan: 'Loans',
   hNum: '#', hScore: 'Score', hSize: 'People', hNames: 'Members', hBad: 'Bad payers', hOd: 'Late now', hFraud: 'Susp. fraud', hMutual: 'Mutual contacts', hShared: 'Shared own phone', hAcct: 'Shared account', hLoans: 'Total', hActive: 'Active', hOut: 'Active balance', hOutOd: 'Overdue balance', hTypes: 'Linked by',
-  tip: { id: 'Cluster number; #1 has the highest score. Numbers change when you switch link types on or off.', score: 'Risk score = 3 × bad payers + 3 × suspected fraud + 2 × late now + 2 × mutual contacts + 2 × shared accounts + shared own phones + shared browsers', size: 'People (personal numbers) in the cluster', names: 'First three members', bad: 'Members who were 30+ days late on any loan', od: 'Members who are late on a payment right now', fraud: 'Members whose application Volta rejected as suspected fraud', mutual: 'Pairs who listed each other as contacts (A listed B, B listed A); a strong signal', sharedOwn: 'Phones given as their own by 2+ different personal numbers', acct: 'Website accounts used to fill in applications of 2+ different people', loans: 'Loans issued to the members in total', active: 'Loans active now', out: 'Amount still to pay on active loans', outOd: 'Active balance of members who are late now', types: 'Link types in this cluster',
+  tip: { wkName: 'Name of the workplace; below it, how many different ways it is written on the applications', wkSize: 'People whose latest application names this workplace', wkShare: 'Share of risky employees: bad payer, late now or rejected as suspected fraud', wkLinked: 'Employees linked to another employee of the same place by a phone, account, e-mail, browser or address (only the link types switched on)',
+   id: 'Cluster number; #1 has the highest score. Numbers change when you switch link types on or off.', score: 'Risk score = 3 × bad payers + 3 × suspected fraud + 2 × late now + 2 × mutual contacts + 2 × shared accounts + shared own phones + shared browsers', size: 'People (personal numbers) in the cluster', names: 'First three members', bad: 'Members who were 30+ days late on any loan', od: 'Members who are late on a payment right now', fraud: 'Members whose application Volta rejected as suspected fraud', mutual: 'Pairs who listed each other as contacts (A listed B, B listed A); a strong signal', sharedOwn: 'Phones given as their own by 2+ different personal numbers', acct: 'Website accounts used to fill in applications of 2+ different people', loans: 'Loans issued to the members in total', active: 'Loans active now', out: 'Amount still to pay on active loans', outOd: 'Active balance of members who are late now', types: 'Link types in this cluster',
    aId: 'Application number in the CRM', aDate: 'Date and time the application was created (Tbilisi time). Newest first', aApplicant: 'Name, personal number and phone', aProduct: 'Item on the application', aAmt: 'Application amount', aSt: 'Current CRM status; below it the underwriter’s risk, when set', aRisk: 'Our assessment: the customer’s history + their links. Rules are on the “How it works” tab', aWhy: 'The exact signals behind the assessment', aClu: 'Cluster number and size; click to open', aCrm: 'Rejection reason and comment from the CRM', aMgr: 'Sales manager in the CRM',
    hType: 'Link type', hVal: 'Phone, account, e-mail, browser or address', hOwn: 'How many give it as their own', hContact: 'How many gave it as a contact' },
   more: n => `${n} more`, of: n => `of ${n}`, none: 'None.',
@@ -413,7 +430,7 @@ const T = {
      ['l', ['No risk signal, and previous loans were repaid with no delay over 8 days']],
      ['n', ['No risk signal, and no loan history with Volta yet']]],
    blH2: 'Black list — who is on it', bl: ['A person is on the black list when at least one holds: (1) suspected fraud — an application rejected with reason "ხიშნიკი" (code 6) or with fraud in the rejection text; (2) late now — an active loan is 30+ days overdue; (3) was late — any loan (closed ones too) once reached 30+ days late.', 'Level: critical — suspected fraud or 90+ days late; high — 30–89 days.', 'The debtors registry alone does not put anyone on the list (that is debt to other lenders), but it shows as a tag. It also shows whether the person applied again in the last 3 months and who else in their cluster is on the list.', 'The list is recomputed on every refresh: someone who pays off moves from "late now" to "was late" and stays on the list.', 'A person on the black list is marked with a red "black list" tag in the applications table and in cluster dialogs too.'],
-   cluH: 'How clusters are built', clu: ['Two people are linked when they share a phone (own or given as a contact), a website account, an e-mail, a browser or, if switched on, an address.', 'Links chain: if A is linked to B and B to C, all three are in one cluster.', 'Hubs (phones and accounts tied to too many people) do not join clusters. The limit is 10 people for a phone, 6 for an account, e-mail or browser, 8 for an address.', 'Address is off by default: many strangers living in one building would end up in one cluster.', 'Clusters are ranked by risk score: 3 × bad payers + 3 × suspected fraud + 2 × late now + 2 × mutual contacts + 2 × shared accounts + shared own phones + shared browsers.', 'A link alone is not suspicious: family members often list each other. What matters is a link to a risky person.'],
+   cluH: 'How clusters are built', clu: ['Two people are linked when they share a phone (own or given as a contact), a website account, an e-mail, a browser or an address.', 'Links chain: if A is linked to B and B to C, all three are in one cluster.', 'Hubs (phones and accounts tied to too many people) do not join clusters. The limit is 10 people for a phone, 6 for an account, e-mail or browser, 8 for an address.', 'All link types are on by default so that no case is missed. An address is the weakest link: people at one address are often a family.', 'Workplace clusters are in their own table and do not join other clusters: hundreds of people work at one large employer, and that alone is not suspicious. The workplace does not affect an application’s risk level either.', 'Workplaces are grouped by spelling (Georgian or Latin letters, abbreviations, typos) and by meaning: the patrol, border and security police and 112 are in the Interior Ministry; the Ministry of Defence, the Defence Forces and the army are separate.', 'An answer that names no employer (“self-employed”, “construction”, “taxi”, “home”) makes no workplace cluster.', 'Clusters are ranked by risk score: 3 × bad payers + 3 × suspected fraud + 2 × late now + 2 × mutual contacts + 2 × shared accounts + shared own phones + shared browsers.', 'A link alone is not suspicious: family members often list each other. What matters is a link to a risky person.'],
    srcH: 'Where the data comes from', srcHead: ['Data', 'Source (VoltaStoreDB)'],
    src: [['Applications, status, manager, duplicate flag', 'CRM: orders and their CRM status'], ['Rejection reason and comment', 'CRM: rejection reason code and text; application comment'], ['Underwriter risk', 'CRM: underwriter’s assessment (set only on approved applications)'], ['Loans, delays, balance', 'CRM: payment schedule and payments (straight from the database), per customer by personal number'], ['Applicant’s own phones', 'Application phone; billing and delivery phone; additional number on the form; the operator’s call interview; CRM contacts; website-account and consent (GDPR) form phone (only for an account one person applies from)'], ['Contact persons’ phones', 'Application form (family member, friend, colleague); customer profile in the CRM; the two references from the operator’s call interview'], ['Workplace, address', 'Application form and the customer profile in the CRM'], ['E-mail', 'Orders and the website account'], ['Browser', 'Website visits: which accounts logged in from the same browser']],
    termsH: 'Terms',
@@ -527,12 +544,288 @@ function seenA(a) {
   paintNew();
 }
 markNew();
-const TYPES = [['phone', true], ['account', true], ['email', true], ['device', true], ['address', false]];
+// ---------------- workplaces (2026-12-14, the user): the same employer written in different ways is one group ----------------
+// Operators type the workplace freely (about 27,000 people, 15,000 spellings). Three steps:
+//  1. spelling: Georgian, Mtavruli and Latin letters are folded to one skeleton ("Shss", "შ.ს.ს", "შსს" -> "Sss"), legal
+//     forms, salaries and punctuation go away;
+//  2. meaning: WK_RULES join names that look different but are one employer (patrol / security / border police and 112 are
+//     the Interior Ministry; the defence ministry is separate; ფუდმარტი = სპარი ...). Add a rule here when two
+//     spellings should be together;
+//  3. the rest by name: the same name after dropping general words ("მაღაზია", "კომპანია", a city), typos forgiven.
+// Answers that name no employer ("თვითდასაქმებული", "მშენებლობა", "ტაქსი", "სახლი", a city) make no group.
+const WKMAP = { ა:'a',ბ:'b',გ:'g',დ:'d',ე:'e',ვ:'v',ზ:'z',თ:'t',ი:'i',კ:'k',ლ:'l',მ:'m',ნ:'n',ო:'o',პ:'p',ჟ:'J',რ:'r',ს:'s',ტ:'t',უ:'u',ფ:'p',ქ:'k',ღ:'g',ყ:'k',შ:'S',ჩ:'C',ც:'c',ძ:'Z',წ:'c',ჭ:'C',ხ:'x',ჯ:'j',ჰ:'h' };
+const wkGeo = s => s.replace(/[ა-ჰ]/g, c => WKMAP[c] || '');
+const wkLat = w => w.replace(/sh/g, 'S').replace(/ch/g, 'C').replace(/dz/g, 'Z').replace(/t[sz]/g, 'c').replace(/zh/g, 'J').replace(/gh/g, 'g').replace(/kh/g, 'x').replace(/ph/g, 'p').replace(/th/g, 't').replace(/ck/g, 'k').replace(/oo/g, 'u').replace(/ee/g, 'i')
+  .replace(/w/g, 'v').replace(/y/g, 'i').replace(/q/g, 'k').replace(/f/g, 'p');
+const wkFold = s => String(s || '').replace(/[\u1C90-\u1CBF]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x1C90 + 0x10D0)).toLowerCase();
+function wkSkel(s) {
+  s = wkFold(s).replace(/\d{3,5}\s*\+\s*\d+.*$/, ' ').replace(/(?:^|[^\d])\d[\d\s.,]{2,7}\s*(?:ლარ|ლ(?![ა-ჰ])|₾|lari|gel|\$|თბს|საქ).*$/, ' ');
+  s = s.replace(/[a-z]+/g, wkLat).replace(/[ა-ჰ]/g, c => WKMAP[c] || '');
+  return s.replace(/[^a-zA-Z0-9]+/g, ' ').replace(/([a-zA-Z])(\d)/g, '$1 $2').replace(/(\d)([a-zA-Z])/g, '$1 $2').trim()
+    .replace(/\b([a-zA-Z]) (?=[a-zA-Z]\b)/g, '$1')                       // შ.ს.ს -> Sss, ს.ს -> ss
+    .replace(/\b(?:Sps|ss|ssip|aip|aaip|llc|ltd|jsc|im|im|ind mecarme|indmecarme)\b/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const wkRe = s => new RegExp(wkGeo(s));
+// [id, Georgian, English, what the text says (Georgian letters = the skeleton, so Latin spellings match too), except]
+const WK_RULES = [
+  ['mia', 'შინაგან საქმეთა სამინისტრო (შსს, პოლიცია)', 'Ministry of Internal Affairs (police)', '\\bშსს(?:ში)?\\b|შინაგან\\w* ?ს\\w*[თმ]ა\\b|შინაგა\\w* საქ|ში[მნ]აგან ?საქ|\\bშს სამინ|პოლიც|საპ\\w{0,3}რულ|\\bპატრულ|\\b112|საავიაციო უშიშ|უსა\\w*რთ\\w* მართ|საგანგებ\\w* სიტ\\w* მართვ|მართლწესრიგ|განსაკუთრებულ\\w* დავალ', 'სამხედრო პოლიც|ფინანსური პოლიც|პოლიციის ქუჩა|პოლიციასთან|ბაღ|სასწრაფ|კოორდინაც'],
+  ['mod', 'თავდაცვის სამინისტრო (თავდაცვის ძალები, ჯარი)', 'Ministry of Defence (armed forces)', 'თავდა[ცვ]|თავდცვ|სამხედრ|\\bჯარი\\b|\\bჯარის|ეროვნული გვარდ|კადეტთა|ქვეითი ბ', 'ვეტერან|დასახლებ'],
+  ['pen', 'სპეციალური პენიტენციური სამსახური', 'Special Penitentiary Service', 'პენიტ|პენიტეც|სასჯელ ?აღსრ|სპეც პეტენც', ''],
+  ['ssps', 'სახელმწიფო დაცვის სპეციალური სამსახური', 'Special State Protection Service', 'დაცვის სპეც\\w* სამს|სახელმწიფო დაცვის', ''],
+  ['sus', 'სახელმწიფო უსაფრთხოების სამსახური (სუს)', 'State Security Service', '\\bსუს\\b|სახელმწიფო\\w* უსაფრთხ', ''],
+  ['amb', 'სასწრაფო და გადაუდებელი დახმარება', 'Emergency medical service', 'სასწრაფო|გადაუდებელი დახმ|სიტუაციების კოორდ', 'კლინიკ'],
+  ['rev', 'შემოსავლების სამსახური (საბაჟო)', 'Revenue Service (customs)', 'შემოსავლების სამს|საბაჟო|\\bმებაჟ', ''],
+  ['justh', 'იუსტიციის სახლი', 'House of Justice', 'იუსტიც\\w* სახლ', ''],
+  ['reg', 'საჯარო რეესტრი', 'Public Registry', 'საჯარო რეე?სტრ', ''],
+  ['pros', 'პროკურატურა', 'Prosecutor’s Office', 'პროკურატ', ''],
+  ['mand', 'მანდატურის სამსახური', 'Office of Resource Officers (schools)', 'მანდატურ', ''],
+  ['tbmer', 'თბილისის მერია', 'Tbilisi City Hall', 'თბილისი?ს? მერი|მერიის უსაფრთხ', 'მერიოტ'],
+  ['rail', 'საქართველოს რკინიგზა', 'Georgian Railway', 'რკინიგზ|railvai', ''],
+  ['post', 'საქართველოს ფოსტა', 'Georgian Post', '\\bფოსტა\\b|\\bფოსტის\\b|georgian post', ''],
+  ['ttc', 'თბილისის სატრანსპორტო კომპანია', 'Tbilisi Transport Company', 'თბილისი?ს? (?:სატრანს|სატრასპ|ტრანსპორტის კომ)|\\bმეტროპოლიტ', ''],
+  ['tbser', 'თბილსერვის ჯგუფი', 'Tbilservice Group', 'თბილ ?ს[ეა]რვის|\\bთბილსერ', ''],
+  ['tbcins', 'თიბისი დაზღვევა', 'TBC Insurance', '(?:თიბისი|\\bthbs|\\bთბს) ?და[სზ]ღვ', ''],
+  ['tbc', 'თიბისი ბანკი', 'TBC Bank', 'თიბისი|\\bთბს\\b|\\bთბც\\b|თი ბი სი', 'დაზღვ|\\+'],
+  ['bog', 'საქართველოს ბანკი', 'Bank of Georgia', 'საქართველოს? ბანკ|\\bსაქ ბანკ|\\bბოგ\\b|bank op georgia', 'ეროვნულ|გზავნ'],
+  ['lib', 'ლიბერთი ბანკი', 'Liberty Bank', 'ლიბერთ|libert', ''],
+  ['credo', 'კრედო ბანკი', 'Credo Bank', '\\bკრედო|\\bcredo', ''],
+  ['basis', 'ბაზისბანკი', 'BasisBank', 'ბაზის ?ბანკ|\\bbasis', ''],
+  ['tera', 'ტერაბანკი', 'Terabank', 'ტერა ?ბანკ', ''],
+  ['procr', 'პროკრედიტ ბანკი', 'ProCredit Bank', 'პრო ?კრედიტ', ''],
+  ['finb', 'ფინბიურო', 'Finbiuro', 'ფინ ?ბიურ', ''],
+  ['rico', 'რიკო კრედიტი', 'Rico Credit', '\\bრიკო\\b|\\brico\\b', ''],
+  ['ori', 'ორი ნაბიჯი', 'Ori Nabiji', 'ორი? ?ნაბ\\w*ჯ|\\b2 ?ნაბიჯ|\\bორნაბიჯ', ''],
+  ['nik', 'ნიკორა', 'Nikora', 'ნიკორა|\\bნიკორ', ''],
+  ['spar', 'სპარი (ფუდმარტი)', 'SPAR (Foodmart)', '\\bსპარი?ს?\\b|\\bსპარშ|ფუდ ?მარტ|სუპერსპარ|\\bpudmart', ''],
+  ['carr', 'კარფური', 'Carrefour', 'კარფურ|კარეფურ|carrepour|კარრეფ|მაჯიდ|\\bkarpur', ''],
+  ['magn', 'რითეილ ჯგუფი (მაგნიტი, კალათა)', 'Retail Group (Magniti, Kalata)', 'მაგნიტ|კალათა|\\bრითეილს? (?:ჯგუფ|გრუპ)|\\bretails? group', 'spanis|სპანიშ|ესპან'],
+  ['agro', 'აგროჰაბი', 'Agrohub', 'აგრო ?ჰ[აუ]ბ|agro ?hub', ''],
+  ['gvir', 'გვირილა', 'Gvirila', 'გვირილა|\\bგვირილ', ''],
+  ['ave', 'ავერსი', 'Aversi', 'ავერსი|\\baversi', ''],
+  ['psp', 'PSP (პსპ)', 'PSP', '\\bპსპ|\\bპი ეს პი|\\bfsf\\b', ''],
+  ['gepha', 'გეფა (ფარმადეპო, GPC)', 'GEPHA (Pharmadepot, GPC)', '\\bგეფა|ფარმ\\w? ?დეპო|\\bgpc\\b|ჯი ?პი ?სი\\b', 'consalt'],
+  ['impex', 'იმპექსფარმი', 'Impexpharm', 'იმპექს ?ფარ', ''],
+  ['silk', 'სილქნეტი', 'Silknet', 'სილქ? ?ნეტ|\\bsilk ?net', ''],
+  ['magti', 'მაგთიკომი', 'MagtiCom', 'მაგთი|\\bmagti', ''],
+  ['epro', 'ენერგო-პრო ჯორჯია', 'Energo-Pro Georgia', 'ენერგ\\w? ?პრო\\b', ''],
+  ['tben', 'თბილისი ენერჯი', 'Tbilisi Energy', 'თბილისი? ენერჯ|თბილისი? ენერგ|ყაზტრანს', ''],
+  ['soc', 'სოკარი', 'SOCAR', 'სოკარ|\\bsocar', ''],
+  ['gwp', 'GWP (ჯორჯიან უოთერ ენდ ფაუერი)', 'GWP (Georgian Water and Power)', '\\bgvp\\b|უოთერ|ვოთერ|\\bჯი ?დ?ა?ბ?ლ?იუ ?პი\\b', ''],
+  ['gpi', 'ჯიპიაი ჰოლდინგი (GPI)', 'GPI Holding', 'ჯი ?პი ?აი|\\bgpi\\b', ''],
+  ['teg', 'თეგეტა მოტორსი', 'Tegeta Motors', 'თეგეტ', ''],
+  ['dipl', 'დიპლომატ ჯორჯია', 'Diplomat Georgia', '\\bდიპლომატ', ''],
+  ['evo', 'ევოლუშენ ჯორჯია', 'Evolution Georgia', 'ევოლუშ?|ევოლუც|evolution', ''],
+  ['rmg', 'RMG (არემჯი)', 'RMG', 'არ ?ემ ?ჯი|\\brmg\\b|რიჩ მეტალ', ''],
+  ['mcd', 'მაკდონალდსი', 'McDonald’s', 'მაკ ?დონალდ|mc ?donald|\\bმაგდონალდ', ''],
+  ['yan', 'იანდექსი', 'Yandex', 'იანდე[ქკგ]?ს?|\\biandex|\\biandeks', ''],
+  ['bolt', 'ბოლტი', 'Bolt', '\\bბოლტი?ს?ზ?ე?შ?ი?\\b|ბოლთ\\b|ბოლთი', ''],
+  ['wolt', 'ვოლტი (Wolt)', 'Wolt', '\\bვოლტი?ს?შ?ი?\\b|\\bვოლთი?\\b', ''],
+  ['glo', 'გლოვო', 'Glovo', 'გლოვო', ''],
+  ['volta', 'ვოლტა', 'Volta', '\\bვოლტა|\\bვოლთა', ''],
+  ['orbi', 'ორბი ჯგუფი', 'Orbi Group', '\\bორბი\\b', ''],
+  ['anagi', 'ანაგი', 'Anagi', '\\bანაგი', ''],
+  ['gorg', 'გორგია', 'Gorgia', '\\bგორგია', 'ევოლ'],
+  ['tsu', 'თბილისის სახელმწიფო უნივერსიტეტი', 'Tbilisi State University', '\\bთსუ\\b|თბილისის სახელმწიფო უნივ', 'სამედიც'],
+  ['gtu', 'საქართველოს ტექნიკური უნივერსიტეტი', 'Georgian Technical University', 'ტექნიკური უნივ|\\bსტუ\\b', ''],
+  ['tsmu', 'სამედიცინო უნივერსიტეტი', 'Medical University', 'სამედიცინო უნივ', ''],
+  ['gulf', 'გალფი', 'Gulf', '\\bგალფ|\\bgulp\\b', ''],
+  ['niuh', 'ნიუ ჰოსპიტალსი', 'New Hospitals', 'ნიუ ჰოსპ|nev hosp', ''],
+  ['vics', 'ვიქტორია სექიურითი', 'Victoria Security', 'ვიქტორია სეკ|ვიქტორია სექ|ვიქტორია დაცვ|დაცვ\\w* (?:კომპანია )?ვიქტორია', ''],
+  ['cola', 'კოკა-კოლა ბოთლერს ჯორჯია', 'Coca-Cola Bottlers Georgia', '(?:კოკა|coca) ?(?:კოლა|cola)', ''],
+  ['idsb', 'IDS ბორჯომი', 'IDS Borjomi', 'აიდიეს|\\bids\\b', ''],
+  ['embisi', 'მიკრობანკი ემბისი', 'Microbank MBC', 'მიკრობანკ|ემ ?ბი ?სი', ''],
+  ['tbcourt', 'თბილისის საქალაქო სასამართლო', 'Tbilisi City Court', '(?:თბილისის )?საქალაქო სასამ', 'ქუთაის|ბათუმ|რუსთავ|გორ'],
+  ['eprod', 'ევროპროდუქტი', 'Europroduct', 'ევრო ?პროდუქტ', ''],
+  ['adjg', 'აჭარა ჯგუფი', 'Adjara Group', 'აჭარა (?:ჯგუფ|გრუპ)', ''],
+  ['adjc', 'კაზინო აჭარა', 'Casino Adjara', 'კაზინო აჭარა|აჭარა ?ბეთ|\\badjara ?bet', ''],
+  ['adjt', 'აჭარა ტექსტილი', 'Adjara Textile', 'აჭარა ?ტექსტ', ''],
+  ['tline', 'თრეიდლაინი', 'Tradeline', 'თრეიდ ?ლაინ', ''],
+  ['mtrade', 'მასტერ თრეიდი', 'Master Trade', 'მასტერ ?თრეიდ', ''],
+  ['esch', 'ევროპული სკოლა', 'European School', 'ევროპული სკოლ', ''],
+  ['euni', 'ევროპის უნივერსიტეტი', 'European University', 'ევროპ\\w* უნივ', ''],
+  ['amh', 'ამერიკული ჰოსპიტალი', 'American Hospital', 'ამერიკული ჰოსპ', ''],
+  ['gerh', 'გერმანული ჰოსპიტალი', 'German Hospital', 'გერმანული ჰოსპ', ''],
+  ['gclin', 'საქართველოს კლინიკები', 'Georgia Clinics', 'საქართველოს კლინიკებ', ''],
+  ['gdl', 'საქართველოს დისტრიბუცია და ლოჯისტიკა', 'Georgian Distribution & Logistics', 'დისტრიბ\\w* და ლო[ჯგ]ისტ', ''],
+  ['tnk', 'თ და კ რესტორნები', 'T&K Restaurants', '\\bთ?და ?კ რესტ|\\bთ და კ\\b|ტიენკეი', ''],
+  ['sand', 'სანდასუფთავება', 'Sandasuptaveba (city cleaning)', 'სანდასუფთ', ''],
+  ['gast', 'საქართველოს გაზის ტრანსპორტირების კომპანია', 'Georgian Gas Transportation Company', 'გაზის ტრანსპ|გაზსატრანსპ', ''],
+  ['gdhr', 'მაღაზია „გუდვილი“', 'Goodwill', 'გუდვილ|\\bgudvil', ''],
+  ['tmall', 'თბილისი მოლი', 'Tbilisi Mall', 'თბილისი? მოლ', ''],
+  ['lmall', 'ლილო მოლი', 'Lilo Mall', 'ლილო\\w* ?მოლ', ''],
+  ['cmall', 'სითი მოლი', 'City Mall', 'სითი ?მოლ|\\bciti ?moll?', ''],
+  ['ru2', 'ტელეკომპანია რუსთავი 2', 'Rustavi 2 TV', 'რუსთავი ?2\\b', ''],
+  ['batat', 'ბათუმის ავტოტრანსპორტი', 'Batumi Autotransport', 'ბათუმის ავტო ?ტრანს', ''],
+  ['mcul', 'კულტურის სამინისტრო', 'Ministry of Culture', '(?<!აჭარის )კულტურის სამინ', ''],
+  ['magr', 'გარემოსა და სოფლის მეურნეობის სამინისტრო', 'Ministry of Environment and Agriculture', 'მეურნეობის სამინ|გარემოს\\w* დაცვ\\w* სამინ', ''],
+  ['mhea', 'ჯანდაცვის სამინისტრო', 'Ministry of Health', 'ჯანდაცვის სამინ|ჯანმრთელობის დაცვ', ''],
+  ['mfin', 'ფინანსთა სამინისტრო', 'Ministry of Finance', 'ფინანსთა|ფინანსური პოლიც|საგამოძიებო სამს', ''],
+  ['mjus', 'იუსტიციის სამინისტრო', 'Ministry of Justice', 'იუსტიციის სამინ', 'პენიტ|სპეც'],
+  ['medu', 'განათლების სამინისტრო', 'Ministry of Education', 'განათლების\\w* ?(?:და მეცნ\\w* )?სამინ', ''],
+  ['food', 'სურსათის ეროვნული სააგენტო', 'National Food Agency', 'სურსათის ეროვ|სურსათის უვნ', ''],
+  ['enf', 'აღსრულების ეროვნული ბიურო', 'National Bureau of Enforcement', 'აღსრულების ეროვ|აღსრულების ბიურ', ''],
+  ['tta', 'თბილისის ტრანსპორტისა და ურბანული განვითარების სააგენტო', 'Tbilisi Transport and Urban Development Agency', 'ტრანსპორტის\\w* და ურბ|ურბანული განვ', ''],
+  ['bcol', 'ბათუმის წყალი', 'Batumi Water', 'ბათუმის წყალ', ''],
+].map(([id, ka, en, inc, exc]) => ({ id, ka, en, inc: wkRe(inc), exc: exc ? wkRe(exc) : null }));
+// general words (stems): alone they name no employer
+const WK_GEN = wkGeo('თვით დასაქმებ თვითდასაქ თვიდასაქ თვიტდასაქ ინდივიდუალ ინდ მეწარმ მცირე ბიზნეს კერძო კერზო კერძ საკუთარ პირად ოჯახ სახლ ბინ სამუშაო მუშა მუსაობ დასაქმებ უმუშევ დაუსაქმ არ არა არსად არაფ მაქვს ვარ ვმუშაობ ვაკეთებ აკეთებ აქვს დროებ სხვადასხვა სხვა ყველა ' +
+  'მშენებ მშენბ სამშენებლ რემონტ სარემონტ შიდა ხელოს ხელოსან მალიარ მღებავ სანტექნ ელექტრიკ შემდუღ ხის რკინ მეტალოპლ ავეჯ ბლოკ სამქრ საამქრ ცეხ საწარმო წარმოებ ქარხან ფაბრიკ სახელოს ხელობ ობიექტ ' +
+  'ძიძ ძიზ მომვლელ მომლელ დამხმარ დიასახლის დამლაგ დალაგ დასუფთ სანდასუფ მოხუც ავადმყ უვლ მიმტან მზარეულ მცხობ კონდიტ გამყიდვ კონსულტ მენეჯ ოპერატ დაცვ მცველ სექურ კურიერ საკურიერ დისტრიბ მძღოლ შოფერ დრაივ ტაქს ევაკუატორ ' +
+  'სოფლ სოფელ მეურნეობ ფერმ ფერმერ მესაქონ მეცხოვ მიწათმ სათბურ მებაღ ბოსტ ბოსტან გამწვან თევზ მეფუტ ' +
+  'ვაჭრობ ვაჭარ გაყიდვ ყიდვ ონლაინ ინტერნეტ დისტანც მაღაზ სუპერმარ მარკეტ მინიმარკ სავაჭრ ბაზარ ბაზრობ ბაზრ კიოსკ ხილბოსტ ხილ ბოსტნეულ ტანსაცმ სურსათ მეორად ყვავილ აქსესუარ სანტექნიკის სამშ ' +
+  'რესტორ კაფე კაფეტ ბარი ბარშ სასტუმრ თონ საცხობ პურ ფუნთუშ საშაურ სახინკლ სამზარეულ კვებ სწრაფ ლუდხან ლუდის საკონდიტ ტორტ ' +
+  'სილამაზ სალონ სტილისტ მანიკურ ფრჩხილ შილაკ წამწამ ვიზაჟ პარიკმახ დალაქ კოსმეტ მასაჟ ტატუ ესთეტ სპეციალისტ მასტერ ' +
+  'საბავშ ბაღი ბაღში ბაგა ბაგაბ სკოლ საჯარო პედაგოგ მასწავლ რეპეტიტ აღმზრდ ლექტორ სტუდენტ ' +
+  'კლინიკ საავადმყ ჰოსპიტ პოლიკლინ სამედიც აფთიაქ ექთან ექიმ სტომატ ფარმაცევტ ფიტნეს სპორტ მწვრთნ ფეხბურთ მუსიკ მომღერ ფოტოგრ ფოტო დიზაინ მხატვ იურისტ ადვოკატ ბუღალტ თარჯიმ პროგრამ აგენტ მაკლერ უძრავ ქონ ქირავ გაქირავ ქირა იჯარ ლომბარდ ' +
+  'ავტო მანქან სამრეცხ მოიკ ვულკანიზ სერვის ტექნ მკერავ სამკერვ ატელიე მეზღვაურ მეთევზ ტურისტ ტურიზმ გიდ კაზინო კლუბ სტამბ სარეკლამ რეკლამ გადაზიდ ლოჯისტ სატრანსპ ტრანსპ სატვირთ ამბარ საწყობ ოფის აზარტ ' +
+  'პენსი სოციალ დახმარ ემიგრ გზავნილ საზღვარგ უცხოეთ შემოსავ მეუღ შვილ ქმარ ცოლ დედ მამა იტალი გერმან საბერძნ ისრაელ ამერიკ თურქეთ ევროპ პოლონ ესპან რუსეთ უკრაინ საფრანგ ' +
+  'უძრავ ქონებ ბინებ დადის დადი მოლი მეტრ თანამშრ ოფიცერ სტაჟ ინკას კვალიფ გაყიდვებ ქსელ სისტემ პროექტ განვით მომსახურ მიწოდ დამზად ხელნაკ ნივთ პროდუქტ ეკო ეროვნ ადმინისტრ კონტრაქტ ქალბატონ ბავშვ პატარა კომპანი კომპან ჯგუფ გრუპ ჯორჯი ჰოლდინგ ქართულ საქართველ საქ ქალაქ ქ სუ ი მ და ში ზე რითეილ ცენტრ სამსახურ სააგენტ ორგანიზ დაწესებ ფილიალ წარმომადგ ადგილ დასახელ სახელმწიფ მუნიციპ სამინისტრ სამართველ სამმართ დეპარტამ სააქციო საზოგადოებ ' +
+  'მერი გამგეობ საკრებულ სასამართლ აეროპორტ პორტ წყალ თეატრ უნივერსიტ მუნიციპალ კულტურ კოლეჯ სამინ გაზ დიდ პატარ ახალ ძველ ერთ კარგ ტრეიდ თრეიდ კორპორ ინდუსტ ' +
+  'გაერთიან თხილ საოჯახ აქირავ საგზაო მოლარ საერთაშორის სფერო კაფელ მეტლახ ინგლის ენის ენებ პლასმას ფრილან ხინკლ ჩემი ჩვენ ამზად კორპუს მონოლით რაიონ საქალაქო სტუდი უსაფრთხო ხორც დღიურ გასართობ ღვინ ყველ რძის რძე ' +
+  'სამღებრ ყავა ყავის ლიფტ მეორე პირველ ნაწილ სადისტრ საფეხბ შეკვეთ შეკვეტ აიტი დარბაზ დეველოპ ინტერიერ კაბინეტ ქიმწმენდ ქვის მექანიკ მოხელ სასოფლ სამეურნ სასურსათ სოც თბითდას ტრაილერ ვალაგ ალაგ ვერცხლ ზოო ამჟამ დასახლებ დემონტაჟ მონტაჟ გარე ' +
+  'კალატოზ ქათმ ქათამ კოტეჯ მაქ მეფრინვ პედიკურ პრაქტიკ სასადილ საზღვარ გარეთ ტვირთ უგზავნ გზავნ შენებ შერეულ აიპი ააიპი ალაგებ არვმუშ აუთლეტ ბეტონ ბიურო ბროკერ წელია წელი დაწყებით დავდივ დავდივარ დიაგნოსტ დირექტორ გამოძახებ გახსნილ მოვაჭრ ივენთ ' +
+  'ჯანდაცვ ყავს კომბინატ ლესვ მარშუტკ მასალ მევენახ მობილურ მოსწავლ მუდმივ კონტაქტ სადაზღვ დაზღვ ნაილ ნეილ ფროფილაქტ პროფილაქტ პროფილაკტ პროპილაკტ წერეთლ ტრენერ ბანკ ბანკირ კრედიტ ფინანს სამრეწვ ჯანმრთელ ბავშვთ ცხოველ ვეტერინ ქსოვ კერვ ჩაი წყლის ხალიჩ ფარდ კარფანჯ კარ ფანჯარ მინა მინის ბაკალ სიგარეტ ალკოჰოლ საკანცელ წიგნ სათამაშ ფეხსაცმ სამკაულ ოქრო ოქროს ' +
+  'მფლობ მეპატრ დამფუძნ შვებულ დეკრეტ სტაჟიორ ინჟინერ არქიტექტ მკვლევ მეცნიერ ჟურნალ მომზად აღზრდ სწავლ კურს ტრენინგ ჯარიმ ჩამონათვ სხვისთ მეგობ ძმ ძმის დის ბიძ მეზობ ' +
+  'ექსკავატ ვტაქს მექანიზ ასისტენტ ტელეფონ კონტენტ კრეატორ მაკიაჟ ჩანთ თეთრეულ გზანილ არმაქვ გაუსვლ ვკერავ მუშობ ბებო იატაკ იზოლაც ჰიდროიზოლ აგრონომ არტისტ მედი მედია ვამზად ვაქირავ ზედამხედვ ინსპექც ლაბორატორ კრიპტო პროფესიულ ასოციაც ნახევარ რესორან სავადმყ სოფ ტაქსო საბანკეტ ჩამოყ საყოფაცხ შუშის დახლ ' +
+  'ვაჟაფშაველ ვაჟა ფშაველ კოსტავ ბელიაშვილ მოსკოვ ბარნოვ რუსთაველ აღმაშენებ გამზირ ქუჩა ქუჩის').split(/\s+/).filter(Boolean)
+  .concat('saler sale sales shop market store driver drive cek taxi taksi company compani group holding georgia trade retail service servis studio salon house home hotel restaurant cafe bar office online jorjia nail master work place freelancer freelance manager'.split(' ').map(wkLat));
+const WK_GSHORT = new Set(WK_GEN.filter(w => w.length < 4)), WK_GSTEM = new Map();
+WK_GEN.filter(w => w.length >= 4).forEach(w => { const k = w.slice(0, 4); if (!WK_GSTEM.has(k)) WK_GSTEM.set(k, []); WK_GSTEM.get(k).push(w); });
+const WK_CITY = wkGeo('თბილის ბათუმ ქუთაის რუსთავ გორ ზუგდიდ ფოთ თელავ ქობულეთ ხაშურ სამტრედი სენაკ მარნეულ კასპ მცხეთ ახალციხ ზესტაფონ ზესთაფონ ოზურგეთ გარდაბან ბოლნის საგარეჯო ლაგოდეხ გურჯაან ყვარელ სიღნაღ ახმეტ დუშეთ თიანეთ ხონ წყალტუბ წალენჯიხ ჩხოროწყ მარტვილ აბაშ ხობ ლანჩხუთ ჩოხატაურ საჩხერ ჭიათურ ტყიბულ თერჯოლ ვანი ბაღდათ ბორჯომ ახალქალაქ ადიგენ ასპინძ ნინოწმინდ წალკ თეთრიწყარ დმანის ონი ამბროლაურ ცაგერ ლენტეხ მესტი ყაზბეგ სტეფანწმინდ გუდაურ ბაკურიან ქარელ კაჭრეთ წნორ დედოფლისწყარ ხარაგაულ იმერეთ კახეთ აჭარ გურია სამეგრელ ' +
+  'ვაკე საბურთალ გლდან ვარკეთილ დიღომ დიდუბ ჩუღურეთ ნაძალადევ სამგორ ისან მთაწმინდ კრწანის ორთაჭალ ავჭალ ვაზისუბან მუხიან თემქ ლილო წყნეთ ვერა სოლოლაკ ავლაბარ აფრიკ ელიავ ნავთლუღ პონიჭალ საგურამ ლისი დიღმ ბაგები ნუცუბიძ ფონიჭალ').split(/\s+/).filter(Boolean);
+// adjectives many different companies share: alone they are not a name, so the whole phrase is compared instead
+const WK_WEAK = new Set(('გრანდ გლობალ სმარტ ევრო აგრო ჯეო ელიტ პარკ ნიუ ნევ ბესტ მეგა ალიანს მწვანე ექსპრეს კონსტრაქშენ ქონსთრაქშენ გასტრონომ პალას გემო ჰიგიენ მეტალ ნატურალ კომუნალურ მომავლ არტ პლაზა რეალ თბილ ჰაუს ინტერ ეკო პრო პლუს სითი ჯი ემ თი ეი ბი სი დი თანამედროვე მოდერნ სტანდარტ ინვესტ პრემიუმ ვიპ ლუქს პრაიმ ცენტრალურ კავკასი იბერია ივერია თერგ').split(' ').map(wkGeo));
+const WK_INST = wkRe('^(?:მერი|გამგეობ|საკრებულ|სასამართლ|აეროპორტ|პორტ|წყალ|თეატრ|უნივერსიტ|მუნიციპალ|საავადმყ|ბაზრობ|კულტურ|კოლეჯ|პოლიკლინ|გაზ)');
+const WK_CLS = [['med', 'კლინიკ|ჰოსპიტ|საავადმყ|სამედიც|აფთიაქ|სტომატ'], ['food', 'რესტორ|კაფე|სახინკლ|საცხობ|თონე|საშაურ|სამიკიტ|\\bბარი'], ['hotel', 'სასტუმრ|hotel'], ['casino', 'კაზინო'], ['shop', 'მაღაზ|მარკეტ'], ['build', 'სამშენებ|მშენებ'], ['fin', 'ბანკ|კრედიტ|სადაზღვ|დაზღვევ|ლომბარდ'], ['beauty', 'სალონ'], ['school', 'სკოლა|\\bბაღი|ბაგა']].map(([c, r]) => [c, wkRe(r)]);
+const WK_POS = [['mod', wkRe('ჯარისკაც|სამხედრ|კაპრალ|ოცეულ|მეომარ'), null], ['mia', wkRe('პოლიც|პატრულ|მართლწესრიგ|დეტექტივ'), null]];
+const wkCity = w => WK_CITY.find(c => c.length >= 4 ? w.startsWith(c) : w === c || w === c + 'i' || w === c + 'is') || '';
+const wkGeneric = w => WK_GSHORT.has(w) || (w.length < 6 && WK_GSHORT.has(w.slice(0, 3))) || (w.length >= 4 && (WK_GSTEM.get(w.slice(0, 4)) || []).some(g => w.startsWith(g)));
+function wkEd(a, b, max) {   // edit distance with a transposition = 1 (stops above max)
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let p2 = null, p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const r = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      let v = Math.min(p[j] + 1, r[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+      r.push(v); if (v < best) best = v;
+    }
+    if (best > max) return max + 1;
+    p2 = p; p = r;
+  }
+  return p[b.length];
+}
+// one text -> { ids: [rule ids] } | { core, cls, city } | null (names no employer)
+function wkParse(txt, pos) {
+  const s = wkSkel(txt);
+  const ids = s ? WK_RULES.filter(r => r.inc.test(s) && !(r.exc && r.exc.test(s))).map(r => r.id) : [];
+  if (ids.length) return { ids };
+  if (pos) { const q = wkSkel(pos), h = WK_POS.find(x => x[1].test(q)); if (h && (!s || s.split(' ').every(w => wkGeneric(w) || wkCity(w)))) return { ids: [h[0]] }; }
+  if (!s) return null;
+  // a numbered school / kindergarten
+  const num = (s.match(/\b(\d{1,3}) ?(?:e|me|saj|sab|bag|sk|st)?\b/) || [])[1];
+  const cityW = s.split(' ').map(wkCity).find(Boolean) || '';
+  if (num && /\b(?:bag|sabavS|skola|saj)/.test(s)) { const kind = /bag|sabavS/.test(s) ? 'kg' : 'sch'; return +num > 20 || cityW ? { core: kind + num + (cityW && cityW !== 'tbilis' ? cityW : ''), cls: 'num' } : null; }
+  const ws = s.split(' '), core = [], inst = [];
+  for (const w of ws) {
+    if (/^(?:19|20)\d\d$/.test(w) || (w.length === 1 && !/\d/.test(w))) continue;
+    const c = wkCity(w);
+    if (c) { if (/s$/.test(w)) inst.push(c); continue; }
+    if (wkGeneric(w) || /^\d+$/.test(w)) continue;
+    core.push(w.length > 5 ? w.replace(/(?:is|i|s)$/, '') : w.length > 3 ? w.replace(/i$/, '') : w);
+  }
+  if (!core.length) { const k = inst.length && ws.find(w => WK_INST.test(w)); return k ? { core: inst[0] + '+' + k.slice(0, 5), cls: 'inst' } : null; }
+  const key = core.every(w => WK_WEAK.has(w)) ? ws.filter(w => !/^(?:kompani|kompania|jorjia|Sps|\d+)/.test(w)).map(w => w.replace(/(?:is|i)$/, '')).join('') : core.join('');
+  if (WK_WEAK.has(key)) return null;
+  if (key.length < 3) return null;
+  const cl = WK_CLS.find(([, r]) => r.test(s));
+  return { core: key, cls: cl ? cl[0] : '' };
+}
+const wkCache = new Map();
+// items = [[text, position]], one per person -> [{ key, ka, en, m: [person index] }], 2+ people each
+function workGroups(items) {
+  const G = new Map(), put = (k, i) => { if (!G.has(k)) G.set(k, []); G.get(k).push(i); };
+  const cores = new Map();   // core -> Map(cls -> [i])
+  items.forEach(([w, pos], i) => {
+    if (!w && !pos) return;
+    const ck = w + '\x1f' + (pos || ''); let r = wkCache.get(ck);
+    if (r === undefined) { r = wkParse(w, pos); wkCache.set(ck, r); }
+    if (!r) return;
+    if (r.ids) { r.ids.forEach(id => put('r:' + id, i)); return; }
+    if (!cores.has(r.core)) cores.set(r.core, new Map());
+    const c = cores.get(r.core); if (!c.has(r.cls)) c.set(r.cls, []); c.get(r.cls).push(i);
+  });
+  // typos: a rarer spelling joins a commoner one (1 edit from 7 letters, 2 from 13; numbers must be equal)
+  const cnt = k => [...cores.get(k).values()].reduce((s, a) => s + a.length, 0);
+  const list = [...cores.keys()].filter(k => !/[\d+]/.test(k) && k.length >= 7).map(k => [k, cnt(k)]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  const B = new Map(), to = new Map();
+  for (const [k] of list) {
+    const hs = [k.slice(0, 3) + '<', '>' + k.slice(-4)]; let hit = null;
+    const max = k.length >= 13 ? 2 : 1;
+    for (const h of hs) { for (const o of B.get(h) || []) { if (Math.abs(o.length - k.length) <= max && wkEd(k, o, max) <= max) { hit = o; break; } } if (hit) break; }
+    if (hit) to.set(k, hit); else hs.forEach(h => { if (!B.has(h)) B.set(h, []); B.get(h).push(k); });
+  }
+  to.forEach((o, k) => { const a = cores.get(k), b = cores.get(o); a.forEach((v, c) => b.set(c, (b.get(c) || []).concat(v))); cores.delete(k); });
+  // the same name with and without its kind ("ქვევრი" / "რესტორანი ქვევრი") is one; two different kinds stay apart
+  cores.forEach((cl, core) => {
+    const ks = [...cl.keys()].filter(Boolean).sort((a, b) => cl.get(b).length - cl.get(a).length);
+    if (cl.has('')) { if (ks.length) cl.set(ks[0], cl.get(ks[0]).concat(cl.get(''))); else ks.push(''); }
+    ks.forEach(c => cl.get(c).forEach(i => put('n:' + core + '|' + c, i)));
+  });
+  const out = [];
+  G.forEach((m, key) => {
+    if (m.length < 2) return;
+    let ka, en;
+    if (key[0] === 'r') { const r = WK_RULES.find(x => 'r:' + x.id === key); ka = r.ka; en = r.en; }
+    else { const n = new Map(); m.forEach(i => { const w = items[i][0].replace(/\s+/g, ' ').trim(); n.set(w, (n.get(w) || 0) + 1); });
+      ka = en = [...n.entries()].sort((a, b) => b[1] - a[1] || (/[ა-ჰ]/.test(b[0]) - /[ა-ჰ]/.test(a[0])) || a[0].length - b[0].length)[0][0]; }
+    out.push({ key, ka, en, m });
+  });
+  return out.sort((a, b) => b.m.length - a.m.length || (a.key < b.key ? -1 : 1));
+}
+
+// 2026-12-14 (the user): every link type is on and "risky only" is off by default, so that no case is missed
+const TYPES = [['phone', true], ['account', true], ['email', true], ['device', true], ['address', true], ['work', true]];
 const on = Object.fromEntries(TYPES);
 const tl = k => t('t' + k);
 
 let C = [], cluOf = [], view = [], shown = 0, sortK = 'risk', sortD = -1;
+// workplace clusters: their own list (W), never joined with the link clusters -- a ministry would pull thousands of
+// strangers together; they do not touch the assessment either
+let W = [], wkOf = [], wview = [], wshown = 0, wSortK = 'size', wSortD = -1, wkSel = '';
+const wName = w => L === 'en' ? w.en : w.ka;
+function buildW() {
+  wkOf = P.map(() => []);
+  W = workGroups(P.map(p => [p.work || '', p.pos || ''])).map((g, n) => {
+    const set = new Set(g.m), mem = g.m.map(i => P[i]), ks = new Set(), linked = new Set(), vr = new Map();
+    g.m.forEach(i => keysOf[i].forEach(k => { if (!k.hub && on[k.t] && !ks.has(k) && k.mem.filter(m => set.has(m.i)).length >= 2) ks.add(k); }));
+    ks.forEach(k => k.mem.forEach(m => { if (set.has(m.i)) linked.add(m.i); }));
+    mem.forEach(p => { const v = (p.work || '').replace(/\s+/g, ' ').trim(); if (v) vr.set(v, (vr.get(v) || 0) + 1); });
+    const c = { id: n, key: g.key, ka: g.ka, en: g.en, m: g.m, k: [...ks], size: g.m.length, linked: linked.size, vars: [...vr.entries()].sort((a, b) => b[1] - a[1]),
+      bad: mem.filter(p => p.bad).length, fraud: mem.filter(p => p.fraudRej > 0).length, od: mem.filter(p => p.overdue).length, risky: mem.filter(p => p.risky).length,
+      loans: mem.reduce((s, p) => s + p.loans, 0), active: mem.reduce((s, p) => s + p.active, 0), out: mem.reduce((s, p) => s + p.outstanding, 0),
+      outOd: mem.filter(p => p.overdue).reduce((s, p) => s + p.outstanding, 0) };
+    c.share = c.risky / c.size;
+    c.text = (g.ka + ' ' + g.en + ' ' + c.vars.map(v => v[0]).join(' ') + ' ' + mem.map(p => [p.name, p.pid, p.phones, p.caseTxt].join(' ')).join(' ')).toLowerCase();
+    g.m.forEach(i => wkOf[i].push(c));
+    return c;
+  });
+}
+// the workplaces 2+ of these people share, in the shape of a link key (for the members' "what links them" table)
+function wkKeys(m) {
+  const by = new Map(); m.forEach(i => wkOf[i].forEach(w => { if (!by.has(w)) by.set(w, []); by.get(w).push(i); }));
+  return [...by.entries()].filter(([, a]) => a.length >= 2).map(([w, a]) => ({ t: 'work', v: wName(w), mem: a.map(i => ({ i, own: true, rel: '', nm: '', os: [] })) }));
+}
+function fillWk() {
+  const s = document.getElementById('wkF'), o = (w) => `<option value="${esc(w.key)}">${esc(wName(w))} (${f(w.size)})</option>`;
+  const top = W.slice(0, 10), x = wkSel && !top.some(w => w.key === wkSel) && W.find(w => w.key === wkSel);
+  if (wkSel && !W.some(w => w.key === wkSel)) wkSel = '';
+  s.innerHTML = `<option value="">${esc(t('wkAll'))}</option><optgroup label="${esc(t('wkTop'))}">${top.map(o).join('')}</optgroup>` + (x ? `<optgroup label="${esc(t('wkOne'))}">${o(x)}</optgroup>` : '');
+  s.value = wkSel; s.hidden = !on.work;
+}
+const sameWork = m => { const s = new Set(); return m.some(i => wkOf[i].some(w => s.has(w) || (s.add(w), false))); };
 function build() {
+  buildW();
   const par = P.map((_, i) => i);
   const fd = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
   for (const k of K) { if (k.hub || !on[k.t]) continue; const a = fd(k.mem[0].i); for (let j = 1; j < k.mem.length; j++) { const b = fd(k.mem[j].i); if (a !== b) par[b] = a; } }
@@ -550,13 +843,13 @@ function build() {
     return { m: c.m, k: c.k, size: c.m.length, bad, fraud, od, mutual, sharedOwn, acct, dev,
       loans: mem.reduce((s, p) => s + p.loans, 0), active: mem.reduce((s, p) => s + p.active, 0), out: mem.reduce((s, p) => s + p.outstanding, 0),
       outOd: mem.filter(p => p.overdue).reduce((s, p) => s + p.outstanding, 0), risk: bad * 3 + fraud * 3 + od * 2 + mutual * 2 + sharedOwn + acct * 2 + dev,
-      types: [...new Set(c.k.map(k => k.t))], text: mem.map(p => [p.name, p.pid, p.phones, p.caseTxt].join(' ')).join(' ').toLowerCase() + ' ' + c.k.map(k => String(k.v).toLowerCase()).join(' ') };
+      types: [...new Set(c.k.map(k => k.t))].concat(on.work && sameWork(c.m) ? ['work'] : []), text: mem.map(p => [p.name, p.pid, p.phones, p.caseTxt].join(' ')).join(' ').toLowerCase() + ' ' + c.k.map(k => String(k.v).toLowerCase()).join(' ') };
   });
   C.sort((a, b) => b.risk - a.risk || b.size - a.size).forEach((c, i) => c.id = i + 1);
   cluOf = P.map(() => null); C.forEach(c => c.m.forEach(i => cluOf[i] = c));
   A.forEach(a => { a.clu = cluOf[a.person]; a.as = assess(a); });
   const cc = document.getElementById('cntClu'); cc.textContent = f(C.filter(c => c.bad || c.fraud || c.od).length); cc.title = t('cntCluT');
-  applyC(); applyA(); applyB();
+  fillWk(); applyC(); applyA(); applyB();
 }
 
 // ---------------- assessment of one application ----------------
@@ -616,18 +909,22 @@ function sigText(s) {
 }
 const sigCls = s => s[0] === 'n0' ? '' : s[0];
 const sigList = (S, big) => `<ul class="sig"${big ? ' style="font-size:1em"' : ''}>${S.map(s => `<li class="${sigCls(s)}">${big && (s[1] === 's_clu' || s[1] === 's_cluBad') ? `<a class="lk cl" data-oc="${s[2]}">${esc(sigText(s))} →</a>` : esc(sigText(s))}</li>`).join('')}</ul>`;
-const th = (label, key, cls, sortable) => `<th class="${[cls, sortable ? 's' : ''].filter(Boolean).join(' ')}"${sortable ? ` data-k="${sortable}"` : ''}${key ? ` title="${tip(key)}"` : ''}>${label}${key ? '<span class="i">ⓘ</span>' : ''}${sortable && sortK === sortable ? (sortD < 0 ? ' ▼' : ' ▲') : ''}</th>`;
+const thX = (sortK, sortD, label, key, cls, sortable) => `<th class="${[cls, sortable ? 's' : ''].filter(Boolean).join(' ')}"${sortable ? ` data-k="${sortable}"` : ''}${key ? ` title="${tip(key)}"` : ''}>${label}${key ? '<span class="i">ⓘ</span>' : ''}${sortable && sortK === sortable ? (sortD < 0 ? ' ▼' : ' ▲') : ''}</th>`;
+
+const th = (...a) => thX(sortK, sortD, ...a);
 
 // ---------------- clusters tab ----------------
 function applyC() {
   const onlyRisk = document.getElementById('onlyRisk').checked, min = +document.getElementById('minSize').value, lf = document.getElementById('loanF').value;
   const q = document.getElementById('q').value.trim().toLowerCase();
-  view = C.filter(c => c.size >= min && (!onlyRisk || c.bad || c.fraud || c.od) && (!q || c.text.includes(q)) &&
+  const wk = on.work && wkSel ? W.find(w => w.key === wkSel) : null, wset = wk && new Set(wk.m);
+  view = C.filter(c => (!wset || c.m.some(i => wset.has(i))) && c.size >= min && (!onlyRisk || c.bad || c.fraud || c.od) && (!q || c.text.includes(q)) &&
     (lf === 'all' || (lf === 'active' && c.active > 0) || (lf === 'closed' && c.loans > 0 && c.active === 0) || (lf === 'none' && c.loans === 0)));
   view.sort((a, b) => sortD * ((a[sortK] > b[sortK]) - (a[sortK] < b[sortK])) || a.id - b.id);
+  applyW(wk, onlyRisk, min, lf, q);
   const risky = C.filter(c => c.bad || c.fraud || c.od).length;
   document.getElementById('kpis').innerHTML = [
-    [t('kC'), f(C.length), `${f(C.reduce((s, c) => s + c.size, 0))} ${t('kPeople')}`, ''], [t('kRisky'), f(risky), t('kRiskyN'), 'hi'],
+    [t('kC'), f(C.length), `${f(C.reduce((s, c) => s + c.size, 0))} ${t('kPeople')}${on.work ? '<br>' + esc(t('wkKpi')(f(W.length), f(wkOf.filter(x => x.length).length))) : ''}`, ''], [t('kRisky'), f(risky), t('kRiskyN'), 'hi'],
     [t('kView'), f(view.length), `${f(view.reduce((s, c) => s + c.size, 0))} ${t('kPeople')}`, ''],
     [t('kOd'), gel(view.reduce((s, c) => s + c.outOd, 0)), `${t('kOut')}: ${gel(view.reduce((s, c) => s + c.out, 0))}`, 'hi']
   ].map(([l, v, n, cls]) => `<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
@@ -638,11 +935,35 @@ function applyC() {
     th(t('hLoans'), 'loans', 'n', 'loans') + th(t('hActive'), 'active', 'n', 'active') + th(t('hOut'), 'out', 'n', 'out') + th(t('hOutOd'), 'outOd', 'n', 'outOd') + th(t('hTypes'), 'types', '', '') + '</tr>';
   shown = 0; document.querySelector('#tbl tbody').innerHTML = ''; moreC();
 }
+function applyW(wk, onlyRisk, min, lf, q) {
+  document.getElementById('wkCard').hidden = !on.work; if (!on.work) { wview = []; return; }
+  wview = W.filter(c => (!wk || c === wk) && c.size >= min && (!onlyRisk || c.risky) && (!q || c.text.includes(q)) &&
+    (lf === 'all' || (lf === 'active' && c.active > 0) || (lf === 'closed' && c.loans > 0 && c.active === 0) || (lf === 'none' && c.loans === 0)));
+  wview.sort((a, b) => wSortD * ((a[wSortK] > b[wSortK]) - (a[wSortK] < b[wSortK])) || a.id - b.id);
+  const h = (...a) => thX(wSortK, wSortD, ...a);
+  document.querySelector('#wtbl thead').innerHTML = `<tr class="g"><th class="blank" colspan="2"></th><th colspan="5">${t('gRisk')}</th><th class="blank"></th><th colspan="4">${t('gLoan')}</th></tr><tr>` +
+    h(t('wkName'), 'wkName', '', '') + h(t('hSize'), 'wkSize', 'n', 'size') + h(t('hBad'), 'bad', 'n', 'bad') + h(t('hOd'), 'od', 'n', 'od') + h(t('hFraud'), 'fraud', 'n', 'fraud') + h(t('kRiskyM'), 'wkShare', 'n', 'risky') + h(t('wkShare'), 'wkShare', 'n', 'share') +
+    h(t('wkLinked'), 'wkLinked', 'n', 'linked') + h(t('hLoans'), 'loans', 'n', 'loans') + h(t('hActive'), 'active', 'n', 'active') + h(t('hOut'), 'out', 'n', 'out') + h(t('hOutOd'), 'outOd', 'n', 'outOd') + '</tr>';
+  wshown = 0; document.querySelector('#wtbl tbody').innerHTML = wview.length ? '' : `<tr><td colspan="12" class="mut">${esc(t('wkNone'))}</td></tr>`; moreW(10);
+}
+function moreW(n) {
+  const rows = wview.slice(wshown, wshown + n), z = (v, cls) => v ? `<span class="${cls}">${f(v)}</span>` : '<span class="mut">–</span>';
+  if (rows.length) document.querySelector('#wtbl tbody').insertAdjacentHTML('beforeend', rows.map(c => `<tr class="row" data-w="${c.id}"><td class="w"><b>${esc(wName(c))}</b>${c.vars.length > 1 ? `<div class="mut small">${esc(t('wkKind')(f(c.vars.length)))}</div>` : ''}</td><td class="n"><b>${f(c.size)}</b></td><td class="n">${z(c.bad, 'badn')}</td><td class="n">${z(c.od, 'badn')}</td><td class="n">${z(c.fraud, 'badn')}</td><td class="n">${z(c.risky, 'badn')}</td><td class="n">${c.risky ? (c.share * 100).toFixed(0) + '%' : '<span class="mut">–</span>'}</td><td class="n">${z(c.linked, 'warnn')}</td><td class="n">${f(c.loans)}</td><td class="n">${f(c.active)}</td><td class="n">${c.out ? gel(c.out) : '–'}</td><td class="n">${c.outOd ? '<span class="badn">' + gel(c.outOd) + '</span>' : '–'}</td></tr>`).join(''));
+  wshown += rows.length;
+  const b = document.getElementById('wmore'); b.hidden = wshown >= wview.length; b.textContent = t('more')(f(Math.min(50, wview.length - wshown))) + ' (' + t('of')(f(wview.length)) + ')';
+}
+const wkSort = m => m.slice().sort((a, b) => (P[b].risky - P[a].risky) || P[b].curDpd - P[a].curDpd || P[b].maxDelay - P[a].maxDelay || P[b].outstanding - P[a].outstanding);
+const wkHtml = w => `<h4>${t('wkVars')}</h4><div class="vars">${w.vars.slice(0, 40).map(([v, n]) => `<span>${esc(v)}${n > 1 ? ` <b>${f(n)}</b>` : ''}</span>`).join('')}${w.vars.length > 40 ? `<span class="mut">+${f(w.vars.length - 40)}</span>` : ''}</div>` +
+  `<h4>${t('wkLinksH')}</h4>${w.k.length ? `<div class="scroll">${keyRows(w.k.map(k => ({ ...k, mem: k.mem.filter(m => wkOf[m.i].includes(w)) })))}</div><p class="legend">${t('legend')}</p>` : `<p class="mut">${t('wkNoLinks')}</p>`}` +
+  `<h4>${t('wkMemH')}</h4><div class="scroll">${personRows(wkSort(w.m))}</div>`;
+const wkX = w => ({ title: 'Workplace ' + wName(w).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60), groups: [{ id: wName(w), members: wkSort(w.m), keys: w.k }] });
+function openW(w) { if (w) show(t('wkT')(wName(w), w), wkHtml(w), wkX(w), false); }
+const wkLinks = i => wkOf[i].map(w => `<a class="lk cl" data-ow="${w.id}">${esc(wName(w))}</a> <span class="small">${esc(t('wkSame')(f(w.size), f(w.risky)))}</span>`).join('<br>');
 function moreC() {
-  const rows = view.slice(shown, shown + 150);
+  const rows = view.slice(shown, shown + 150), wk = on.work && wkSel && W.find(w => w.key === wkSel), wsel = wk ? new Set(wk.m) : null;   // the chosen workplace's people are named first
   const z = (v, cls) => v ? `<span class="${cls}">${f(v)}</span>` : '<span class="mut">–</span>';
   document.querySelector('#tbl tbody').insertAdjacentHTML('beforeend', rows.map(c => {
-    const nm = c.m.slice(0, 3).map(i => esc(P[i].name || P[i].pid || '?')).join(', ') + (c.size > 3 ? ` <span class="mut">+${c.size - 3}</span>` : '');
+    const nm = (wsel ? c.m.slice().sort((a, b) => wsel.has(b) - wsel.has(a)) : c.m).slice(0, 3).map(i => esc(P[i].name || P[i].pid || '?')).join(', ') + (c.size > 3 ? ` <span class="mut">+${c.size - 3}</span>` : '');
     return `<tr class="row" data-c="${c.id}"><td class="n"><b>${c.id}</b></td><td class="n">${f(c.risk)}</td><td class="n">${c.size}</td><td class="w">${nm}</td><td class="n">${z(c.bad, 'badn')}</td><td class="n">${z(c.od, 'badn')}</td><td class="n">${z(c.fraud, 'badn')}</td><td class="n">${z(c.mutual, 'warnn')}</td><td class="n">${z(c.sharedOwn, 'warnn')}</td><td class="n">${z(c.acct, 'warnn')}</td><td class="n">${f(c.loans)}</td><td class="n">${f(c.active)}</td><td class="n">${c.out ? gel(c.out) : '–'}</td><td class="n">${c.outOd ? '<span class="badn">' + gel(c.outOd) + '</span>' : '–'}</td><td>${c.types.map(x => `<span class="pill">${tl(x)}</span>`).join('')}</td></tr>`;
   }).join(''));
   shown += rows.length;
@@ -672,7 +993,7 @@ function keyRows(ks) {
   return `<table><thead><tr><th>${t('kType')}</th><th>${t('kVal')}</th><th>${t('kWho')}</th></tr></thead><tbody>` +
     ks.slice().sort((a, b) => b.mem.length - a.mem.length).map(k => `<tr><td>${tl(k.t)}</td><td>${esc(k.v)}</td><td class="w">${k.mem.map(m => {
       const p = P[m.i]; const who = esc(p.name || p.pid || '?');
-      return m.own ? `<span class="role-own">${who}</span>${idTag(m)} — ${k.t === 'address' ? esc(m.rel || t('addrW')) : t('own') + (m.rel ? ' (' + esc(relTxt(m.rel)) + ')' : '')}` : `${who}${idTag(m)} — ${t('gaveContact')}${m.rel ? ' (' + esc(relTxt(m.rel)) + (m.nm ? ': ' + esc(m.nm) : '') + ')' : (m.nm ? ' (' + esc(m.nm) + ')' : '')}`;
+      return k.t === 'work' ? `<span class="role-own">${who}</span>${idTag(m)} — ${esc(p.work)}` : m.own ? `<span class="role-own">${who}</span>${idTag(m)} — ${k.t === 'address' ? esc(m.rel || t('addrW')) : t('own') + (m.rel ? ' (' + esc(relTxt(m.rel)) + ')' : '')}` : `${who}${idTag(m)} — ${t('gaveContact')}${m.rel ? ' (' + esc(relTxt(m.rel)) + (m.nm ? ': ' + esc(m.nm) : '') + ')' : (m.nm ? ' (' + esc(m.nm) + ')' : '')}`;
     }).join('<br>')}</td></tr>`).join('') + '</tbody></table>';
 }
 
@@ -691,7 +1012,7 @@ function paintDlg() {
   if (k) { const n = +k.slice(1); const o = k[0] === 'a' ? A.find(z => z.id === n) : { id: null, p: P[n], person: n }; if (o && o.p) cxFill(o); }
 }
 function back() { if (!stack.length) return; cur = stack.pop(); paintDlg(); }
-const cluHtml = c => `<h4>${t('members')}</h4><div class="scroll">${personRows(c.m)}</div><h4>${t('linksH')}</h4><div class="scroll">${keyRows(c.k)}</div><p class="legend">${t('legend')}</p>`;
+const cluHtml = c => `<h4>${t('members')}</h4><div class="scroll">${personRows(c.m)}</div><h4>${t('linksH')}</h4><div class="scroll">${keyRows(c.k.concat(on.work ? wkKeys(c.m) : []))}</div><p class="legend">${t('legend')}</p>`;
 function openC(c, push) {
   show(t('cTitle')(c.id, c), cluHtml(c), { title: `Cluster ${c.id}`, groups: [{ id: c.id, members: c.m, keys: c.k }] }, push);
 }
@@ -703,6 +1024,11 @@ function openC2(c) {
   cur2 = { title: `Cluster ${c.id}`, groups: [{ id: c.id, members: c.m, keys: c.k }] };
   document.getElementById('dlg2T').textContent = t('cTitle')(c.id, c);
   document.getElementById('dlg2B').innerHTML = cluHtml(c);
+  document.getElementById('dlg2').hidden = false; document.getElementById('dlg2B').scrollTop = 0; document.getElementById('dlg2X').focus();
+}
+function openW2(w) {
+  if (!w) return;
+  cur2 = wkX(w); document.getElementById('dlg2T').textContent = t('wkT')(wName(w), w); document.getElementById('dlg2B').innerHTML = wkHtml(w);
   document.getElementById('dlg2').hidden = false; document.getElementById('dlg2B').scrollTop = 0; document.getElementById('dlg2X').focus();
 }
 const closeD2 = () => { document.getElementById('dlg2').hidden = true; cur2 = null; };
@@ -911,7 +1237,7 @@ function openA(a) {
   const direct = []; const seen = new Set();
   keysOf[a.person].forEach(k => { if (k.hub || !on[k.t]) return; if (!seen.has(k)) { seen.add(k); direct.push(k); } });
   const kv = [[t('kvSt'), esc(stName(a.st)) + (a.risk && RISKW[a.risk] ? ` · ${t('uwRisk')}: ${RISKW[a.risk][L]}` : '')], [t('kvProd'), `${esc(a.product)} · ${gel(a.amount)}`], [t('kvMgr'), esc(a.manager) || '–'], [t('kvCrm'), esc(crmTxt(a)) || '–'],
-    [t('kvClu'), c ? `<a class="lk cl" data-oc="${c.id}">#${c.id}</a> · ${c.size} ${t('kPeople')} · ${cluRisky(c, a.person)}` : '–']];
+    [t('kvClu'), c ? `<a class="lk cl" data-oc="${c.id}">#${c.id}</a> · ${c.size} ${t('kPeople')} · ${cluRisky(c, a.person)}` : '–'], [t('wkField'), wkLinks(a.person) || '–']];
   show(t('appT')(a), `<div class="kv">${kv.map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join('')}</div>
     <h4>${t('assessH')}: <span class="pill ${a.as.lvl}">${t('lv')[a.as.lvl]}</span></h4>${sigList(a.as.S, true)}
     <div id="cxBox" data-k="a${a.id}"></div>
@@ -964,7 +1290,7 @@ function moreB() {
 function openP(i, push) {
   const p = P[i], c = cluOf[i];
   const direct = keysOf[i].filter(k => !k.hub && on[k.t]);
-  show(t('pT')(p), (p.bl ? `<div class="kv"><div><b>${t('blWhyH')}</b><span class="pill ${p.bl.sev === 'c' ? 'bad' : 'warn'}">${t('sev')[p.bl.sev]}</span> ${esc(bTxt(p))}</div></div>` : '') +
+  show(t('pT')(p), (p.bl ? `<div class="kv"><div><b>${t('blWhyH')}</b><span class="pill ${p.bl.sev === 'c' ? 'bad' : 'warn'}">${t('sev')[p.bl.sev]}</span> ${esc(bTxt(p))}</div></div>` : '') + (wkOf[i].length ? `<div class="kv"><div><b>${t('wkField')}</b>${wkLinks(i)}</div></div>` : '') +
     `<div id="cxBox" data-k="p${i}"></div>${numsTable(p, i)}` +
     (direct.length ? `<h4>${t('directH')}</h4><div class="scroll">${keyRows(direct)}</div><p class="legend">${t('legend')}</p>` : '') +
     (c ? `<p><button class="btn" type="button" data-oc="${c.id}">${t('openClu')(c.id)}</button></p>` : ''),
@@ -1018,7 +1344,7 @@ function paintStatic() {
   const g = document.getElementById('types');
   g.innerHTML = `<b>${t('linkType')}</b>` + TYPES.map(([k]) => `<label><input type="checkbox" data-t="${k}"${on[k] ? ' checked' : ''}> ${tl(k)}</label>`).join('');
 }
-function repaint() { paintStatic(); renderHubs(); renderHow(); applyC(); applyA(); applyB(); closeD2(); document.getElementById('dlg').hidden = true; c360Ui(); }
+function repaint() { paintStatic(); fillWk(); renderHubs(); renderHow(); applyC(); applyA(); applyB(); closeD2(); document.getElementById('dlg').hidden = true; c360Ui(); }
 // ---- Customer 360 data (2026-12-10): a hidden copy of the Customer 360 page, built from this page's own source tables,
 // loaded in the background; the application and person windows take each customer's profile from it (__c360Profile).
 // It was a visible tab for a few hours; the user removed the tab once the windows showed everything -- Customer 360
@@ -1056,12 +1382,18 @@ document.getElementById('aRisk').addEventListener('click', e => { const b = e.ta
 document.getElementById('akpis').addEventListener('click', e => { const b = e.target.closest('[data-kgo]'); if (!b) return; const g = b.dataset.kgo;
   if (g === 'all') { aRisk = 'all'; } else if (g === 'h') { aRisk = 'h'; } else if (g === 'hopen') { aRisk = 'h'; document.getElementById('aSt').value = 'open'; } else if (g === 'clu') { document.getElementById('aClu').checked = true; }
   applyA(); });
-document.getElementById('dlgB').addEventListener('click', e => { const oc = e.target.closest('[data-oc]'); if (oc) { e.preventDefault(); openC2(C[+oc.dataset.oc - 1]); } });
+document.getElementById('dlgB').addEventListener('click', e => { const ow = e.target.closest('[data-ow]'); if (ow) { e.preventDefault(); openW2(W[+ow.dataset.ow]); return; } const oc = e.target.closest('[data-oc]'); if (oc) { e.preventDefault(); openC2(C[+oc.dataset.oc - 1]); } });
 document.getElementById('dlg2X').addEventListener('click', closeD2);
 document.getElementById('dlg2').addEventListener('click', e => { if (e.target.id === 'dlg2') closeD2(); });
 document.getElementById('xlsOne2').addEventListener('click', e => cur2 && exportX(e.currentTarget, cur2.groups, `ARGUS - ${cur2.title} - ${today}.xlsx`));
 document.getElementById('dlgBack').addEventListener('click', back);
 document.getElementById('more').addEventListener('click', moreC);
+document.getElementById('wmore').addEventListener('click', () => moreW(50));
+document.getElementById('wkF').addEventListener('change', e => { wkSel = e.target.value; applyC(); });
+document.getElementById('wtbl').addEventListener('click', e => {
+  const h = e.target.closest('th.s'); if (h) { const k = h.dataset.k; if (wSortK === k) wSortD = -wSortD; else { wSortK = k; wSortD = -1; } applyC(); return; }
+  const tr = e.target.closest('tr.row'); if (tr) openW(W[+tr.dataset.w]);
+});
 document.getElementById('amore').addEventListener('click', moreA);
 ['onlyRisk', 'minSize', 'loanF'].forEach(id => document.getElementById(id).addEventListener('change', applyC));
 function initRange(first) {
@@ -1103,6 +1435,14 @@ async function exportX(btn, groups, fname) {
     save(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname);
   } catch (e) { } finally { btn.disabled = false; }
 }
+async function exportW(btn) {
+  btn.disabled = true;
+  try { const X = await loadXL(); const wb = new X.Workbook();
+    sheet(wb, t('wkH'), [t('wkName'), t('hSize'), t('hBad'), t('hOd'), t('hFraud'), t('kRiskyM'), t('wkShare'), t('wkLinked'), t('hLoans'), t('hActive'), t('hOut'), t('hOutOd')], wview.map(c => [wName(c), c.size, c.bad, c.od, c.fraud, c.risky, Math.round(c.share * 1000) / 10, c.linked, c.loans, c.active, c.out, c.outOd]));
+    sheet(wb, t('xMem'), t('xP').map((h, i) => i ? h : t('wkField')), wview.flatMap(c => wkSort(c.m).map(i => prow(wName(c), P[i]))));
+    save(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `ARGUS - Workplaces - ${today}.xlsx`);
+  } catch (e) { } finally { btn.disabled = false; }
+}
 async function exportApps(btn) {
   btn.disabled = true;
   try { const X = await loadXL(); const wb = new X.Workbook();
@@ -1111,7 +1451,8 @@ async function exportApps(btn) {
   } catch (e) { } finally { btn.disabled = false; }
 }
 const today = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
-document.getElementById('xlsAll').addEventListener('click', e => exportX(e.currentTarget, view.map(c => ({ id: c.id, members: c.m, keys: c.k })), `ARGUS - Clusters - ${today}.xlsx`));
+document.getElementById('xlsAll').addEventListener('click', e => exportX(e.currentTarget, view.map(c => ({ id: c.id, members: c.m, keys: c.k.concat(on.work ? wkKeys(c.m) : []) })), `ARGUS - Clusters - ${today}.xlsx`));
+document.getElementById('xlsWk').addEventListener('click', e => exportW(e.currentTarget));
 document.getElementById('xlsOne').addEventListener('click', e => cur && cur.x && exportX(e.currentTarget, cur.x.groups, `ARGUS - ${cur.x.title} - ${today}.xlsx`));
 document.getElementById('xlsApps').addEventListener('click', e => exportApps(e.currentTarget));
 document.getElementById('xlsBlack').addEventListener('click', e => exportBlack(e.currentTarget));
@@ -1127,13 +1468,13 @@ const ST_IDS = ['bWhy', 'bDebt', 'bRecent', 'bClu', 'bq', 'aDays', 'aSt', 'aClu'
 window.__raSaveState = () => {
   const v = {}; ST_IDS.forEach(id => { const e = document.getElementById(id); if (e) v[id] = e.type === 'checkbox' ? e.checked : e.value; });
   const tab = document.querySelector('nav.tabs button.on');
-  try { sessionStorage.setItem('raState', JSON.stringify({ at: Date.now(), v, aRisk, bSevF, sortK, sortD, on: { ...on }, tab: tab ? tab.dataset.tab : 'apps', ashown, shown, y: window.scrollY })); } catch (e) {}
+  try { sessionStorage.setItem('raState', JSON.stringify({ at: Date.now(), v, aRisk, bSevF, sortK, sortD, wkSel, wSortK, wSortD, wshown, on: { ...on }, tab: tab ? tab.dataset.tab : 'apps', ashown, shown, y: window.scrollY })); } catch (e) {}
 };
 // busy = a dialog is open, or the user typed in the last 15 seconds (the refresh then waits, so it never cuts them off)
 let lastKey = 0; document.addEventListener('keydown', () => { lastKey = Date.now(); }, true);
 window.__raBusy = () => { const d = document.getElementById('dlg'), d2 = document.getElementById('dlg2'); return (d && !d.hidden) || (d2 && !d2.hidden) || Date.now() - lastKey < 15000; };
 window.__raSwap = X => {
-  const y = window.scrollY, as = ashown, sh = shown, bs = bshown, appsOn = document.getElementById('page-apps').classList.contains('on');
+  const y = window.scrollY, as = ashown, sh = shown, bs = bshown, ws = wshown, appsOn = document.getElementById('page-apps').classList.contains('on');
   const anc = appsOn ? [...document.querySelectorAll('#atbl tbody tr')].find(r => r.getBoundingClientRect().top >= 0) : null;
   const ancId = anc && anc.dataset.a, ancTop = anc && anc.getBoundingClientRect().top;
   load(X); markNew(); initRange(false);
@@ -1141,6 +1482,7 @@ window.__raSwap = X => {
   renderHubs(); build();
   while (ashown < Math.min(as, aview.length)) { const b = ashown; moreA(); if (ashown === b) break; }
   while (shown < Math.min(sh, view.length)) { const b = shown; moreC(); if (shown === b) break; }
+  if (ws > wshown) moreW(ws - wshown);
   while (bshown < Math.min(bs, bview.length)) { const b = bshown; moreB(); if (bshown === b) break; }
   // keep the row the user was looking at in the same place (new rows above it would otherwise push it down)
   const r2 = ancId && y > 0 && document.querySelector('#atbl tr[data-a="' + ancId + '"]');
@@ -1150,12 +1492,13 @@ let RS = null;
 try { RS = JSON.parse(sessionStorage.getItem('raState') || 'null'); sessionStorage.removeItem('raState'); } catch (e) {}
 if (RS && Date.now() - RS.at < 120000) {
   Object.entries(RS.v || {}).forEach(([id, val]) => { const e = document.getElementById(id); if (e) { if (e.type === 'checkbox') e.checked = !!val; else e.value = val; } });
-  aRisk = RS.aRisk || 'all'; bSevF = RS.bSevF || 'all'; sortK = RS.sortK || sortK; sortD = RS.sortD || sortD; Object.assign(on, RS.on || {});
+  aRisk = RS.aRisk || 'all'; bSevF = RS.bSevF || 'all'; sortK = RS.sortK || sortK; sortD = RS.sortD || sortD; wkSel = RS.wkSel || ''; wSortK = RS.wSortK || wSortK; wSortD = RS.wSortD || wSortD; Object.assign(on, RS.on || {});
 } else RS = null;
 paintStatic(); renderHubs(); renderHow(); build();
 if (RS) {
   if (RS.tab && RS.tab !== 'apps') goTab(RS.tab);
   while (ashown < Math.min(RS.ashown || 0, aview.length)) { const b = ashown; moreA(); if (ashown === b) break; }
+  if ((RS.wshown || 0) > wshown) moreW(RS.wshown - wshown);
   while (shown < Math.min(RS.shown || 0, view.length)) { const b = shown; moreC(); if (shown === b) break; }
   requestAnimationFrame(() => window.scrollTo(0, RS.y || 0));
 }
