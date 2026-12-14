@@ -33,6 +33,11 @@ $streamed = false;
 $configPath = __DIR__ . '/../config.php';
 $config = is_file($configPath) ? require $configPath : [];
 requireBasicAuth($config);
+// the Full Sales Funnel's lists show the staff comments here too (2026-12-14, the user): where the page loads them from.
+// Only with a login configured -- funnel-comments.php refuses without one, and the page then has no Comments column.
+if (!empty($config['basic_auth']['username']) && !empty($config['basic_auth']['password']) && isset($config['voltastoredb'])) {
+    $html = "<script>var FUNNEL_COM_SRC = 'funnel-comments.php';</script>\n" . $html;
+}
 
 if (!isset($config['voltastoredb'])) {
     $fallbackNote = 'config.php has no voltastoredb block — showing the last committed build';
@@ -162,7 +167,7 @@ if (!isset($config['voltastoredb'])) {
             $html = preg_replace('/^' . preg_quote($const, '/') . '.*;\r?$/m', $const . json_encode($cached[$key], $flags) . ';', $html, 1);
         }
         if ($c1 !== 1 || $c2 !== 1) {
-            $html = (string) file_get_contents($page);
+            $html = (string) file_get_contents($page);   // (without the Comments column)
             $fallbackNote = 'template anchors not found — showing the last committed build';
         }
     }

@@ -280,6 +280,7 @@ function funnelPii(drill) {
 // ---- PRIVATE staff comments for the same list (user 2026-12-14: "ჩაშლაში ერთ ერთ სვეტად გამოვიდეს კომენტარები"). Free text,
 // often with a phone or a name in it, so like FUNNEL_PII it never reaches the committed page; ~3 MB, so it is a file of its own
 // (funnel_comments.js, gitignored, published next to the private page) that the panel loads the first time it opens.
+// The live site serves the same shape from public/funnel-comments.php (NewDbReport::funnelComments(), the twin), behind its login.
 // The old CRM's single comment field holds only "months: 10, payment day: 15" on almost every Jan-Aug case: those are dropped.
 const OLD_BOILER = /თვე[ა-ჰ]*|რაოდენობა|გადახდის|რიცხვ[ა-ჰ]*|იანვარი|თებერვალი|მარტი|აპრილი|მაისი|ივნისი|ივლისი|აგვისტო|სექტემბერი|ოქტომბერი|ნოემბერი|დეკემბერი|[\d\s:.,;\-]+/g;
 function funnelComments() {
@@ -626,7 +627,7 @@ window.__funnelBuild = function (F) {
   // reason text), aligned with DD's rows; the committed / GitHub Pages page has none and shows the case data only
   const PII = (typeof FUNNEL_PII !== 'undefined' && FUNNEL_PII && DD && FUNNEL_PII.nm.length === DD.id.length) ? FUNNEL_PII : null;
   const dashC = '<span style="color:var(--text-muted)">&ndash;</span>';
-  // staff comments: only where the page names their source (the private Artifact copy); loaded once, the first time a list
+  // staff comments: only where the page names their source (the private Artifact copy, the live site behind its login); loaded once, the first time a list
   // opens. COM = null (loading) / false (failed) / { u: authors, c: { case: [[at, author, text], newest first] } }
   const COM_SRC = (typeof FUNNEL_COM_SRC !== 'undefined' && FUNNEL_COM_SRC) ? FUNNEL_COM_SRC : null;
   let COM = null, comP = null;

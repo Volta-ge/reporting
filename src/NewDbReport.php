@@ -840,6 +840,50 @@ final class NewDbReport
         }
         return ['buckets' => $buckets, 'reasons' => $reasons, 'items' => $items, 'mgrs' => $mgrs] + $D;
     }
+    /**
+     * The staff comments behind the funnel's lists (2026-12-14), for public/funnel-comments.php only -- never part of the
+     * page's own data. = funnelComments() in build_funnel.js: every comment of crm_order_comments on this year's
+     * applications, newest first, then the old single CRM comment field unless it only repeats "months: 10, payment day: 15".
+     * crm_order_comments keeps created_at in UTC (orders.created_at is Tbilisi time): +4h.
+     * @return array{u: list<string>, c: object} c: case => [[time, author index or -1, text], ...]
+     */
+    public function funnelComments(): array
+    {
+        $end = (new \DateTimeImmutable('yesterday'))->format('Y-m-d');
+        $ws = '[\s\x{00A0}\x{FEFF}\x{2000}-\x{200A}\x{202F}\x{3000}]';
+        $clean = static fn (?string $v): string => (string) preg_replace('/^' . $ws . '+|' . $ws . '+$/u', '', str_replace(["\r", "\n", "\t"], ' ', (string) $v));
+        $boiler = '/თვე[ა-ჰ]*|რაოდენობა|გადახდის|რიცხვ[ა-ჰ]*|იანვარი|თებერვალი|მარტი|აპრილი|მაისი|ივნისი|ივლისი|აგვისტო|სექტემბერი|ოქტომბერი|ნოემბერი|დეკემბერი|[\d\s\x{00A0}:.,;\-]+/u';
+        $u = $ui = $c = [];
+        $q = $this->pdo->prepare("SELECT /*+ MAX_EXECUTION_TIME(30000) */ c.installment_id id, DATE_FORMAT(c.created_at + INTERVAL 4 HOUR,'%Y-%m-%d %H:%i') at, c.author_name who, c.body
+            FROM crm_order_comments c JOIN orders o ON o.id=c.installment_id
+            WHERE o.created_at >= '2026-01-01' AND DATE(o.created_at) <= ? ORDER BY c.installment_id, c.created_at DESC, c.id DESC");
+        $q->execute([$end]);
+        foreach ($q as $r) {
+            $body = $clean($r['body']);
+            if ($body === '') {
+                continue;
+            }
+            $who = $clean($r['who']);
+            if ($who !== '' && !isset($ui[$who])) {
+                $ui[$who] = count($u);
+                $u[] = $who;
+            }
+            $c[(int) $r['id']][] = [(string) $r['at'], $who === '' ? -1 : $ui[$who], $body];
+        }
+        $q = $this->pdo->prepare("SELECT /*+ MAX_EXECUTION_TIME(30000) */ o.id, o.crm_comments body FROM orders o
+            WHERE o.created_at >= '2026-01-01' AND DATE(o.created_at) <= ? AND TRIM(COALESCE(o.crm_comments,'')) <> '' ORDER BY o.id");
+        $q->execute([$end]);
+        foreach ($q as $r) {
+            $id = (int) $r['id'];
+            $body = $clean($r['body']);
+            if ($body === '' || preg_replace($boiler, '', $body) === '' || in_array($body, array_column($c[$id] ?? [], 2), true)) {
+                continue;
+            }
+            $c[$id][] = ['', -1, $body];
+        }
+        return ['u' => $u, 'c' => (object) $c];
+    }
+
 
     private static function funnelReasonKey(string $raw): string
     {
