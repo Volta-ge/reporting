@@ -1,7 +1,8 @@
 <?php
 // CLI: recompute "For Sales" (for-sales/for_sales.html) from VoltaStoreDB and write the fresh numbers
 // back into the committed template, in place. Idempotent (regex-replaces the three data consts).
-//   php bin/for_sales_dump.php
+//   php bin/for_sales_dump.php [path to config.php]
+// The optional path lets the daily refresh run it in its own worktree while the credentials stay where they are.
 // Run daily (see the volta-waybill-dashboard-refresh scheduled task) so the git-committed copy — and the
 // GitHub Pages build (build_docs_waybills.py) that reads it — never goes stale.
 declare(strict_types=1);
@@ -11,7 +12,7 @@ namespace Volta\Funnel;
 require __DIR__ . '/../src/Database.php';
 require __DIR__ . '/../src/ForSalesReport.php';
 
-$config = require __DIR__ . '/../config.php';
+$config = require $argv[1] ?? __DIR__ . '/../config.php';
 if (!isset($config['voltastoredb'])) {
     fwrite(STDERR, "config.php has no 'voltastoredb' block (see config.example.php)\n");
     exit(1);

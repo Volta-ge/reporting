@@ -637,7 +637,8 @@ final class NewDbReport
         }
     }
 
-    private function fullFunnel(): array
+    /** also public/funnel-data.php: the same tab on For Sales (2026-12-14) */
+    public function fullFunnel(): array
     {
         // applications through YESTERDAY, like every other Daily Mail figure (statuses are still as of now)
         $through = new \DateTimeImmutable('yesterday');
@@ -828,7 +829,7 @@ final class NewDbReport
                     $rv = 3 + $ri[$key];
                 } else { $rv = 2; }
             }
-            $it = (string) ($r['items'] ?? '');
+            $it = (string) preg_replace('/(none - none) - \+?\d{9,}/', '$1', (string) ($r['items'] ?? ''));   // same as build_funnel.js: a phone number in place of an item name
             // 140 characters at most (code points; no mbstring on the server), like the Node build
             if (preg_match_all('/./us', $it, $cp) > 140) { $it = implode('', array_slice($cp[0], 0, 139)) . "\u{2026}"; }
             if (!isset($ii[$it])) { $ii[$it] = count($items); $items[] = $it; }

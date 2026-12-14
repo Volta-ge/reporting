@@ -91,6 +91,13 @@ Excel export of Logistics Daily: `node build_logistics_xlsx.js`, then the same w
 
 ## Daily Mail — Full Sales Funnel
 
+**On two pages since 2026-12-14:** Daily Mail here and the fifth tab of For Sales (`../for-sales/for_sales.html`, link `#funnel`).
+`build_funnel.js` patches both from the same data and code (only a few notes differ) and writes both private copies
+(`deals_amount_migration_private.html`, `for_sales_private.html`, gitignored, customer data). Live: `index.php` streams the
+numbers, For Sales asks `public/funnel-data.php` when the tab opens. The For Sales page takes its Georgian from
+`ui/pages/for_sales.ka.json`: a new or changed funnel text needs an entry there as well as in `ui/ka.json`.
+Daily order: `php bin/for_sales_dump.php <config.php>`, `node build_funnel.js`, then `ui/build_ui.py` on every page.
+
 One column per calendar month of 2026, from the top of the funnel to the signed contract: **website sessions**
 (Google Analytics 4, all traffic; engaged sessions and active users as memo rows) → **applications submitted**
 (`orders` by `created_at` month, migrated January–August rows included — so slightly different from the Report

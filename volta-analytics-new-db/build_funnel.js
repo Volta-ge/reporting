@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// Daily Mail > Full Sales Funnel: website sessions (GA4) -> applications -> Volta's screening by status (with the
+// Full Sales Funnel, on two pages since 2026-12-14 (Daily Mail of the dashboard and the For Sales page, user: "ორივეგან მუშაობდეს"): website sessions (GA4) -> applications -> Volta's screening by status (with the
 // rejection reasons) -> the customer's own declines (with their reasons) -> signed cases, one column per month of
 // 2026. Reads funnel_apps.tsv (pull_new.sh) + the GA4 daily extract, writes funnel_data.json (gitignored) and
 // funnel_ga4_month.tsv (committed: the live PHP page has no GA4 access, it reads this file), and injects the nav
-// button / page / render JS / `const FUNNEL_JSON = …;` into deals_amount_migration.html between its own markers.
+// page / render JS / `const FUNNEL_JSON = …;` into deals_amount_migration.html and ../for-sales/for_sales.html
+// between its own markers: same data, same script, only the surroundings differ.
 // Idempotent: nav button added once; page, JS and data line replaced on every run. Same injection idiom as
 // build_logistics.js (CRLF-tolerant, replacer functions only — a plain replacement string would let a `$'` inside
 // the generated JS be read as a regex back-reference and truncate the block).
-//   node build_funnel.js            (DASH_HTML=<path> to patch another copy of the dashboard)
+//   node build_funnel.js            (DASH_HTML / FS_HTML=<path> to patch other copies of the two pages)
 const fs = require('fs');
 const path = require('path');
 
@@ -221,7 +222,7 @@ function funnelDrill() {
     const [y, mo, da] = String(r.d).split('-').map(Number);
     let rv = 0;   // 0 = no reason row for this outcome, 1 = unspecified, 2 = other (rare), 3 + k = reasons[k]
     if (named[r.b]) { const k = reasonKey(r.reason); rv = k === '' ? 1 : named[r.b].has(k) ? 3 + intern(reasons, ri, k) : 2; }
-    const itRaw = (r.items === undefined || r.items === 'NULL') ? '' : String(r.items).replace(/\\\\/g, '\\');
+    const itRaw = (r.items === undefined || r.items === 'NULL') ? '' : String(r.items).replace(/\\\\/g, '\\').replace(/(none - none) - \+?\d{9,}/g, '$1');   // an old-CRM item "named" by the customer's phone number
     const mgRaw = (r.mgr === undefined || r.mgr === 'NULL') ? '' : String(r.mgr).trim();
     D.id.push(id - prev); prev = id;
     D.day.push(Math.round((Date.UTC(y, mo - 1, da) - day0) / 864e5));
@@ -240,7 +241,7 @@ function funnelDrill() {
 
 // ---- PRIVATE customer data for the drill-down (user 2026-11-12: name, phone, personal number, advance … in the list
 // behind each figure). Read from the gitignored funnel_pii*.tsv extracts and written ONLY into
-// deals_amount_migration_private.html (gitignored, published to the private claude.ai Artifact); the committed page —
+// deals_amount_migration_private.html / for_sales_private.html (gitignored, published to the private claude.ai Artifacts); the committed pages —
 // also served on the public GitHub Pages — never carries it. Arrays aligned 1:1 with FUNNEL_JSON.drill's rows.
 // Same rules as the hand-built refusal lists: name = the order's own name, else the customer account's; phone = the
 // first valid Georgian mobile (5XXXXXXXX) of contact / billing / account phone; personal number = the application
@@ -320,8 +321,7 @@ console.log('months:', months[0], '..', months[months.length - 1], '| applicatio
 
 // ---------------- inject into the HTML ----------------
 const htmlPath = process.env.DASH_HTML ? path.resolve(process.env.DASH_HTML) : path.join(dir, 'deals_amount_migration.html');
-let html = fs.readFileSync(htmlPath, 'utf8');
-const __hadCRLF = html.includes('\r\n'); if (__hadCRLF) html = html.replace(/\r\n/g, '\n'); // tolerate a git-checked-out CRLF file (Windows); every marker below assumes plain LF
+let html = '';
 const NL = String.fromCharCode(10);
 const must = (n, what) => { if (!html.includes(n)) throw new Error('anchor not found: ' + what); };
 function removeBetween(startMark, endMark, what) {
@@ -332,14 +332,76 @@ function removeBetween(startMark, endMark, what) {
   html = html.slice(0, s) + html.slice(e + endMark.length);
 }
 
+const CSS_MARK = '/* --- funnel --- */', CSS_END = '/* --- /funnel --- */';
+const PAGE_START = '<!-- funnel-page-start -->', PAGE_END = '<!-- funnel-page-end -->';
+const JS_START = '/* ---------- Full Sales Funnel ---------- */', JS_END = '/* ---------- /Full Sales Funnel ---------- */';
+
+// For Sales has its own palette and no pivot-table styles: the dashboard's, for this block only
+const SALES_CSS = `/* the dashboard's names for the colours this block uses, mapped onto For Sales' own (both themes) */
+:root {
+  --surface-1: var(--surface); --page: var(--paper); --text-primary: var(--ink); --text-secondary: var(--muted); --text-muted: var(--muted);
+  --border: var(--line); --grid: var(--line); --critical: var(--bad); --warning: var(--lime); --series-a-soft: #e6e6f0;
+  --rpt-title-bg: #1a1a34; --rpt-title-ink: #c2ff00; --rpt-colhead-bg: #f1f1f6; --rpt-section-bg: #e9e9f1; --rpt-section-strong-bg: #c2ff00;
+  --rpt-peach-bg: #f5ffd6; --rpt-peach-strong-bg: #e6fb9e; --rpt-green-bg: #f6f6fa; --rpt-plain-bg: #ffffff;
+  --rpt-ink: #1a1a34; --rpt-muted: #5a5a75; --rpt-border: #d4d4de;
+}
+.report-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.report-scroll { overflow-x: auto; }
+table.rpt { width: 100%; border-collapse: collapse; font-size: 11.5px; table-layout: fixed; }
+table.rpt th, table.rpt td { padding: 5px 7px; border: 1px solid var(--rpt-border); font-variant-numeric: tabular-nums; overflow-wrap: break-word; white-space: normal; }
+table.rpt td:first-child, table.rpt th:first-child { text-align: left; font-variant-numeric: normal; }
+table.rpt td:not(:first-child), table.rpt th:not(:first-child) { text-align: right; }
+table.rpt tr.rpt-title td { background: var(--rpt-title-bg); color: var(--rpt-title-ink); font-weight: 700; text-align: left; }
+table.rpt tr.rpt-colhead td { background: var(--rpt-colhead-bg); color: var(--rpt-ink); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.02em; }
+table.rpt tr.rpt-section td, table.rpt tr.rpt-section-strong td { cursor: pointer; user-select: none; }
+table.rpt .rpt-chevron { display: inline-block; width: 1em; }
+table.rpt tr[data-sec].is-collapsed { display: none; }
+table.rpt tr.rpt-section td { background: var(--rpt-section-bg); color: var(--rpt-ink); font-weight: 700; }
+table.rpt tr.rpt-section-strong td { background: var(--rpt-section-strong-bg); color: var(--rpt-ink); font-weight: 700; }
+table.rpt tr.rpt-peach td { background: var(--rpt-peach-bg); color: var(--rpt-ink); }
+table.rpt tr.rpt-peach-strong td { background: var(--rpt-peach-strong-bg); color: var(--rpt-ink); }
+table.rpt tr.rpt-green td { background: var(--rpt-green-bg); color: var(--rpt-ink); }
+table.rpt tr.rpt-plain td { background: var(--rpt-plain-bg); color: var(--rpt-ink); }
+table.rpt tr.rpt-plain td:first-child, table.rpt tr.rpt-peach td:first-child, table.rpt tr.rpt-peach-strong td:first-child, table.rpt tr.rpt-green td:first-child { font-weight: 600; }
+table.rpt td.dash { color: var(--rpt-muted); text-align: right; }
+table.rpt .rpt-note { background: var(--rpt-note-bg); }
+table.rpt tr.rpt-footer td { background: var(--rpt-plain-bg); color: var(--rpt-muted); font-size: 11px; line-height: 1.5; font-variant-numeric: normal; }
+table.rpt-pivot { table-layout: auto; font-size: 10.5px; width: auto; }
+table.rpt-pivot td, table.rpt-pivot th { padding: 4px 5px; white-space: nowrap; overflow-wrap: normal; }
+table.rpt-pivot td:first-child, table.rpt-pivot th:first-child { position: sticky; left: 0; z-index: 2; box-shadow: 1px 0 0 var(--rpt-border); }
+table.rpt-pivot tr.rpt-title td:first-child { z-index: 3; }
+table.rpt-pivot-compact td:first-child, table.rpt-pivot-compact th:first-child { white-space: normal; max-width: 150px; }
+table.rpt-pivot tr.rpt-colhead td:not(:first-child) { text-align: center; }
+#page-funnel .desc { max-width: none; }
+#page-funnel .banner { background: var(--surface-1); border: 1px solid var(--border); border-left: 3px solid var(--lime); border-radius: 8px; padding: 12px 16px; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 18px; line-height: 1.6; }
+#page-funnel .banner b { color: var(--text-primary); }
+#page-funnel .page-nav { display: inline-flex; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px; }
+#page-funnel .page-nav button { font: inherit; font-size: 12.5px; font-weight: 600; border: none; background: transparent; color: var(--text-secondary); padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+#page-funnel .page-nav button.active { background: #1a1a34; color: #c2ff00; }
+:root[data-theme="dark"] #page-funnel .page-nav button.active { background: #c2ff00; color: #1a1a34; }
+#page-funnel .tbl-toolbar { align-items: center; gap: 14px; margin: 10px 0 8px; }
+#page-funnel .fn-live { font-size: 12.5px; color: var(--text-secondary); margin-right: auto; }`;
+const FS_NAV = 'data-page="funnel"';
+const fsPath = process.env.FS_HTML ? path.resolve(process.env.FS_HTML) : path.join(dir, '..', 'for-sales', 'for_sales.html');
+// patches one page: sales = the For Sales page, else the dashboard; returns the patched text (LF) and how to write it back
+function patchPage(file, sales) {
+html = fs.readFileSync(file, 'utf8');
+const crlf = html.includes('\r\n'); if (crlf) html = html.replace(/\r\n/g, '\n');   // tolerate a git-checked-out CRLF file (Windows); every marker below assumes plain LF
+if (sales) must(FS_NAV, 'For Sales tab button');
+else if (!html.includes('data-page="fullfunnel"')) {
+  // nav button (added once, last item of the Daily Mail group)
+  const navAnchor = '<button data-page="dailystats">Daily Statistics</button>';
+  must(navAnchor, 'Daily Mail nav');
+  html = html.replace(navAnchor, () => navAnchor + NL + '        <button data-page="fullfunnel">Full Sales Funnel</button>');
+}
+
 // CSS (replaced on every run) — scoped to this page/table only: the shared rpt-pivot rules keep a pivot at its
 // natural (narrow) width with a 150px label column, which squeezes a 10-column funnel into a third of the page
-const CSS_MARK = '/* --- funnel --- */', CSS_END = '/* --- /funnel --- */';
 removeBetween(NL + CSS_MARK, CSS_END, 'funnel css');
 {
   const css = `
 ${CSS_MARK}
-#page-fullfunnel .wrap { max-width: 1500px; }
+${sales ? SALES_CSS : '#page-fullfunnel .wrap { max-width: 1500px; }'}
 /* compact (user 2026-12-07: "ერთ გვერდზე რომ ჩაეტიოს მთელი წლის მონაცემები და სქროლი არ გახდეს საჭირო"): the whole year
    + total fit a ~1150 px wide card without a horizontal scroll -- smaller type and padding, a narrower label column, and
    a row's share stacked under its count instead of beside it. Scoped to #funnelTable only. */
@@ -366,6 +428,7 @@ ${CSS_MARK}
 .fn-drill-ov { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,.45); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow: auto; }
 .fn-drill { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 1200px; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
 .fn-drill.has-pii { max-width: 1600px; }
+:root[data-lang="ka"] .fn-drill-tbl .ren { display: none; }
 .fn-drill-tbl .rt { display: block; color: var(--text-muted); font-size: 11px; margin-top: 2px; }
 .fn-drill-tbl td.it { min-width: 220px; }
 .fn-drill-tbl td.nm { min-width: 140px; }
@@ -402,30 +465,20 @@ ${CSS_MARK}
 .fn-drill-more { text-align: center; padding-top: 12px; }
 .fn-drill-more button { border: 1px solid var(--border); background: var(--page); color: var(--text-primary); border-radius: 8px; padding: 6px 14px; cursor: pointer; font-size: 12px; }
 ${CSS_END}`;
-  const cssAnchor = '.report-scroll-top > div { height: 1px; }';
+  const cssAnchor = sales ? '  #page-sega > .desc { max-width: none; }' : '.report-scroll-top > div { height: 1px; }';
   must(cssAnchor, 'css anchor');
   html = html.replace(cssAnchor, () => cssAnchor + css);
 }
 
-// nav button (added once, last item of the Daily Mail group)
-if (!html.includes('data-page="fullfunnel"')) {
-  const navAnchor = '<button data-page="dailystats">Daily Statistics</button>';
-  must(navAnchor, 'Daily Mail nav');
-  html = html.replace(navAnchor, () => navAnchor + NL + '        <button data-page="fullfunnel">Full Sales Funnel</button>');
-}
-
-// page markup (replaced on every run), right after the Daily Statistics page
-const PAGE_START = '<!-- funnel-page-start -->', PAGE_END = '<!-- funnel-page-end -->';
-// the block is inserted as "\n<start>…<end>" right after the anchor line, so remove exactly that span — the
-// anchor's own trailing newline stays, and a rebuild never eats or accumulates blank lines
+// page markup (replaced on every run): on the dashboard right after the Daily Statistics page, on For Sales the last section before
+// the footer note. The inserted block starts with its own newline, so a rebuild never eats or accumulates blank lines
 removeBetween(NL + PAGE_START, PAGE_END, 'funnel page');
 {
+  const TITLE = 'Full Sales Funnel &mdash; from website sessions to signed cases';
   const page = `
 ${PAGE_START}
-<div class="page" data-page="fullfunnel" id="page-fullfunnel">
-<div class="wrap">
-  <p class="section-title">Full Sales Funnel &mdash; from website sessions to signed cases</p>
-  <p class="note">One column per calendar month of 2026 (the current month is month-to-date, through yesterday). Website sessions are the month's traffic; every other row is the applications <b>submitted in that month</b> and the status each of them was in <b>at the end of yesterday</b> (today's changes are not in yet) &mdash; a recent month keeps moving on refresh as its applications get decided. Three gates, in the order a case travels: <b>sales</b> screen the applications first (3 rejected by sales, 3.1 still with sales / unreachable / expired, 4 the customer withdrew there) and pass the rest on to the <b>committee</b> (5); the committee rejects (6), leaves some waiting (6.1), loses some to the customer (7) and <b>approves</b> the rest (8); of the approved, 8.1 fall out on Volta's side, 9 are declined by the customer and the rest are signed (10, together with the single-payment sales that need no underwriting). Each percentage row names its base. <b>Main stages</b> shows only the numbered stages; <b>Detailed breakdown</b> adds the reasons and the sub-stage items. Tap a section header to collapse it.</p>
+${sales ? '<section class="page" id="page-funnel">\n  <h2>' + TITLE + '</h2>' : '<div class="page" data-page="fullfunnel" id="page-fullfunnel">\n<div class="wrap">\n  <p class="section-title">' + TITLE + '</p>'}
+  <p class="${sales ? 'desc' : 'note'}">One column per calendar month of 2026 (the current month is month-to-date, through yesterday). Website sessions are the month's traffic; every other row is the applications <b>submitted in that month</b> and the status each of them was in <b>at the end of yesterday</b> (today's changes are not in yet) &mdash; a recent month keeps moving on refresh as its applications get decided. Three gates, in the order a case travels: <b>sales</b> screen the applications first (3 rejected by sales, 3.1 still with sales / unreachable / expired, 4 the customer withdrew there) and pass the rest on to the <b>committee</b> (5); the committee rejects (6), leaves some waiting (6.1), loses some to the customer (7) and <b>approves</b> the rest (8); of the approved, 8.1 fall out on Volta's side, 9 are declined by the customer and the rest are signed (10, together with the single-payment sales that need no underwriting). Each percentage row names its base. <b>Main stages</b> shows only the numbered stages; <b>Detailed breakdown</b> adds the reasons and the sub-stage items. Tap a section header to collapse it.</p>
   <div class="banner" id="funnelBanner"></div>
   <div class="fn-navs">
     <div class="page-nav" id="funnelViewNav">
@@ -439,22 +492,19 @@ ${PAGE_START}
     </div>
     <span class="fn-risk-hint" id="funnelRiskHint" style="display:none;">High risk: mobile phones, TVs and items priced over 2,500 GEL apiece (the unit price of an item, not the total of the application). Low risk: everything else.</span>
   </div>
-  <div class="report-card">
-    <div class="report-scroll-top" id="funnelScrollTop"><div></div></div>
+${sales ? '  <div class="tbl-toolbar"><span class="fn-live" id="funnelLive"></span><button id="xlsxBtnFunnel" class="xlsx-btn" type="button">&#8681; Excel-ში ჩამოტვირთვა</button></div>\n  <div class="report-card">' : '  <div class="report-card">\n    <div class="report-scroll-top" id="funnelScrollTop"><div></div></div>'}
     <div class="report-scroll" id="funnelScrollBody">
       <table class="rpt rpt-pivot rpt-pivot-compact" id="funnelTable"><tbody></tbody></table>
     </div>
   </div>
-</div>
-</div>
+${sales ? '</section>' : '</div>\n</div>'}
 ${PAGE_END}`;
-  const pageAnchor = '</div><!-- /page dailystats -->';
-  must(pageAnchor, 'dailystats page end');
-  html = html.replace(pageAnchor, () => pageAnchor + page);
+  const pageAnchor = sales ? NL + NL + '  <footer class="note">' : '</div><!-- /page dailystats -->';
+  must(pageAnchor, sales ? 'For Sales footer note' : 'dailystats page end');
+  html = html.replace(pageAnchor, () => sales ? page + pageAnchor : pageAnchor + page);
 }
 
-// render JS + data line (replaced on every run), just before the Sales Analyze script section
-const JS_START = '/* ---------- Full Sales Funnel ---------- */', JS_END = '/* ---------- /Full Sales Funnel ---------- */';
+// render JS + data line (replaced on every run): before the Sales Analyze script on the dashboard, before the tab switch on For Sales
 // inserted as "<start>…<end>\n" right before the anchor line, so remove exactly that span (see the page note above)
 removeBetween(JS_START, JS_END + NL, 'funnel js');
 {
@@ -462,14 +512,15 @@ removeBetween(JS_START, JS_END + NL, 'funnel js');
   const js = `
 ${JS_START}
 ${dataLine}
-// a function of the data, not a one-shot IIFE: the live page (public/index.php) streams the funnel in as its own section
-// after the page is already open (it is the slowest of the core queries since it went per application, 2026-11-12) and
-// calls it again with the live numbers; the static page / Artifact runs it once with the embedded FUNNEL_JSON
+// a function of the data, not a one-shot IIFE: the live pages call it again with the current numbers. The dashboard
+// (public/index.php) streams them in as its own section after the page is open, For Sales (public/for_sales.php) loads them
+// from funnel-data.php the first time the tab opens; the static pages / Artifacts run it once with the embedded FUNNEL_JSON
 window.__funnelBuild = function (F) {
   // High / low risk categories (user 2026-12-14). The whole funnel is recounted from the per-application rows (F.drill) that
   // already stand behind every figure, so a filtered figure and its list always agree and high + low = all in every row.
   // The reason rows stay those of the full table; website traffic has no category, so its rows show a dash.
   const FULL = F;
+  const SALES = !!document.getElementById('page-funnel');   // on the For Sales page (else the dashboard's Daily Mail): a few notes differ
   const RISK = (F.drill && F.drill.hr) ? (window.__funnelRisk || 'all') : 'all';
   const inRisk = j => RISK === 'all' || (F.drill.hr[j] === '1') === (RISK === 'high');
   const RISK_TXT = RISK === 'high' ? 'High-risk categories only: mobile phones, TVs and items with a unit price over 2,500 GEL' : RISK === 'low' ? 'Low-risk categories only: applications with no mobile phone, TV or item with a unit price over 2,500 GEL' : '';
@@ -660,8 +711,8 @@ window.__funnelBuild = function (F) {
   const sChk = secRow('rpt-section', 'Check &mdash; stages subtracted from each other (must be 0 in every month)'); h += sChk.row;
   h += checkRow(sChk.id, '2 Applications &minus; 3 Rejected by sales &minus; 3.1 Other at the sales stage &minus; 4 Withdrew at the sales stage &minus; 6 Rejected by the committee &minus; 6.1 Other committee statuses &minus; 7 Withdrew at the committee stage &minus; 8.1 Other underwriting statuses &minus; 9 Declined after approval &minus; 10 Final agreements', check);
 
-  if (RISK === 'high') h += plain('rpt-footer', '<b>Compared with For Sales, A segment:</b> the applications and the approvals are the same; only the issued loans are counted differently. &ldquo;Signed / active&rdquo; here leaves out loans cancelled after signing (they are in 8.1); &ldquo;issued&rdquo; in For Sales includes them. The current month also differs by one day: For Sales already shows the applications and statuses of today.');
-  h += '<tr class="rpt-footer"><td colspan="' + colspan + '">Source: VoltaStoreDB only (no old-DB history in this tab). <b>Applications</b> = <code>orders</code> rows by application month (<code>created_at</code>), 1 January through ' + longDate(F.appsThrough) + ' &mdash; yesterday, like every other Daily Mail figure; today\\'s applications are never included &mdash; including the applications migrated from the old CRM for January&ndash;August, so the counts differ slightly from the Daily Mail Report tab (which reads those months from myvolta.info). <b>Three gates.</b> Reached the committee (5) = an underwriting decision is recorded on the case (<code>crm_underwriter_status_id</code> set &mdash; the same concept for the January&ndash;August months migrated from the old CRM, which have no status log), or the case is at the committee (status 8), or it is signed; a committee entry logged after yesterday does not count yet. Everything else was screened out by sales (3, 3.1, 4) or is a single-payment sale (in 10), so 3 + 3.1 + 4 + 5 + single-payment = Applications. Approved (8) = <code>crm_underwriter_status_id = 16</code> (every signed loan from February 2026 on carries it; January\\'s 128 signed loans without it are legacy loans migrated from the old CRM and are counted as approved) or any approval recorded in the status log, even one withdrawn later, so 6 + 6.1 + 7 + 8 = 5; and 8.1 + 9 + Signed = 8. <b>Statuses</b> = <code>crm_order_status</code> as of the end of yesterday (' + longDate(F.appsThrough) + '): where a status changed after that, the earlier status is taken back from <code>crm_activity_log</code>, and an approval logged after that day does not count yet &mdash; so the whole tab is one consistent end-of-day picture. The same code list the Operations tab verified against the CRM: 6 = rejected (by sales when no underwriting decision is recorded, by the committee when one is), 12 = the customer declined (split the same way: at the sales stage, at the committee stage, or after approval), 13 = expired, 14 = &ldquo;უკონტაქტო&rdquo; (the customer could not be reached; the CRM log\\'s own wording), 11 / 5 / 1 = contract signed / loan active / legacy active, 18 = signed and activated, then cancelled (Bagisto status canceled, close type 4), 99 = single-payment sale (paid in full, no underwriting); everything else is still in process (4 Pending, 7 In processing, 8 At committee, 15 Clarification needed, 16 Approved, 17 Disbursement in process, 9 Invoice &amp; contract draft sent, 10 Contract sent for signing). <b>Reasons</b> = <code>orders.crm_reason</code> as recorded on the application (present on ~99% of rejected and declined applications in every month of 2026); spelling variants are merged (e.g. \\u201Cპროდუქტის არ ქონა\\u201D into \\u201Cპროდუქციის არ ქონა\\u201D, an em-dash suffix such as \\u201C&mdash; აქტიური ჩანაწერი\\u201D dropped), reasons with fewer than ' + ${MIN_REASON_TOTAL} + ' applications in total are grouped as Other (rare). <b>Website sessions</b> = Google Analytics 4 (property 369140604, all traffic, not only paid), summed per month' + (F.ga4.through ? ', data through ' + F.ga4.through : '') + '; the two \\u201Cas % of website sessions\\u201D rows divide the month\\'s applications / final agreements by that month\\'s sessions. Generated ' + F.generatedAt + '.</td></tr>';
+  if (RISK === 'high') h += plain('rpt-footer', '<b>Compared with ' + (SALES ? 'the A segment tab' : 'For Sales, A segment') + ':</b> the applications and the approvals are the same; only the issued loans are counted differently. &ldquo;Signed / active&rdquo; here leaves out loans cancelled after signing (they are in 8.1); &ldquo;issued&rdquo; ' + (SALES ? 'there' : 'in For Sales') + ' includes them. The current month also differs by one day: ' + (SALES ? 'the A segment tab' : 'For Sales') + ' already shows the applications and statuses of today.');
+  h += '<tr class="rpt-footer"><td colspan="' + colspan + '">Source: VoltaStoreDB only (no old-DB history in this tab). <b>Applications</b> = <code>orders</code> rows by application month (<code>created_at</code>), 1 January through ' + longDate(F.appsThrough) + ' &mdash; yesterday' + (SALES ? '; unlike the other tabs of this page, today\\'s applications are not included' : ', like every other Daily Mail figure; today\\'s applications are never included') + ' &mdash; including the applications migrated from the old CRM for January&ndash;August, so the counts differ slightly from the Daily Mail Report tab (which reads those months from myvolta.info). <b>Three gates.</b> Reached the committee (5) = an underwriting decision is recorded on the case (<code>crm_underwriter_status_id</code> set &mdash; the same concept for the January&ndash;August months migrated from the old CRM, which have no status log), or the case is at the committee (status 8), or it is signed; a committee entry logged after yesterday does not count yet. Everything else was screened out by sales (3, 3.1, 4) or is a single-payment sale (in 10), so 3 + 3.1 + 4 + 5 + single-payment = Applications. Approved (8) = <code>crm_underwriter_status_id = 16</code> (every signed loan from February 2026 on carries it; January\\'s 128 signed loans without it are legacy loans migrated from the old CRM and are counted as approved) or any approval recorded in the status log, even one withdrawn later, so 6 + 6.1 + 7 + 8 = 5; and 8.1 + 9 + Signed = 8. <b>Statuses</b> = <code>crm_order_status</code> as of the end of yesterday (' + longDate(F.appsThrough) + '): where a status changed after that, the earlier status is taken back from <code>crm_activity_log</code>, and an approval logged after that day does not count yet &mdash; so the whole tab is one consistent end-of-day picture. The same code list the Operations tab ' + (SALES ? 'of Volta_Analytics_New DB ' : '') + 'verified against the CRM: 6 = rejected (by sales when no underwriting decision is recorded, by the committee when one is), 12 = the customer declined (split the same way: at the sales stage, at the committee stage, or after approval), 13 = expired, 14 = &ldquo;უკონტაქტო&rdquo; (the customer could not be reached; the CRM log\\'s own wording), 11 / 5 / 1 = contract signed / loan active / legacy active, 18 = signed and activated, then cancelled (Bagisto status canceled, close type 4), 99 = single-payment sale (paid in full, no underwriting); everything else is still in process (4 Pending, 7 In processing, 8 At committee, 15 Clarification needed, 16 Approved, 17 Disbursement in process, 9 Invoice &amp; contract draft sent, 10 Contract sent for signing). <b>Reasons</b> = <code>orders.crm_reason</code> as recorded on the application (present on ~99% of rejected and declined applications in every month of 2026); spelling variants are merged (e.g. \\u201Cპროდუქტის არ ქონა\\u201D into \\u201Cპროდუქციის არ ქონა\\u201D, an em-dash suffix such as \\u201C&mdash; აქტიური ჩანაწერი\\u201D dropped), reasons with fewer than ' + ${MIN_REASON_TOTAL} + ' applications in total are grouped as Other (rare). <b>Website sessions</b> = Google Analytics 4 (property 369140604, all traffic, not only paid), summed per month' + (F.ga4.through ? ', data through ' + F.ga4.through : '') + '; the two \\u201Cas % of website sessions\\u201D rows divide the month\\'s applications / final agreements by that month\\'s sessions. Generated ' + F.generatedAt + '.</td></tr>';
 
   // ---- drill-down panel: the applications behind a count (decoded once from the compact column arrays)
   const SN = { 1: 'Active', 4: 'New', 5: 'Active', 6: 'Rejected', 7: 'In processing', 8: 'At the committee', 9: 'Approved, invoice sent', 10: 'Contract sent for signing', 11: 'Signed', 12: 'Customer declined', 13: 'Expired', 14: 'Unreachable', 15: 'Clarification needed', 16: 'Approved', 17: 'Disbursement in process', 18: 'Cancelled', 99: 'Single payment' };
@@ -723,7 +774,8 @@ window.__funnelBuild = function (F) {
     const canon = reasonText(DD.r[j]), raw = PII ? PII.rt[j] : '';
     // the CRM's own text under the reason row's name when it says more (always for "Other (rare)", whose text is private)
     const same = raw && raw.replace(/[ .]+$/, '') === (DD.r[j] >= 3 ? DD.reasons[DD.r[j] - 3] : '');
-    return esc(canon) + (raw && !same ? '<span class="rt">' + esc(raw) + '</span>' : '');
+    // the English gloss sits in its own element: hidden while the page is in Georgian
+    return (DD.r[j] >= 3 && REN[DD.reasons[DD.r[j] - 3]] ? esc(DD.reasons[DD.r[j] - 3]) + ' <span class="ren">(' + esc(REN[DD.reasons[DD.r[j] - 3]]) + ')</span>' : '<span class="k">' + esc(canon) + '</span>') + (raw && !same ? '<span class="rt">' + esc(raw) + '</span>' : '');
   };
   const rowHtml = j => {
     const D = decode();
@@ -767,7 +819,7 @@ window.__funnelBuild = function (F) {
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet('Applications');
       const day = j => { const p = D.dates[j].split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); };
-      const cols = [['Case #', 9, j => D.ids[j]], ['Applied', 11, day, 'yyyy-mm-dd']];
+      const cols = [['Case No.', 9, j => D.ids[j]], ['Applied', 11, day, 'yyyy-mm-dd']];
       if (PII) cols.push(['Name', 24, j => PII.nm[j]], ['Phone', 12, j => PII.ph[j]], ['Personal number', 14, j => PII.pid[j]]);
       cols.push(['Items', 55, j => DD.items[DD.it[j]]], ['Amount (GEL)', 12, j => DD.amt[j] || null, '#,##0']);
       if (PII) cols.push(['Advance asked (GEL)', 12, j => PII.adv[j], '#,##0']);
@@ -823,7 +875,7 @@ window.__funnelBuild = function (F) {
       ov.className = 'fn-drill-ov';
       ov.innerHTML = '<div class="fn-drill' + (PII ? ' has-pii' : '') + (COM_SRC ? ' has-com' : '') + '" role="dialog" aria-modal="true"><div class="fn-drill-head"><div><div class="fn-drill-title"></div><div class="fn-drill-sub"></div></div><button type="button" class="fn-drill-x" aria-label="Close">&times;</button></div>'
         + '<div class="fn-drill-mix"></div><div class="fn-drill-tools"><input type="search" placeholder="Search case number, ' + (PII ? 'name, phone, personal number, ' : '') + 'item, status, reason, sales manager"><button type="button" class="fn-drill-xlsx" title="Download this list as Excel (all rows, the search applied)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Excel</span></button><span class="fn-drill-count"></span></div>'
-        + '<div class="fn-drill-body"><table class="fn-drill-tbl"><thead><tr><th>Case #</th><th>Applied</th>' + (PII ? '<th>Name</th><th>Phone</th><th>Personal number</th>' : '') + '<th>Items</th><th class="num">Amount (&#8382;)</th>' + (PII ? '<th class="num">Advance asked (&#8382;)</th>' : '') + '<th>Status at the end of ' + longDate(F.appsThrough) + '</th><th>Reason</th>' + (COM_SRC ? '<th>Comments</th>' : '') + '<th>Sales manager</th>' + (PII ? '<th>GDPR consent</th><th>Active loan now</th>' : '') + '</tr></thead><tbody></tbody></table><div class="fn-drill-more"></div></div></div>';
+        + '<div class="fn-drill-body"><table class="fn-drill-tbl"><thead><tr><th>Case No.</th><th>Applied</th>' + (PII ? '<th>Name</th><th>Phone</th><th>Personal number</th>' : '') + '<th>Items</th><th class="num">Amount (&#8382;)</th>' + (PII ? '<th class="num">Advance asked (&#8382;)</th>' : '') + '<th>Status at the end of ' + longDate(F.appsThrough) + '</th><th>Reason</th>' + (COM_SRC ? '<th>Comments</th>' : '') + '<th>Sales manager</th>' + (PII ? '<th>GDPR consent</th><th>Active loan now</th>' : '') + '</tr></thead><tbody></tbody></table><div class="fn-drill-more"></div></div></div>';
       document.body.appendChild(ov);
       ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.fn-drill-x')) closeDrill(); else if (e.target.closest('.fn-drill-more button')) { shown += PAGE * 3; paint(); } else if (e.target.closest('.fn-drill-xlsx')) exportXlsx(e.target.closest('.fn-drill-xlsx')); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.style.display !== 'none') closeDrill(); });
@@ -838,12 +890,12 @@ window.__funnelBuild = function (F) {
     ctx = { label, stage, period: mi >= 0 ? mLabel(F.months[mi]) : 'All months, ' + mLabel(F.months[0]).replace(' (MTD)', '') + ' - ' + mLabel(F.months[n - 1]) };
     const tot = cur.reduce((a, j) => a + DD.amt[j], 0);
     ov.querySelector('.fn-drill-title').textContent = label;
-    ov.querySelector('.fn-drill-sub').innerHTML = (stage ? esc(stage) + '<br>' : '') + (mi >= 0 ? mLabel(F.months[mi]) : 'All months, ' + mLabel(F.months[0]).replace(' (MTD)', '') + ' &ndash; ' + mLabel(F.months[n - 1])) + ' &middot; <b>' + cur.length.toLocaleString('en-US') + '</b> application' + (cur.length === 1 ? '' : 's') + ' &middot; &#8382;' + tot.toLocaleString('en-US') + ' in total &middot; oldest first' + (RISK_TXT ? '<div>' + RISK_TXT + '</div>' : '');
+    ov.querySelector('.fn-drill-sub').innerHTML = (stage ? '<div>' + esc(stage) + '</div>' : '') + '<span class="p">' + (mi >= 0 ? mLabel(F.months[mi]) : 'All months, ' + mLabel(F.months[0]).replace(' (MTD)', '') + ' &ndash; ' + mLabel(F.months[n - 1])) + '</span> &middot; <span class="c"><b>' + cur.length.toLocaleString('en-US') + '</b> application' + (cur.length === 1 ? '' : 's') + ' &middot; &#8382;' + tot.toLocaleString('en-US') + ' in total &middot; oldest first</span>' + (RISK_TXT ? '<div>' + RISK_TXT + '</div>' : '');
     // the mix behind a combined row: by status, then the busiest sales managers
     const byS = {}, byM = {};
     cur.forEach(j => { const k = SN[DD.st[j]] || ('Status ' + DD.st[j]); byS[k] = (byS[k] || 0) + 1; const g = DD.mgrs[DD.mg[j]] || 'No sales manager'; byM[g] = (byM[g] || 0) + 1; });
-    const top = (o, k) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k).map(e => esc(e[0]) + ' <b>' + e[1].toLocaleString('en-US') + '</b>').join(' &middot; ');
-    ov.querySelector('.fn-drill-mix').innerHTML = cur.length ? 'By status: ' + top(byS, 8) + '<br>By sales manager: ' + top(byM, 6) + (Object.keys(byM).length > 6 ? ' &middot; &hellip;' : '') : '';
+    const top = (o, k) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k).map(e => '<span class="k">' + esc(e[0]) + '</span> <b>' + e[1].toLocaleString('en-US') + '</b>').join(' &middot; ');
+    ov.querySelector('.fn-drill-mix').innerHTML = cur.length ? '<span class="h">By status:</span> ' + top(byS, 8) + '<br><span class="h">By sales manager:</span> ' + top(byM, 6) + (Object.keys(byM).length > 6 ? ' &middot; &hellip;' : '') : '';
     ov.querySelector('input').value = '';
     paint();
     // the comments arrive after the list is already on screen: repaint it (a search typed meanwhile is applied again)
@@ -930,7 +982,7 @@ window.__funnelBuild = function (F) {
   if (window.__registerPage) window.__registerPage(['fullfunnel'], render); else render();
 };
 window.__funnelBuild(FUNNEL_JSON);
-// live page: index.php sends window.FUNNEL_LIVE then __onLiveSection('funnel') — rebuild with it and repaint the tab
+// dashboard, live: index.php sends window.FUNNEL_LIVE then __onLiveSection('funnel') — rebuild with it and repaint the tab
 (function () {
   const prev = window.__onLiveSection;
   if (typeof prev !== 'function' || prev.__funnel) return;
@@ -941,15 +993,31 @@ window.__funnelBuild(FUNNEL_JSON);
   f.__funnel = true;
   window.__onLiveSection = f;
 })();
+// For Sales, live: for_sales.php names the endpoint (FUNNEL_DATA_SRC); asked once, the first time the tab opens
+window.__funnelLive = function () {
+  const src = (typeof FUNNEL_DATA_SRC !== 'undefined' && FUNNEL_DATA_SRC) ? FUNNEL_DATA_SRC : null;
+  if (!src || window.__funnelLiveAsked) return;
+  window.__funnelLiveAsked = true;
+  // a fresh element per message: the language switch restores the first text it saw in an element
+  const say = t => { const el = document.getElementById('funnelLive'); if (el) { const n = el.cloneNode(false); n.textContent = t; el.replaceWith(n); } };
+  say('Loading the current data from the database');
+  const sc = document.createElement('script');
+  sc.src = src; sc.charset = 'utf-8';
+  sc.onload = () => { if (window.FUNNEL_LIVE) { window.__funnelBuild(window.FUNNEL_LIVE); say('Current data from the database, ' + window.FUNNEL_LIVE.generatedAt); } else sc.onerror(); };
+  sc.onerror = () => { window.__funnelLiveAsked = false; say('The current data did not load: the table shows the saved data of ' + FUNNEL_JSON.generatedAt); };
+  document.head.appendChild(sc);
+};
 ${JS_END}`;
-  const jsAnchor = '/* ---------- Sales Analyze (ported from Volta_Analytics) ---------- */';
-  must(jsAnchor, 'Sales Analyze JS section');
+  const jsAnchor = sales ? 'document.getElementById("tabs").addEventListener("click", e=>{' : '/* ---------- Sales Analyze (ported from Volta_Analytics) ---------- */';
+  must(jsAnchor, sales ? 'For Sales tab switch' : 'Sales Analyze JS section');
   html = html.replace(jsAnchor, () => js.slice(1) + NL + jsAnchor);
 }
 
-if (__hadCRLF) html = html.replace(/\n/g, '\r\n');
-fs.writeFileSync(htmlPath, html);
-console.log('injected Full Sales Funnel into ' + htmlPath);
+fs.writeFileSync(file, crlf ? html.replace(/\n/g, '\r\n') : html);
+console.log('injected Full Sales Funnel into ' + file);
+return { text: html, crlf };
+}
+const mainPage = patchPage(htmlPath, false), salesPage = patchPage(fsPath, true);
 
 // Collections' case lists (2026-11-16): the borrower of every issued loan, from the gitignored loan_pii.tsv — same name / phone
 // / personal number fallbacks as funnelPii(). Parallel arrays by loan id; private copy only. Only the loans that appear in the
@@ -985,25 +1053,28 @@ function openCasesPii() {
   return out;
 }
 
-// the PRIVATE copy for the claude.ai Artifact: the same page plus `const FUNNEL_PII` (see funnelPii above) right after
-// the FUNNEL_JSON line. Gitignored — never commit it, never copy it to docs/ (GitHub Pages is public).
+// the PRIVATE copies for the claude.ai Artifacts. Gitignored — never commit them, never copy them to docs/ (GitHub Pages is
+// public). No extract this run: the stale private copy is dropped rather than published with old customer data.
+//   both pages + `const FUNNEL_PII` (see funnelPii above), with funnel_comments.js published next to each;
+//   the dashboard's copy also LOAN_PII / LOGI_OPEN_PII (Collections, Logistics lists)
+function writePrivate(file, { text: page, crlf }, lines) {
+  const anchor = 'const FUNNEL_JSON = ';
+  if (!lines.length) { if (fs.existsSync(file)) { fs.unlinkSync(file); console.log('no customer extract — removed the stale private copy ' + file); } return; }
+  const a = page.indexOf(anchor);
+  if (a < 0) throw new Error('private copy anchor not found: ' + anchor);
+  const t = page.slice(0, a) + lines.join(NL) + NL + page.slice(a);
+  fs.writeFileSync(file, crlf ? t.replace(/\n/g, '\r\n') : t);
+  console.log('wrote the PRIVATE copy with customer data (never commit, never Pages): ' + file);
+}
 {
   const pii = funnelPii(payload.drill);
-  const privPath = htmlPath.replace(/\.html$/i, '') + '_private.html';
   const com = pii ? funnelComments() : null, comPath = path.join(dir, 'funnel_comments.js');
   if (com) {
     fs.writeFileSync(comPath, 'window.FUNNEL_COM=' + JSON.stringify(com) + ';\n');
-    console.log('funnel_comments.js: ' + Object.values(com.c).reduce((x, l) => x + l.length, 0) + ' comments on ' + Object.keys(com.c).length + ' applications (PRIVATE: publish next to the private page only)');
+    console.log('funnel_comments.js: ' + Object.values(com.c).reduce((x, l) => x + l.length, 0) + ' comments on ' + Object.keys(com.c).length + ' applications (PRIVATE: publish next to the two private pages only)');
   } else if (fs.existsSync(comPath)) fs.unlinkSync(comPath);
-  if (pii) {
-    const a = html.indexOf('const FUNNEL_JSON = ');
-    if (a < 0) throw new Error('FUNNEL_JSON line not found');
-    const e = html.indexOf('\n', a);
-    const lp = loanPii(html), op = openCasesPii(), eol = __hadCRLF ? '\r\n' : '\n';
-    fs.writeFileSync(privPath, html.slice(0, e + 1) + 'const FUNNEL_PII = ' + JSON.stringify(pii) + ';' + eol + (com ? "var FUNNEL_COM_SRC = 'funnel_comments.js';" + eol : '') + (lp ? 'var LOAN_PII = ' + JSON.stringify(lp) + ';' + eol : '') + (op ? 'var LOGI_OPEN_PII = ' + JSON.stringify(op) + ';' + eol : '') + html.slice(e + 1));
-    console.log('wrote the PRIVATE copy with customer data (never commit, never Pages): ' + privPath);
-  } else if (fs.existsSync(privPath)) {
-    fs.unlinkSync(privPath);   // no PII extract this run: drop a stale private copy rather than publish old customer data
-    console.log('no funnel_pii.tsv — removed the stale private copy ' + privPath);
-  }
+  const own = pii ? ['const FUNNEL_PII = ' + JSON.stringify(pii) + ';'].concat(com ? ["var FUNNEL_COM_SRC = 'funnel_comments.js';"] : []) : [];
+  writePrivate(path.join(dir, 'for_sales_private.html'), salesPage, own);
+  const lp = pii ? loanPii(mainPage.text) : null, op = pii ? openCasesPii() : null;
+  writePrivate(htmlPath.replace(/\.html$/i, '') + '_private.html', mainPage, own.concat(lp ? ['var LOAN_PII = ' + JSON.stringify(lp) + ';'] : [], op ? ['var LOGI_OPEN_PII = ' + JSON.stringify(op) + ';'] : []));
 }

@@ -6,7 +6,7 @@ namespace Volta\Funnel;
 
 // reporting.volta.ge/funnel-comments.php -- the staff comments behind the Full Sales Funnel's lists (2026-12-14, the user:
 // the Comments column on the live site too), as the script window.FUNNEL_COM = {...}; the page loads it the first time a
-// list opens (build_funnel.js, FUNNEL_COM_SRC set by index.php). Free text with customers' phones and names in it: same
+// list opens (build_funnel.js, FUNNEL_COM_SRC set by index.php and for_sales.php). Free text with customers' phones and names in it: same
 // login as the page, never served when no login is configured, and only to this site's own pages -- a browser sends the
 // saved login with a <script src> on any other website too.
 

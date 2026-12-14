@@ -30,6 +30,7 @@ funnel_pii_active.tsv
 funnel_comments.tsv
 funnel_comments.js
 deals_amount_migration_private.html
+for_sales_private.html
 coll_restr_new.tsv
 coll_restr_state.tsv
 coll_od_new.tsv

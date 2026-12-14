@@ -36,6 +36,14 @@ $configPath = __DIR__ . '/../config.php';
 $config = is_file($configPath) ? require $configPath : [];
 requireBasicAuth($config);
 
+// Full Sales Funnel tab (also here since 2026-12-14, next to the dashboard's Daily Mail): the page opens with the numbers of the last committed
+// build and loads the current ones from funnel-data.php when the tab opens; the staff comments in its lists only with a
+// login configured (funnel-comments.php refuses without one).
+if (isset($config['voltastoredb'])) {
+    $com = !empty($config['basic_auth']['username']) && !empty($config['basic_auth']['password']);
+    $html = "<script>var FUNNEL_DATA_SRC = 'funnel-data.php';" . ($com ? " var FUNNEL_COM_SRC = 'funnel-comments.php';" : '') . "</script>\n" . $html;
+}
+
 if (!isset($config['voltastoredb'])) {
     $fallbackNote = 'config.php has no voltastoredb block — showing the last committed build';
 } else {
@@ -78,6 +86,10 @@ if (!isset($config['voltastoredb'])) {
     }
 }
 
+// the funnel's per-application rows make the page ~3 MB: send it compressed (~0.6 MB)
+if (!ini_get('zlib.output_compression') && function_exists('ob_gzhandler')) {
+    ob_start('ob_gzhandler');
+}
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-cache, must-revalidate');
 echo "<!doctype html>\n<html lang=\"ka\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n</head>\n<body>\n";
