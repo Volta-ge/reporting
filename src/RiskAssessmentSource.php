@@ -379,7 +379,8 @@ final class RiskAssessmentSource
      * the loan as employee_id (99.3% equal the holder the new CRM's first "Bulk import" moved the loan away from);
      * payments keyed in by the new CRM's accountants (role 14, or none) take the portfolio manager holding the loan on the
      * payment date (crm_portfolio_assignments); before its first record, that record's previous holder; else the
-     * loan's current portfolio manager. Reversed payments are left out.
+     * loan's current portfolio manager. Reversed payments are left out. Both CRM tables keep created_at in UTC
+     * (unlike orders.created_at): +4h = Tbilisi (found 2026-12-14).
      */
     private function history(): array
     {
@@ -401,7 +402,7 @@ final class RiskAssessmentSource
             return $ui[$name];
         };
         $hd = $ht = $first = [];
-        foreach ($this->q("SELECT order_id, DATE(created_at) d, from_user_id, to_user_id FROM crm_portfolio_assignments
+        foreach ($this->q("SELECT order_id, DATE(created_at + INTERVAL 4 HOUR) d, from_user_id, to_user_id FROM crm_portfolio_assignments
                            WHERE role='pm' ORDER BY order_id, created_at, id") as $r) {
             $o = (int) $r['order_id'];
             if (!isset($hd[$o])) {
@@ -447,7 +448,7 @@ final class RiskAssessmentSource
         }
         unset($hd, $ht, $first, $cur);
         $com = [];
-        foreach ($this->q('SELECT installment_id o, created_at, author_name an, author_id aid, body, edited_at FROM crm_order_comments
+        foreach ($this->q('SELECT installment_id o, created_at + INTERVAL 4 HOUR created_at, author_name an, author_id aid, body, edited_at FROM crm_order_comments
                            ORDER BY installment_id, created_at, id') as $r) {
             $body = trim((string) $r['body']);
             if ($body === '') {

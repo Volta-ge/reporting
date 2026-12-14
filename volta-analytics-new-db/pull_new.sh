@@ -836,6 +836,17 @@ Q "SELECT o.id, o.customer_id cid, COALESCE(pf.v, cu.id_number) pid
    FROM orders o LEFT JOIN customers cu ON cu.id=o.customer_id
    LEFT JOIN (SELECT order_id, MAX(field_value) v FROM volta_application_data WHERE field_code='personal_ID' GROUP BY order_id) pf ON pf.order_id=o.id
    WHERE o.crm_active=1 AND o.crm_order_status IN (1,5,11);" > "$S/funnel_pii_active.tsv"
+# PRIVATE -- the staff comments on each application (user 2026-12-14: a Comments column in the same list). Free text with
+# customers' phones and names in it, so it goes only into funnel_comments.js next to the private copy. crm_order_comments
+# (kept since 2026-09) is stored in UTC, unlike orders.created_at: +4h = Tbilisi. src 1 = the old single CRM comment field.
+Q "SELECT c.installment_id id, 0 src, DATE_FORMAT(c.created_at + INTERVAL 4 HOUR,'%Y-%m-%d %H:%i') at, TRIM(COALESCE(c.author_name,'')) who,
+     TRIM(REPLACE(REPLACE(REPLACE(c.body, CHAR(13),' '), CHAR(10),' '), CHAR(9),' ')) body
+   FROM crm_order_comments c JOIN orders o ON o.id=c.installment_id
+   WHERE o.created_at >= '$FUNNEL_MSTART' AND DATE(o.created_at) <= '$END'
+   ORDER BY c.installment_id, c.created_at DESC, c.id DESC;" > "$S/funnel_comments.tsv"
+Q "SELECT o.id, 1 src, '' at, '' who, TRIM(REPLACE(REPLACE(REPLACE(o.crm_comments, CHAR(13),' '), CHAR(10),' '), CHAR(9),' ')) body
+   FROM orders o WHERE o.created_at >= '$FUNNEL_MSTART' AND DATE(o.created_at) <= '$END' AND TRIM(COALESCE(o.crm_comments,'')) <> ''
+   ORDER BY o.id;" | tail -n +2 >> "$S/funnel_comments.tsv"
 printf 'through\n%s\n' "$END" > "$S/funnel_meta.tsv"   # build_funnel.js: the last application day in the extract
 wc -l "$S/funnel_apps.tsv" "$S/funnel_drill.tsv" | sed "s#$S/##"
 

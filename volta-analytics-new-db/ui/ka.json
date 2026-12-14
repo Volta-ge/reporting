@@ -1635,5 +1635,18 @@
 "→ New schedule": "→ ახალი გრაფიკი",
 "→ No contact": "→ კონტაქტი არ არის",
 "→ Promised": "→ დაპირდა",
-"→ Refused to pay": "→ გადახდაზე უარი"
+"→ Refused to pay": "→ გადახდაზე უარი",
+"Comments": "კომენტარები",
+"Loading comments": "კომენტარები იტვირთება",
+"Comments did not load": "კომენტარები ვერ ჩაიტვირთა",
+"Applied": "შემოსვლის თარიღი",
+"Name": "სახელი",
+"Phone": "ტელეფონი",
+"Personal number": "პირადი ნომერი",
+"Amount (₾)": "თანხა (₾)",
+"Advance asked (₾)": "მოთხოვნილი ავანსი (₾)",
+"Status at the end of # @ #": "სტატუსი ({0} {m0} {1})",
+"Sales manager": "გაყიდვების მენეჯერი",
+"GDPR consent": "GDPR თანხმობა",
+"Active loan now": "აქტიური სესხი ახლა"
 }

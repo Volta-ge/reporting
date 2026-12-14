@@ -277,6 +277,27 @@ function funnelPii(drill) {
   return out;
 }
 
+// ---- PRIVATE staff comments for the same list (user 2026-12-14: "ჩაშლაში ერთ ერთ სვეტად გამოვიდეს კომენტარები"). Free text,
+// often with a phone or a name in it, so like FUNNEL_PII it never reaches the committed page; ~3 MB, so it is a file of its own
+// (funnel_comments.js, gitignored, published next to the private page) that the panel loads the first time it opens.
+// The old CRM's single comment field holds only "months: 10, payment day: 15" on almost every Jan-Aug case: those are dropped.
+const OLD_BOILER = /თვე[ა-ჰ]*|რაოდენობა|გადახდის|რიცხვ[ა-ჰ]*|იანვარი|თებერვალი|მარტი|აპრილი|მაისი|ივნისი|ივლისი|აგვისტო|სექტემბერი|ოქტომბერი|ნოემბერი|დეკემბერი|[\d\s:.,;\-]+/g;
+function funnelComments() {
+  const rows = parseTsv(path.join(dir, 'funnel_comments.tsv'));
+  if (!rows) return null;
+  const nn = v => (v === undefined || v === null || v === 'NULL') ? '' : String(v).replace(/\\\\/g, '\\').trim();
+  const u = [], ui = {}, c = {};
+  for (const r of rows) {
+    const body = nn(r.body); if (!body) continue;
+    const list = c[r.id] || [];
+    if (r.src === '1' && (!body.replace(OLD_BOILER, '') || list.some(x => x[2] === body))) continue;
+    const who = nn(r.who);
+    list.push([nn(r.at), who === '' ? -1 : (ui[who] !== undefined ? ui[who] : (ui[who] = u.push(who) - 1)), body]);
+    c[r.id] = list;
+  }
+  return { u, c };
+}
+
 const payload = {
   months, curMonth, monthStart: MONTH_START, appsThrough, ga4,
   ...S,
@@ -360,6 +381,17 @@ ${CSS_MARK}
 .fn-drill-tbl td.num, .fn-drill-tbl th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fn-drill-tbl td.it { min-width: 260px; }
 .fn-drill-tbl td.nw { white-space: nowrap; }
+/* with the Comments column the list has 14 columns: full window width, wrapping headers, tighter text columns -- no side scroll */
+.fn-drill.has-com { max-width: none; }
+.has-com .fn-drill-tbl th { white-space: normal; vertical-align: bottom; }
+.has-com .fn-drill-tbl th, .has-com .fn-drill-tbl td { padding: 6px clamp(4px, .4vw, 8px); }
+.has-com .fn-drill-tbl td.nw.sw { white-space: normal; min-width: 84px; }
+.has-com .fn-drill-tbl td.it { min-width: 150px; overflow-wrap: anywhere; }
+.has-com .fn-drill-tbl td.nm { min-width: 90px; }
+.fn-drill-tbl td.com { width: 34%; min-width: 260px; overflow-wrap: anywhere; }
+.fn-drill-tbl .cm + .cm, .fn-drill-tbl details .cm { margin-top: 5px; }
+.fn-drill-tbl .cmh { display: block; color: var(--text-muted); font-size: 11px; }
+.fn-drill-tbl td.com summary { cursor: pointer; color: var(--text-secondary); margin-top: 4px; }
 .fn-drill-more { text-align: center; padding-top: 12px; }
 .fn-drill-more button { border: 1px solid var(--border); background: var(--page); color: var(--text-primary); border-radius: 8px; padding: 6px 14px; cursor: pointer; font-size: 12px; }
 ${CSS_END}`;
@@ -594,6 +626,29 @@ window.__funnelBuild = function (F) {
   // reason text), aligned with DD's rows; the committed / GitHub Pages page has none and shows the case data only
   const PII = (typeof FUNNEL_PII !== 'undefined' && FUNNEL_PII && DD && FUNNEL_PII.nm.length === DD.id.length) ? FUNNEL_PII : null;
   const dashC = '<span style="color:var(--text-muted)">&ndash;</span>';
+  // staff comments: only where the page names their source (the private Artifact copy); loaded once, the first time a list
+  // opens. COM = null (loading) / false (failed) / { u: authors, c: { case: [[at, author, text], newest first] } }
+  const COM_SRC = (typeof FUNNEL_COM_SRC !== 'undefined' && FUNNEL_COM_SRC) ? FUNNEL_COM_SRC : null;
+  let COM = null, comP = null;
+  const loadCom = () => comP || (comP = new Promise(res => {
+    if (window.FUNNEL_COM) { COM = window.FUNNEL_COM; res(); return; }
+    const sc = document.createElement('script');
+    sc.src = COM_SRC; sc.charset = 'utf-8';
+    sc.onload = () => { COM = window.FUNNEL_COM || false; res(); };
+    sc.onerror = () => { COM = false; comP = null; res(); };
+    document.head.appendChild(sc);
+  }));
+  const comOf = id => (COM && COM.c[id]) || [];
+  const comHead = x => [x[0], x[1] >= 0 ? COM.u[x[1]] : ''].filter(Boolean).join(' · ');
+  const comText = id => comOf(id).map(x => (comHead(x) ? comHead(x) + ': ' : '') + x[2]).join(String.fromCharCode(10));
+  const comCell = id => {
+    if (COM === null) return '<span style="color:var(--text-muted)">Loading comments</span>';
+    if (COM === false) return '<span style="color:var(--text-muted)">Comments did not load</span>';
+    const l = comOf(id);
+    if (!l.length) return dashC;
+    const one = x => '<div class="cm">' + (comHead(x) ? '<span class="cmh">' + esc(comHead(x)) + '</span>' : '') + esc(x[2]) + '</div>';
+    return l.slice(0, 3).map(one).join('') + (l.length > 3 ? '<details><summary>+' + (l.length - 3) + '</summary>' + l.slice(3).map(one).join('') + '</details>' : '');
+  };
   let DEC = null;
   const decode = () => {
     if (DEC) return DEC;
@@ -629,7 +684,7 @@ window.__funnelBuild = function (F) {
     const p = PII ? ('<td class="nm">' + (esc(PII.nm[j]) || dashC) + '</td><td class="nw">' + (PII.ph[j] || dashC) + '</td><td class="nw">' + (PII.pid[j] || dashC) + '</td>') : '';
     const adv = PII ? ('<td class="num">' + (PII.adv[j] === null ? dashC : PII.adv[j].toLocaleString('en-US')) + '</td>') : '';
     const tail = PII ? ('<td class="nw">' + (PII.gd[j] ? 'Yes' : 'No') + '</td><td class="nw">' + (PII.act[j] ? 'Yes' : 'No') + '</td>') : '';
-    return '<tr><td class="nw">' + D.ids[j] + '</td><td class="nw">' + D.dates[j] + '</td>' + p + '<td class="it">' + (esc(DD.items[DD.it[j]]) || dashC) + '</td><td class="num">' + (amt ? amt.toLocaleString('en-US') : '&ndash;') + '</td>' + adv + '<td class="nw">' + esc(SN[DD.st[j]] || ('Status ' + DD.st[j])) + ' <span style="color:var(--text-muted)">(' + DD.st[j] + ')</span></td><td>' + reasonCell(j) + '</td><td class="nw">' + (esc(DD.mgrs[DD.mg[j]]) || dashC) + '</td>' + tail + '</tr>';
+    return '<tr><td class="nw">' + D.ids[j] + '</td><td class="nw">' + D.dates[j] + '</td>' + p + '<td class="it">' + (esc(DD.items[DD.it[j]]) || dashC) + '</td><td class="num">' + (amt ? amt.toLocaleString('en-US') : '&ndash;') + '</td>' + adv + '<td class="nw sw">' + esc(SN[DD.st[j]] || ('Status ' + DD.st[j])) + ' <span style="color:var(--text-muted)">(' + DD.st[j] + ')</span></td><td>' + reasonCell(j) + '</td>' + (COM_SRC ? '<td class="com">' + comCell(D.ids[j]) + '</td>' : '') + '<td class="nw sw">' + (esc(DD.mgrs[DD.mg[j]]) || dashC) + '</td>' + tail + '</tr>';
   };
   const paint = () => {
     const tb = ov.querySelector('tbody');
@@ -660,7 +715,7 @@ window.__funnelBuild = function (F) {
     const rows = filtered.slice();
     const q = ov.querySelector('input').value.trim();
     btn.disabled = true;
-    loadXl().then(ExcelJS => {
+    Promise.all([loadXl(), COM_SRC ? loadCom() : null]).then(([ExcelJS]) => {
       const D = decode();
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet('Applications');
@@ -671,6 +726,7 @@ window.__funnelBuild = function (F) {
       if (PII) cols.push(['Advance asked (GEL)', 12, j => PII.adv[j], '#,##0']);
       cols.push(['Status at the end of ' + longDate(F.appsThrough), 24, j => (SN[DD.st[j]] || 'Status') + ' (' + DD.st[j] + ')'], ['Reason', 30, j => reasonText(DD.r[j])]);
       if (PII) cols.push(['Reason text (CRM)', 45, j => PII.rt[j]]);
+      if (COM_SRC && COM) cols.push(['Comments', 60, j => comText(D.ids[j])]);
       cols.push(['Sales manager', 20, j => DD.mgrs[DD.mg[j]]]);
       if (PII) cols.push(['GDPR consent', 10, j => PII.gd[j] ? 'Yes' : 'No'], ['Active loan now', 10, j => PII.act[j] ? 'Yes' : 'No']);
       const font = { name: 'Arial', size: 10 };
@@ -718,16 +774,16 @@ window.__funnelBuild = function (F) {
     if (!ov) {
       ov = document.createElement('div');
       ov.className = 'fn-drill-ov';
-      ov.innerHTML = '<div class="fn-drill' + (PII ? ' has-pii' : '') + '" role="dialog" aria-modal="true"><div class="fn-drill-head"><div><div class="fn-drill-title"></div><div class="fn-drill-sub"></div></div><button type="button" class="fn-drill-x" aria-label="Close">&times;</button></div>'
+      ov.innerHTML = '<div class="fn-drill' + (PII ? ' has-pii' : '') + (COM_SRC ? ' has-com' : '') + '" role="dialog" aria-modal="true"><div class="fn-drill-head"><div><div class="fn-drill-title"></div><div class="fn-drill-sub"></div></div><button type="button" class="fn-drill-x" aria-label="Close">&times;</button></div>'
         + '<div class="fn-drill-mix"></div><div class="fn-drill-tools"><input type="search" placeholder="Search case number, ' + (PII ? 'name, phone, personal number, ' : '') + 'item, status, reason, sales manager"><button type="button" class="fn-drill-xlsx" title="Download this list as Excel (all rows, the search applied)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Excel</span></button><span class="fn-drill-count"></span></div>'
-        + '<div class="fn-drill-body"><table class="fn-drill-tbl"><thead><tr><th>Case #</th><th>Applied</th>' + (PII ? '<th>Name</th><th>Phone</th><th>Personal number</th>' : '') + '<th>Items</th><th class="num">Amount (&#8382;)</th>' + (PII ? '<th class="num">Advance asked (&#8382;)</th>' : '') + '<th>Status at the end of ' + longDate(F.appsThrough) + '</th><th>Reason</th><th>Sales manager</th>' + (PII ? '<th>GDPR consent</th><th>Active loan now</th>' : '') + '</tr></thead><tbody></tbody></table><div class="fn-drill-more"></div></div></div>';
+        + '<div class="fn-drill-body"><table class="fn-drill-tbl"><thead><tr><th>Case #</th><th>Applied</th>' + (PII ? '<th>Name</th><th>Phone</th><th>Personal number</th>' : '') + '<th>Items</th><th class="num">Amount (&#8382;)</th>' + (PII ? '<th class="num">Advance asked (&#8382;)</th>' : '') + '<th>Status at the end of ' + longDate(F.appsThrough) + '</th><th>Reason</th>' + (COM_SRC ? '<th>Comments</th>' : '') + '<th>Sales manager</th>' + (PII ? '<th>GDPR consent</th><th>Active loan now</th>' : '') + '</tr></thead><tbody></tbody></table><div class="fn-drill-more"></div></div></div>';
       document.body.appendChild(ov);
       ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.fn-drill-x')) closeDrill(); else if (e.target.closest('.fn-drill-more button')) { shown += PAGE * 3; paint(); } else if (e.target.closest('.fn-drill-xlsx')) exportXlsx(e.target.closest('.fn-drill-xlsx')); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.style.display !== 'none') closeDrill(); });
       ov.querySelector('input').addEventListener('input', e => {
         const q = e.target.value.trim().toLowerCase();
         const D = decode();
-        filtered = !q ? cur : cur.filter(j => (D.ids[j] + ' ' + D.dates[j] + ' ' + DD.items[DD.it[j]] + ' ' + (SN[DD.st[j]] || '') + ' ' + reasonText(DD.r[j]) + ' ' + DD.mgrs[DD.mg[j]] + (PII ? ' ' + PII.nm[j] + ' ' + PII.ph[j] + ' ' + PII.pid[j] + ' ' + PII.rt[j] : '')).toLowerCase().indexOf(q) >= 0);
+        filtered = !q ? cur : cur.filter(j => (D.ids[j] + ' ' + D.dates[j] + ' ' + DD.items[DD.it[j]] + ' ' + (SN[DD.st[j]] || '') + ' ' + reasonText(DD.r[j]) + ' ' + DD.mgrs[DD.mg[j]] + (PII ? ' ' + PII.nm[j] + ' ' + PII.ph[j] + ' ' + PII.pid[j] + ' ' + PII.rt[j] : '') + (COM ? ' ' + comText(D.ids[j]) : '')).toLowerCase().indexOf(q) >= 0);
         shown = PAGE; paint();
       });
     }
@@ -743,6 +799,8 @@ window.__funnelBuild = function (F) {
     ov.querySelector('.fn-drill-mix').innerHTML = cur.length ? 'By status: ' + top(byS, 8) + '<br>By sales manager: ' + top(byM, 6) + (Object.keys(byM).length > 6 ? ' &middot; &hellip;' : '') : '';
     ov.querySelector('input').value = '';
     paint();
+    // the comments arrive after the list is already on screen: repaint it (a search typed meanwhile is applied again)
+    if (COM_SRC && !COM) loadCom().then(() => { const el = ov.querySelector('input'); if (el.value) el.dispatchEvent(new Event('input')); else paint(); });
     ov.style.display = 'flex';
     document.body.style.overflow = 'hidden';
     ov.scrollTop = 0;
@@ -862,12 +920,17 @@ function openCasesPii() {
 {
   const pii = funnelPii(payload.drill);
   const privPath = htmlPath.replace(/\.html$/i, '') + '_private.html';
+  const com = pii ? funnelComments() : null, comPath = path.join(dir, 'funnel_comments.js');
+  if (com) {
+    fs.writeFileSync(comPath, 'window.FUNNEL_COM=' + JSON.stringify(com) + ';\n');
+    console.log('funnel_comments.js: ' + Object.values(com.c).reduce((x, l) => x + l.length, 0) + ' comments on ' + Object.keys(com.c).length + ' applications (PRIVATE: publish next to the private page only)');
+  } else if (fs.existsSync(comPath)) fs.unlinkSync(comPath);
   if (pii) {
     const a = html.indexOf('const FUNNEL_JSON = ');
     if (a < 0) throw new Error('FUNNEL_JSON line not found');
     const e = html.indexOf('\n', a);
     const lp = loanPii(html), op = openCasesPii(), eol = __hadCRLF ? '\r\n' : '\n';
-    fs.writeFileSync(privPath, html.slice(0, e + 1) + 'const FUNNEL_PII = ' + JSON.stringify(pii) + ';' + eol + (lp ? 'var LOAN_PII = ' + JSON.stringify(lp) + ';' + eol : '') + (op ? 'var LOGI_OPEN_PII = ' + JSON.stringify(op) + ';' + eol : '') + html.slice(e + 1));
+    fs.writeFileSync(privPath, html.slice(0, e + 1) + 'const FUNNEL_PII = ' + JSON.stringify(pii) + ';' + eol + (com ? "var FUNNEL_COM_SRC = 'funnel_comments.js';" + eol : '') + (lp ? 'var LOAN_PII = ' + JSON.stringify(lp) + ';' + eol : '') + (op ? 'var LOGI_OPEN_PII = ' + JSON.stringify(op) + ';' + eol : '') + html.slice(e + 1));
     console.log('wrote the PRIVATE copy with customer data (never commit, never Pages): ' + privPath);
   } else if (fs.existsSync(privPath)) {
     fs.unlinkSync(privPath);   // no PII extract this run: drop a stale private copy rather than publish old customer data
