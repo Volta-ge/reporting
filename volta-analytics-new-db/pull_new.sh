@@ -795,20 +795,30 @@ Q "SELECT DATE_FORMAT(o.created_at,'%Y-%m') m, COALESCE(rev.st_from, o.crm_order
 # plus the application day, amount (base_grand_total, the fixed sale amount), the top-level items and the sales
 # manager. build_funnel.js counts every figure from this file when it is present, so a cell and its list always
 # agree. Gitignored (~37K rows, rebuilt daily). No customer data in it: the page goes to the public GitHub Pages.
+# hr = the high-risk categories of the funnel's filter (user 2026-12-14): an item in catalog category 43 (smartphones) / 41
+# (TVs), or an item whose UNIT price is over 2,500 GEL ("განაცხადის მთლიან თანხაზე არა, ერთეული პროდუქტის ფასის მიხედვით") -- the
+# For Sales "A segment" rule. Unit price = base_total / qty_ordered, NOT base_price: on the January-August rows migrated from the
+# old CRM base_price holds the line total (1,022 lines with qty > 1). 10-40% of the January-August items have no catalog
+# category at all (and outlet items only the outlet one), hence the name rule next to it; a genitive ("ტელევიზორის მაგიდა" = a
+# TV stand) does not count. The same expression is in NewDbReport (PHONE_TV_RE, fullFunnel).
+PHONE_TV_RE='^(none - none - |root - [^-]+ - )?(ტელეფონი(?!ს)|მობილური(?!ს)|მობილურები & აქსესუარები,სმარტფონ|სმარტფონი(?!ს)|აიფონ(?!ის)|mobile and smartphones|(apple )?iphone|honor ?(x?[0-9]|magic)|honor(?!.)|samsung (galaxy )?[asz][0-9]{2}|ტელევიზორი(?!ს)|ტელევიზორები(?!.)|ტელევიზორები & [^-]*ტელევიზორ(ი|ები) - |tv/)|^none - none - .*(ტელევიზორი(?!ს)|ტელეფონი(?!ს))'
 Q "SELECT o.id, DATE(o.created_at) d, COALESCE(rev.st_from, o.crm_order_status) st,
      (COALESCE(o.crm_underwriter_status_id,0)=16 AND ap.entity_id IS NULL) uw16,
      (o.crm_underwriter_status_id IS NOT NULL AND cm.entity_id IS NULL) cmt,
      CASE WHEN COALESCE(rev.st_from, o.crm_order_status) IN (6,12) THEN LEFT(TRIM(REPLACE(REPLACE(REPLACE(COALESCE(o.crm_reason,''), CHAR(10),' '), CHAR(13),' '), CHAR(9),' ')), 80) ELSE '' END reason,
      (COALESCE(o.crm_is_duplicate,0)=1 AND (o.crm_duplicate_at IS NULL OR o.crm_duplicate_at <= '$END 23:59:59')) dup,
-     ROUND(COALESCE(o.base_grand_total,0)) amt, TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))) mgr, it.items
+     ROUND(COALESCE(o.base_grand_total,0)) amt, TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))) mgr, it.items,
+     COALESCE(it.pt,0) hr
    FROM orders o
    LEFT JOIN (SELECT f.entity_id, CAST(JSON_EXTRACT(l.metadata,'\$.from') AS UNSIGNED) st_from
               FROM (SELECT entity_id, MIN(id) mid FROM crm_activity_log WHERE action='installment.status_change' AND created_at > '$END 23:59:59' GROUP BY entity_id) f
               JOIN crm_activity_log l ON l.id = f.mid) rev ON rev.entity_id=o.id
    LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'\$.to')=16 GROUP BY entity_id HAVING MIN(created_at) > '$END 23:59:59') ap ON ap.entity_id=o.id
    LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'\$.to')=8 GROUP BY entity_id HAVING MIN(created_at) > '$END 23:59:59') cm ON cm.entity_id=o.id
-   LEFT JOIN (SELECT oi.order_id, GROUP_CONCAT(TRIM(REPLACE(REPLACE(REPLACE(oi.name, CHAR(9),' '), CHAR(10),' '), CHAR(13),' ')) ORDER BY oi.id SEPARATOR ' | ') items
+   LEFT JOIN (SELECT oi.order_id, GROUP_CONCAT(TRIM(REPLACE(REPLACE(REPLACE(oi.name, CHAR(9),' '), CHAR(10),' '), CHAR(13),' ')) ORDER BY oi.id SEPARATOR ' | ') items,
+                MAX(pc.product_id IS NOT NULL OR oi.base_total / GREATEST(oi.qty_ordered, 1) > 2500 OR oi.name REGEXP '$PHONE_TV_RE') pt
               FROM order_items oi JOIN orders o2 ON o2.id=oi.order_id
+              LEFT JOIN (SELECT DISTINCT product_id FROM product_categories WHERE category_id IN (41,43)) pc ON pc.product_id=oi.product_id
               WHERE oi.parent_id IS NULL AND o2.created_at >= '$FUNNEL_MSTART' GROUP BY oi.order_id) it ON it.order_id=o.id
    LEFT JOIN crm_users u ON u.id=o.crm_sales_manager_id
    WHERE o.created_at >= '$FUNNEL_MSTART' AND DATE(o.created_at) <= '$END'

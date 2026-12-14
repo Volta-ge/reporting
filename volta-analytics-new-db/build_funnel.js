@@ -210,7 +210,7 @@ function funnelDrill() {
   const reasons = [], items = [], mgrs = [];
   const ri = {}, ii = {}, gi = {};
   const intern = (list, idx, v) => (idx[v] !== undefined ? idx[v] : (idx[v] = list.push(v) - 1));
-  const D = { id: [], day: [], b: [], st: [], r: [], it: [], amt: [], mg: [] };
+  const D = { id: [], day: [], b: [], st: [], r: [], it: [], amt: [], mg: [], hr: '' };
   const day0 = Date.UTC(2026, 0, 1);
   let prev = 0;
   for (const r of srcRows) {
@@ -230,7 +230,9 @@ function funnelDrill() {
     D.it.push(intern(items, ii, cps.length > 140 ? cps.slice(0, 139).join('') + '…' : itRaw));
     D.amt.push(Math.round(+r.amt || 0));
     D.mg.push(intern(mgrs, gi, mgRaw));
+    D.hr += r.hr === '1' ? '1' : '0';   // high-risk category (one character per row)
   }
+  if (srcRows.length && srcRows[0].hr === undefined) delete D.hr;   // an older extract: no filter on the page
   return { buckets: BUCKETS, reasons, items, mgrs, ...D };
 }
 
@@ -341,6 +343,8 @@ ${CSS_MARK}
    a row's share stacked under its count instead of beside it. Scoped to #funnelTable only. */
 /* then larger type (user 2026-12-07: "შედარებით დიდი ასოებით და ციფრებით, მაგრამ ერთ გვერდზე ეტეოდეს"): 14 px numbers / 12 px
    shares -- the table's min-content width is ~1035 px, so it still fits the ~1180 px card with no scroll. */
+.fn-navs { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 0; }
+.fn-risk-hint { font-size: 12.5px; color: var(--text-secondary); }
 #funnelTable { width: 100%; font-size: 14px; }
 #funnelTable td { padding: 5px 7px; }
 #funnelTable td:first-child { min-width: 240px; width: 260px; max-width: 290px; white-space: normal; line-height: 1.3; }
@@ -421,9 +425,17 @@ ${PAGE_START}
   <p class="section-title">Full Sales Funnel &mdash; from website sessions to signed cases</p>
   <p class="note">One column per calendar month of 2026 (the current month is month-to-date, through yesterday). Website sessions are the month's traffic; every other row is the applications <b>submitted in that month</b> and the status each of them was in <b>at the end of yesterday</b> (today's changes are not in yet) &mdash; a recent month keeps moving on refresh as its applications get decided. Three gates, in the order a case travels: <b>sales</b> screen the applications first (3 rejected by sales, 3.1 still with sales / unreachable / expired, 4 the customer withdrew there) and pass the rest on to the <b>committee</b> (5); the committee rejects (6), leaves some waiting (6.1), loses some to the customer (7) and <b>approves</b> the rest (8); of the approved, 8.1 fall out on Volta's side, 9 are declined by the customer and the rest are signed (10, together with the single-payment sales that need no underwriting). Each percentage row names its base. <b>Main stages</b> shows only the numbered stages; <b>Detailed breakdown</b> adds the reasons and the sub-stage items. Tap a section header to collapse it.</p>
   <div class="banner" id="funnelBanner"></div>
-  <div class="page-nav" id="funnelViewNav" style="margin-bottom:-8px;">
-    <button data-view="summary" type="button">Main stages</button>
-    <button data-view="detail" type="button" class="active">Detailed breakdown</button>
+  <div class="fn-navs">
+    <div class="page-nav" id="funnelViewNav">
+      <button data-view="summary" type="button">Main stages</button>
+      <button data-view="detail" type="button" class="active">Detailed breakdown</button>
+    </div>
+    <div class="page-nav" id="funnelRiskNav" style="display:none;">
+      <button data-risk="all" type="button" class="active">All categories</button>
+      <button data-risk="high" type="button">High risk</button>
+      <button data-risk="low" type="button">Low risk</button>
+    </div>
+    <span class="fn-risk-hint" id="funnelRiskHint" style="display:none;">High risk: mobile phones, TVs and items priced over 2,500 GEL apiece (the unit price of an item, not the total of the application). Low risk: everything else.</span>
   </div>
   <div class="report-card">
     <div class="report-scroll-top" id="funnelScrollTop"><div></div></div>
@@ -452,6 +464,36 @@ ${dataLine}
 // after the page is already open (it is the slowest of the core queries since it went per application, 2026-11-12) and
 // calls it again with the live numbers; the static page / Artifact runs it once with the embedded FUNNEL_JSON
 window.__funnelBuild = function (F) {
+  // High / low risk categories (user 2026-12-14). The whole funnel is recounted from the per-application rows (F.drill) that
+  // already stand behind every figure, so a filtered figure and its list always agree and high + low = all in every row.
+  // The reason rows stay those of the full table; website traffic has no category, so its rows show a dash.
+  const FULL = F;
+  const RISK = (F.drill && F.drill.hr) ? (window.__funnelRisk || 'all') : 'all';
+  const inRisk = j => RISK === 'all' || (F.drill.hr[j] === '1') === (RISK === 'high');
+  const RISK_TXT = RISK === 'high' ? 'High-risk categories only: mobile phones, TVs and items with a unit price over 2,500 GEL' : RISK === 'low' ? 'Low-risk categories only: applications with no mobile phone, TV or item with a unit price over 2,500 GEL' : '';
+  if (RISK !== 'all') {
+    const D = F.drill, zero = () => F.months.map(() => 0);
+    const monthOf = {}; F.months.forEach((m, i) => { monthOf[m] = i; });
+    const t0 = Date.UTC(2026, 0, 1), dayMonth = {};
+    const miOf = d => dayMonth[d] !== undefined ? dayMonth[d] : (dayMonth[d] = monthOf[new Date(t0 + d * 864e5).toISOString().slice(0, 7)]);
+    const C = {}; D.buckets.forEach(b => { C[b] = zero(); });
+    const lists = { rejSales: 'rejectSalesReasons', declSales: 'declineSalesReasons', rejCmt: 'rejectCommitteeReasons', declCmt: 'declineCommitteeReasons', declPost: 'declineAfterReasons' };
+    const R = {}; Object.keys(lists).forEach(b => { R[b] = {}; });
+    for (let j = 0; j < D.b.length; j++) {
+      if (!inRisk(j)) continue;
+      const b = D.buckets[D.b[j]], i = miOf(D.day[j]);
+      C[b][i]++;
+      if (R[b]) (R[b][D.r[j]] = R[b][D.r[j]] || zero())[i]++;
+    }
+    const add = names => F.months.map((m, i) => names.reduce((a, b) => a + C[b][i], 0));
+    const approved = add(['signedActive', 'declPost', 'rejPost', 'expiredPost', 'openPost', 'otherPost']);
+    const cmtOnly = add(['rejCmt', 'declCmt', 'expiredCmt', 'openCmt', 'otherCmt']);
+    const over = { apps: add(D.buckets), approved, committee: approved.map((v, i) => v + cmtOnly[i]), ga4: Object.assign({}, F.ga4, { sessions: F.months.map(() => null), engaged: F.months.map(() => null), users: F.months.map(() => null) }) };
+    Object.keys(lists).forEach(b => {
+      over[lists[b]] = (F[lists[b]] || []).map(r => Object.assign({}, r, { vals: R[b][r.other ? 2 : r.unspecified ? 1 : 3 + D.reasons.indexOf(r.ka)] || zero() })).filter(r => r.vals.some(v => v));
+    });
+    F = Object.assign({}, F, C, over);
+  }
   const DASH = '&ndash;';
   const fmtN = n => (n === null || n === undefined) ? null : Math.round(n).toLocaleString('en-US');
   const fmtP = (n, d) => (n === null || n === undefined || d === null || d === undefined) ? null : (d ? (n / d * 100).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '%' : '0%');
@@ -482,7 +524,7 @@ window.__funnelBuild = function (F) {
     const dr = !isPct && key !== undefined;
     let tds = '';
     for (let i = 0; i < n; i++) tds += isPct ? cell(fmtP(vals[i], denom ? denom[i] : null), 'pct-cell') : cell(fmtN(vals[i]), '', dr ? i : undefined);
-    const t = tot === 'skip' ? null : (isPct ? fmtP(tot, denom ? sum(denom) : null) : fmtN(tot));
+    const t = tot === 'skip' ? null : (isPct ? fmtP(tot, denom && denom.some(v => v !== null) ? sum(denom) : null) : fmtN(tot));
     return '<tr class="' + cls + '" data-sec="' + sec + '"' + (dr ? ' data-drill="' + key + '"' : '') + '><td>' + label + '</td>' + tds + cell(t, isPct ? 'pct-cell' : '', dr ? -1 : undefined) + '</tr>';
   };
   const cnt = (sec, cls, label, vals, key) => row(sec, cls, label, vals, sum(vals), false, null, key);
@@ -504,6 +546,7 @@ window.__funnelBuild = function (F) {
   h += plain('rpt-title', 'Full Sales Funnel &mdash; website sessions &rarr; applications &rarr; Volta\\'s decision &rarr; customer\\'s decision &rarr; signed cases');
   const longDate = d => { if (!d) return ''; const [y, mo, da] = d.split('-').map(Number); return da + ' ' + MN[mo - 1] + ' ' + y; };
   h += plain('rpt-title', 'One column per calendar month of 2026 &middot; applications submitted 1 Jan &ndash; ' + longDate(F.appsThrough) + ' (through yesterday), by the status each was in at the end of that day');
+  if (RISK_TXT) h += plain('rpt-title fn-risk-title', RISK_TXT + ' (website traffic is not split by category)');
   h += '<tr class="rpt-colhead"><td>Funnel stage / metric</td>' + F.months.map(m => '<td>' + mLabel(m) + '</td>').join('') + '<td>Total</td></tr>';
 
   const s1 = secRow('rpt-section', '1. Website traffic (GA4)'); h += s1.row;
@@ -615,6 +658,7 @@ window.__funnelBuild = function (F) {
   const sChk = secRow('rpt-section', 'Check &mdash; stages subtracted from each other (must be 0 in every month)'); h += sChk.row;
   h += checkRow(sChk.id, '2 Applications &minus; 3 Rejected by sales &minus; 3.1 Other at the sales stage &minus; 4 Withdrew at the sales stage &minus; 6 Rejected by the committee &minus; 6.1 Other committee statuses &minus; 7 Withdrew at the committee stage &minus; 8.1 Other underwriting statuses &minus; 9 Declined after approval &minus; 10 Final agreements', check);
 
+  if (RISK === 'high') h += plain('rpt-footer', '<b>Compared with For Sales, A segment:</b> the list of applications is the same, but two figures are counted differently. &ldquo;Approved&rdquo; here is the applications that counted as approved at the end of yesterday; For Sales counts every application that was ever approved. &ldquo;Signed / active&rdquo; here leaves out loans cancelled after signing (they are in 8.1); &ldquo;issued&rdquo; in For Sales includes them. The current month also differs by one day: For Sales already shows the applications and statuses of today.');
   h += '<tr class="rpt-footer"><td colspan="' + colspan + '">Source: VoltaStoreDB only (no old-DB history in this tab). <b>Applications</b> = <code>orders</code> rows by application month (<code>created_at</code>), 1 January through ' + longDate(F.appsThrough) + ' &mdash; yesterday, like every other Daily Mail figure; today\\'s applications are never included &mdash; including the applications migrated from the old CRM for January&ndash;August, so the counts differ slightly from the Daily Mail Report tab (which reads those months from myvolta.info). <b>Three gates.</b> Reached the committee (5) = an underwriting decision is recorded on the case (<code>crm_underwriter_status_id</code> set &mdash; the same concept for the January&ndash;August months migrated from the old CRM, which have no status log), or the case is at the committee (status 8), or it is signed; a committee entry logged after yesterday does not count yet. Everything else was screened out by sales (3, 3.1, 4) or is a single-payment sale (in 10), so 3 + 3.1 + 4 + 5 + single-payment = Applications. Approved (8) = <code>crm_underwriter_status_id = 16</code> (every signed loan from February 2026 on carries it; January\\'s 128 signed loans without it are legacy loans migrated from the old CRM and are counted as approved), so 6 + 6.1 + 7 + 8 = 5; and 8.1 + 9 + Signed = 8. <b>Statuses</b> = <code>crm_order_status</code> as of the end of yesterday (' + longDate(F.appsThrough) + '): where a status changed after that, the earlier status is taken back from <code>crm_activity_log</code>, and an approval logged after that day does not count yet &mdash; so the whole tab is one consistent end-of-day picture. The same code list the Operations tab verified against the CRM: 6 = rejected (by sales when no underwriting decision is recorded, by the committee when one is), 12 = the customer declined (split the same way: at the sales stage, at the committee stage, or after approval), 13 = expired, 14 = &ldquo;უკონტაქტო&rdquo; (the customer could not be reached; the CRM log\\'s own wording), 11 / 5 / 1 = contract signed / loan active / legacy active, 18 = signed and activated, then cancelled (Bagisto status canceled, close type 4), 99 = single-payment sale (paid in full, no underwriting); everything else is still in process (4 Pending, 7 In processing, 8 At committee, 15 Clarification needed, 16 Approved, 17 Disbursement in process, 9 Invoice &amp; contract draft sent, 10 Contract sent for signing). <b>Reasons</b> = <code>orders.crm_reason</code> as recorded on the application (present on ~99% of rejected and declined applications in every month of 2026); spelling variants are merged (e.g. \\u201Cპროდუქტის არ ქონა\\u201D into \\u201Cპროდუქციის არ ქონა\\u201D, an em-dash suffix such as \\u201C&mdash; აქტიური ჩანაწერი\\u201D dropped), reasons with fewer than ' + ${MIN_REASON_TOTAL} + ' applications in total are grouped as Other (rare). <b>Website sessions</b> = Google Analytics 4 (property 369140604, all traffic, not only paid), summed per month' + (F.ga4.through ? ', data through ' + F.ga4.through : '') + '; the two \\u201Cas % of website sessions\\u201D rows divide the month\\'s applications / final agreements by that month\\'s sessions. Generated ' + F.generatedAt + '.</td></tr>';
 
   // ---- drill-down panel: the applications behind a count (decoded once from the compact column arrays)
@@ -663,7 +707,7 @@ window.__funnelBuild = function (F) {
     const spec = DR[key], D = decode(), out = [];
     const m = mi >= 0 ? F.months[mi] : null;
     for (let j = 0; j < D.ids.length; j++) {
-      if (!spec.set[DD.b[j]]) continue;
+      if (!spec.set[DD.b[j]] || !inRisk(j)) continue;
       if (spec.rf && !spec.rf(DD.r[j])) continue;
       if (m && D.dates[j].slice(0, 7) !== m) continue;
       out.push(j);
@@ -734,7 +778,7 @@ window.__funnelBuild = function (F) {
       ws.getCell('A1').value = ctx.label; ws.getCell('A1').font = { name: 'Arial', size: 12, bold: true };
       ws.getCell('A2').value = 'Full Sales Funnel: ' + ctx.stage; ws.getCell('A2').font = font;
       const tot = rows.reduce((a, j) => a + DD.amt[j], 0);
-      ws.getCell('A3').value = ctx.period + ' | ' + rows.length.toLocaleString('en-US') + ' applications | GEL ' + tot.toLocaleString('en-US') + ' | statuses at the end of ' + longDate(F.appsThrough) + (q ? ' | search: ' + q : '') + ' | downloaded ' + new Date().toISOString().slice(0, 10);
+      ws.getCell('A3').value = ctx.period + ' | ' + rows.length.toLocaleString('en-US') + ' applications | GEL ' + tot.toLocaleString('en-US') + ' | statuses at the end of ' + longDate(F.appsThrough) + (RISK_TXT ? ' | ' + RISK_TXT : '') + (q ? ' | search: ' + q : '') + ' | downloaded ' + new Date().toISOString().slice(0, 10);
       ws.getCell('A3').font = { name: 'Arial', size: 9, italic: true, color: { argb: 'FF666666' } };
       const H = 5;
       const hr = ws.getRow(H);
@@ -764,7 +808,7 @@ window.__funnelBuild = function (F) {
         const bad = '/:*?"<>|' + String.fromCharCode(92);
         const clean = t => String(t).split('').map(ch => bad.indexOf(ch) >= 0 ? ' ' : ch).join('').replace(/ +/g, ' ').trim();
         const lab = clean(ctx.label).slice(0, 70);
-        saveFile(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Volta Funnel - ' + lab + ' - ' + clean(ctx.period.replace(' (MTD)', ' MTD')) + '.xlsx');
+        saveFile(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Volta Funnel - ' + lab + ' - ' + clean(ctx.period.replace(' (MTD)', ' MTD')) + (RISK === 'all' ? '' : ' - ' + RISK + ' risk') + '.xlsx');
       });
     }).catch(() => {
       // library failed to load (offline / CDN blocked): no file, nothing else breaks
@@ -792,7 +836,7 @@ window.__funnelBuild = function (F) {
     ctx = { label, stage, period: mi >= 0 ? mLabel(F.months[mi]) : 'All months, ' + mLabel(F.months[0]).replace(' (MTD)', '') + ' - ' + mLabel(F.months[n - 1]) };
     const tot = cur.reduce((a, j) => a + DD.amt[j], 0);
     ov.querySelector('.fn-drill-title').textContent = label;
-    ov.querySelector('.fn-drill-sub').innerHTML = (stage ? esc(stage) + '<br>' : '') + (mi >= 0 ? mLabel(F.months[mi]) : 'All months, ' + mLabel(F.months[0]).replace(' (MTD)', '') + ' &ndash; ' + mLabel(F.months[n - 1])) + ' &middot; <b>' + cur.length.toLocaleString('en-US') + '</b> application' + (cur.length === 1 ? '' : 's') + ' &middot; &#8382;' + tot.toLocaleString('en-US') + ' in total &middot; oldest first';
+    ov.querySelector('.fn-drill-sub').innerHTML = (stage ? esc(stage) + '<br>' : '') + (mi >= 0 ? mLabel(F.months[mi]) : 'All months, ' + mLabel(F.months[0]).replace(' (MTD)', '') + ' &ndash; ' + mLabel(F.months[n - 1])) + ' &middot; <b>' + cur.length.toLocaleString('en-US') + '</b> application' + (cur.length === 1 ? '' : 's') + ' &middot; &#8382;' + tot.toLocaleString('en-US') + ' in total &middot; oldest first' + (RISK_TXT ? '<div>' + RISK_TXT + '</div>' : '');
     // the mix behind a combined row: by status, then the busiest sales managers
     const byS = {}, byM = {};
     cur.forEach(j => { const k = SN[DD.st[j]] || ('Status ' + DD.st[j]); byS[k] = (byS[k] || 0) + 1; const g = DD.mgrs[DD.mg[j]] || 'No sales manager'; byM[g] = (byM[g] || 0) + 1; });
@@ -810,7 +854,13 @@ window.__funnelBuild = function (F) {
   function render() {
     const table = document.getElementById('funnelTable');
     if (!table) return;
+    // a filter switch keeps the sections the user has collapsed (same section ids in every build)
+    const shut = {}, turned = {};
+    table.querySelectorAll('tr.is-collapsed').forEach(r => { shut[r.getAttribute('data-sec')] = 1; });
+    table.querySelectorAll('tr[data-toggle] .rpt-chevron').forEach(c => { turned[c.closest('tr').getAttribute('data-toggle')] = c.style.transform; });
     table.querySelector('tbody').innerHTML = h;
+    table.querySelectorAll('tr[data-sec]').forEach(r => { if (shut[r.getAttribute('data-sec')]) r.classList.add('is-collapsed'); });
+    table.querySelectorAll('tr[data-toggle] .rpt-chevron').forEach(c => { const t = turned[c.closest('tr').getAttribute('data-toggle')]; if (t) c.style.transform = t; });
     table.__drillOpen = DD ? openDrill : null;   // this build's panel (a live rebuild swaps it)
     if (!table.__drillWired) {
       table.__drillWired = true;
@@ -853,8 +903,25 @@ window.__funnelBuild = function (F) {
       let saved = 'detail'; try { saved = localStorage.getItem('funnelView') || 'detail'; } catch (e) {}
       apply(saved === 'summary' ? 'summary' : 'detail');
     }
+    // All / High risk / Low risk: rebuilds the table from the same data; never remembered, the page always opens on all
+    const rnav = document.getElementById('funnelRiskNav');
+    if (rnav) {
+      const can = !!(DD && DD.hr);
+      rnav.style.display = can ? '' : 'none';
+      const hint = document.getElementById('funnelRiskHint'); if (hint) hint.style.display = can ? '' : 'none';
+      rnav.querySelectorAll('button[data-risk]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-risk') === RISK);
+        b.onclick = () => {
+          if (b.getAttribute('data-risk') === RISK) return;
+          window.__funnelRisk = b.getAttribute('data-risk');
+          if (ov) ov.remove();
+          window.__funnelBuild(FULL);
+          if (window.__forceRenderPage) window.__forceRenderPage('fullfunnel');
+        };
+      });
+    }
     const banner = document.getElementById('funnelBanner');
-    if (banner) banner.innerHTML = (DD ? '<b>Click any count</b> to list the applications behind it (case number, date, items, amount, status, reason, sales manager). ' : '') + '<b>How to read it:</b> each month starts with the website sessions Google Analytics counted, then the applications submitted that month, then the sales screening (rejected by sales with the recorded reason, still with sales, the customer withdrew there with their reason) and how many were passed on to the committee, then the committee\\'s decision on those (rejected with the reason, still waiting, the customer withdrew there, approved), then the approved ones that did not end in a contract (rejected or expired after approval, still in process, declined by the customer with their reason), and finally the signed installment contracts and single-payment sales together. 3 + 3.1 + 4 + 5 + single-payment sales = applications; 6 + 6.1 + 7 + 8 = reached the committee; 8.1 + 9 + signed = approved' + (anyGa4 ? '' : ' &mdash; GA4 sessions are not available in this build (funnel_ga4_month.tsv missing)') + '.';
+    if (banner) banner.innerHTML = (DD ? '<b>Click any count</b> to list the applications behind it (case number, date, items, amount, status, reason, sales manager). ' : '') + '<b>How to read it:</b> each month starts with the website sessions Google Analytics counted, then the applications submitted that month, then the sales screening (rejected by sales with the recorded reason, still with sales, the customer withdrew there with their reason) and how many were passed on to the committee, then the committee\\'s decision on those (rejected with the reason, still waiting, the customer withdrew there, approved), then the approved ones that did not end in a contract (rejected or expired after approval, still in process, declined by the customer with their reason), and finally the signed installment contracts and single-payment sales together. 3 + 3.1 + 4 + 5 + single-payment sales = applications; 6 + 6.1 + 7 + 8 = reached the committee; 8.1 + 9 + signed = approved' + (anyGa4 || RISK !== 'all' ? '' : ' &mdash; GA4 sessions are not available in this build (funnel_ga4_month.tsv missing)') + '.';
     if (window.__funnelScrollUpdate) window.__funnelScrollUpdate();
   }
   if (document.getElementById('funnelScrollTop') && !window.__funnelScrollUpdate) window.__funnelScrollUpdate = setupTopScrollSync('funnelScrollTop', 'funnelScrollBody');

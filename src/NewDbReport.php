@@ -28,6 +28,8 @@ final class NewDbReport
     private const DAILY_STATS_FROM = '2026-06-01';
     private const OLD_BUCKET_END = '2026-08-30';
 
+    /** phones and TVs by item name, next to catalog categories 43 / 41: many January-August items have no category (see pull_new.sh, same text) */
+    private const PHONE_TV_RE = '^(none - none - |root - [^-]+ - )?(ტელეფონი(?!ს)|მობილური(?!ს)|მობილურები & აქსესუარები,სმარტფონ|სმარტფონი(?!ს)|აიფონ(?!ის)|mobile and smartphones|(apple )?iphone|honor ?(x?[0-9]|magic)|honor(?!.)|samsung (galaxy )?[asz][0-9]{2}|ტელევიზორი(?!ს)|ტელევიზორები(?!.)|ტელევიზორები & [^-]*ტელევიზორ(ი|ები) - |tv/)|^none - none - .*(ტელევიზორი(?!ს)|ტელეფონი(?!ს))';
     private const SEG = "CASE WHEN EXISTS (SELECT 1 FROM order_items oi JOIN product_flat pf ON pf.product_id=oi.product_id AND pf.locale='ka_GE' WHERE oi.order_id=o.id AND (pf.name LIKE 'ტელეფონი%' OR pf.name LIKE 'ტელევიზორ%')) OR o.base_grand_total>2500 THEN 'A' ELSE 'B' END";
     private const METRICS = ['closed', 'amount', 'applications', 'terms', 'uw', 'dp', 'items'];
     private const NO_BRAND = ['none', 'n/a', 'ბრენდის გარეშე', ''];
@@ -659,15 +661,18 @@ final class NewDbReport
      (o.crm_underwriter_status_id IS NOT NULL AND cm.entity_id IS NULL) cmt,
      CASE WHEN COALESCE(rev.st_from, o.crm_order_status) IN (6,12) THEN LEFT(TRIM(REPLACE(REPLACE(REPLACE(COALESCE(o.crm_reason,''), CHAR(10),' '), CHAR(13),' '), CHAR(9),' ')), 80) ELSE '' END reason,
      (COALESCE(o.crm_is_duplicate,0)=1 AND (o.crm_duplicate_at IS NULL OR o.crm_duplicate_at <= :e4)) dup,
-     ROUND(COALESCE(o.base_grand_total,0)) amt, TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))) mgr, it.items
+     ROUND(COALESCE(o.base_grand_total,0)) amt, TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))) mgr, it.items,
+     COALESCE(it.pt,0) hr
    FROM orders o
    LEFT JOIN (SELECT f.entity_id, CAST(JSON_EXTRACT(l.metadata,'$.from') AS UNSIGNED) st_from
               FROM (SELECT entity_id, MIN(id) mid FROM crm_activity_log WHERE action='installment.status_change' AND created_at > :e1 GROUP BY entity_id) f
               JOIN crm_activity_log l ON l.id = f.mid) rev ON rev.entity_id=o.id
    LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'$.to')=16 GROUP BY entity_id HAVING MIN(created_at) > :e2) ap ON ap.entity_id=o.id
    LEFT JOIN (SELECT entity_id FROM crm_activity_log WHERE action='installment.status_change' AND JSON_EXTRACT(metadata,'$.to')=8 GROUP BY entity_id HAVING MIN(created_at) > :e3) cm ON cm.entity_id=o.id
-   LEFT JOIN (SELECT oi.order_id, GROUP_CONCAT(TRIM(REPLACE(REPLACE(REPLACE(oi.name, CHAR(9),' '), CHAR(10),' '), CHAR(13),' ')) ORDER BY oi.id SEPARATOR ' | ') items
+   LEFT JOIN (SELECT oi.order_id, GROUP_CONCAT(TRIM(REPLACE(REPLACE(REPLACE(oi.name, CHAR(9),' '), CHAR(10),' '), CHAR(13),' ')) ORDER BY oi.id SEPARATOR ' | ') items,
+                MAX(pc.product_id IS NOT NULL OR oi.base_total / GREATEST(oi.qty_ordered, 1) > 2500 OR oi.name REGEXP '" . self::PHONE_TV_RE . "') pt
               FROM order_items oi JOIN orders o2 ON o2.id=oi.order_id
+              LEFT JOIN (SELECT DISTINCT product_id FROM product_categories WHERE category_id IN (41,43)) pc ON pc.product_id=oi.product_id
               WHERE oi.parent_id IS NULL AND o2.created_at >= :mstart2 GROUP BY oi.order_id) it ON it.order_id=o.id
    LEFT JOIN crm_users u ON u.id=o.crm_sales_manager_id
    WHERE o.created_at >= :mstart AND DATE(o.created_at) <= :today
@@ -805,7 +810,7 @@ final class NewDbReport
         }
         $reasons = $items = $mgrs = [];
         $ri = $ii = $gi = [];
-        $D = ['id' => [], 'day' => [], 'b' => [], 'st' => [], 'r' => [], 'it' => [], 'amt' => [], 'mg' => []];
+        $D = ['id' => [], 'day' => [], 'b' => [], 'st' => [], 'r' => [], 'it' => [], 'amt' => [], 'mg' => [], 'hr' => ''];
         $day0 = gmmktime(0, 0, 0, 1, 1, 2026);
         $prev = 0;
         foreach ($rows as $k => $r) {
@@ -837,6 +842,7 @@ final class NewDbReport
             $D['it'][] = $ii[$it];
             $D['amt'][] = (int) round((float) ($r['amt'] ?? 0));
             $D['mg'][] = $gi[$mg];
+            $D['hr'] .= (int) ($r['hr'] ?? 0) === 1 ? '1' : '0';   // high-risk category (one character per row)
         }
         return ['buckets' => $buckets, 'reasons' => $reasons, 'items' => $items, 'mgrs' => $mgrs] + $D;
     }
