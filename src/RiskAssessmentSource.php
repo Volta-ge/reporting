@@ -368,7 +368,95 @@ final class RiskAssessmentSource
     {
         ['O' => $O, 'L' => $L, 'cust' => $cust] = $raw;
         $an = $this->analysis($O, $L, $cust);
-        return $this->export($O, $L, $cust, $an);
+        $out = $this->export($O, $L, $cust, $an);
+        $out['hist'] = $this->history();
+        return $out;
+    }
+
+    /**
+     * ARGUS (2026-12-11, the user): every payment with the portfolio it was paid into, and the staff comments, by
+     * application id (= clusters/c360/hist.py). Whose portfolio: the old system's payments carry the employee who held
+     * the loan as employee_id (99.3% equal the holder the new CRM's first "Bulk import" moved the loan away from);
+     * payments keyed in by the new CRM's accountants (role 14, or none) take the portfolio manager holding the loan on the
+     * payment date (crm_portfolio_assignments); before its first record, that record's previous holder; else the
+     * loan's current portfolio manager. Reversed payments are left out.
+     */
+    private function history(): array
+    {
+        $users = $role = [];
+        foreach ($this->q('SELECT id, first_name, last_name, role_id FROM crm_users') as $r) {
+            $users[(int) $r['id']] = trim(trim((string) $r['first_name']) . ' ' . trim((string) $r['last_name']));
+            $role[(int) $r['id']] = $r['role_id'] === null ? null : (int) $r['role_id'];
+        }
+        $U = $ui = [];
+        $u = static function (string $name) use (&$U, &$ui): int {
+            $name = trim($name);
+            if ($name === '') {
+                return -1;
+            }
+            if (!isset($ui[$name])) {
+                $ui[$name] = count($U);
+                $U[] = $name;
+            }
+            return $ui[$name];
+        };
+        $hd = $ht = $first = [];
+        foreach ($this->q("SELECT order_id, DATE(created_at) d, from_user_id, to_user_id FROM crm_portfolio_assignments
+                           WHERE role='pm' ORDER BY order_id, created_at, id") as $r) {
+            $o = (int) $r['order_id'];
+            if (!isset($hd[$o])) {
+                $first[$o] = $r['from_user_id'] === null ? null : (int) $r['from_user_id'];
+            }
+            $hd[$o][] = (string) $r['d'];
+            $ht[$o][] = $r['to_user_id'] === null ? null : (int) $r['to_user_id'];
+        }
+        $cur = [];
+        foreach ($this->q('SELECT id, crm_portfolio_manager_id pm FROM orders WHERE crm_portfolio_manager_id IS NOT NULL') as $r) {
+            $cur[(int) $r['id']] = (int) $r['pm'];
+        }
+        $holder = static function (int $o, string $day) use (&$hd, &$ht, &$first, &$cur): ?int {
+            if (isset($hd[$o])) {
+                $lo = 0;
+                $hi = count($hd[$o]);
+                while ($lo < $hi) {   // bisect_right
+                    $mid = intdiv($lo + $hi, 2);
+                    if (strcmp($day, $hd[$o][$mid]) < 0) {
+                        $hi = $mid;
+                    } else {
+                        $lo = $mid + 1;
+                    }
+                }
+                if ($lo > 0) {
+                    return $ht[$o][$lo - 1];
+                }
+                if (!empty($first[$o])) {
+                    return $first[$o];
+                }
+            }
+            return $cur[$o] ?? null;
+        };
+        $pay = [];
+        foreach ($this->q('SELECT installment_id o, DATE(payment_date) d, amount, principal_part pr, penalty_part pen, employee_id e, payment_source src
+                           FROM crm_payments WHERE reversed_at IS NULL AND amount < 9999999 ORDER BY installment_id, payment_date, id') as $r) {
+            $o = (int) $r['o'];
+            $d = (string) $r['d'];
+            $e = $r['e'] === null ? null : (int) $r['e'];
+            $who = ($e !== null && ($role[$e] ?? null) !== null && $role[$e] !== 14) ? $e : $holder($o, $d);
+            $pay[] = [$o, $d, round((float) $r['amount'], 2), round((float) $r['pr'], 2), round((float) $r['pen'], 2),
+                $who ? $u($users[$who] ?? '') : -1, $r['src'] === 'advance' ? 1 : 0];
+        }
+        unset($hd, $ht, $first, $cur);
+        $com = [];
+        foreach ($this->q('SELECT installment_id o, created_at, author_name an, author_id aid, body, edited_at FROM crm_order_comments
+                           ORDER BY installment_id, created_at, id') as $r) {
+            $body = trim((string) $r['body']);
+            if ($body === '') {
+                continue;
+            }
+            $an = trim((string) $r['an']);
+            $com[] = [(int) $r['o'], substr((string) $r['created_at'], 0, 16), $u($an !== '' ? $an : ($users[(int) $r['aid']] ?? '')), $body, $r['edited_at'] ? 1 : 0];
+        }
+        return ['U' => $U, 'P' => ['o', 'd', 'amt', 'pr', 'pen', 'u', 'adv'], 'M' => ['o', 'at', 'u', 'body', 'ed'], 'pay' => $pay, 'com' => $com];
     }
 
     // ================= analysis (analysis.py) =================
@@ -736,7 +824,7 @@ final class RiskAssessmentSource
         return ['meta' => $meta, 'an' => $an, 'cust' => $rows, 'apps' => $apps, 'loans' => $loans];
     }
 
-    /** Writes the six window.C360_* scripts the Customer 360 tab loads into $dir (+ gzip copies); returns their names. */
+    /** Writes the seven window.C360_* scripts the Customer 360 tab loads into $dir (+ gzip copies); returns their names. */
     public static function writeScripts(array $data, string $dir): array
     {
         $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRESERVE_ZERO_FRACTION;
@@ -745,6 +833,7 @@ final class RiskAssessmentSource
             'meta' => ['C360_META', $data['meta']], 'analysis' => ['C360_AN', $data['an']],
             'cust1' => ['C360_C1', array_slice($data['cust'], 0, $half)], 'cust2' => ['C360_C2', array_slice($data['cust'], $half)],
             'apps' => ['C360_A', $data['apps']], 'loans' => ['C360_L', $data['loans']],
+            'hist' => ['C360_H', $data['hist'] ?? ['U' => [], 'pay' => [], 'com' => []]],   // payments + staff comments (2026-12-11)
         ];
         if (!is_dir($dir)) {
             @mkdir($dir, 0700, true);

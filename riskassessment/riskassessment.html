@@ -123,6 +123,8 @@ a.lk.cl:hover{background:#2b2b4f}
 #dlg tr.cur td{background:var(--lbg)}
 #dlg td.n,#dlg th.n{text-align:right;white-space:nowrap}
 .cx details summary{cursor:pointer;color:var(--mut);margin:6px 0}
+.cx .pwho{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.cx .pwho span{background:var(--soft);border-radius:999px;padding:3px 10px;font-size:.9em}
+.cx td.cm{white-space:pre-wrap;min-width:260px}
 .x{font:inherit;font-size:24px;border:none;background:transparent;color:var(--mut);cursor:pointer;width:40px;height:40px}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin:10px 0 4px}
 .kv div{background:var(--soft);border-radius:8px;padding:8px 10px}.kv b{display:block;font-size:.85em;color:var(--mut);font-weight:600}
@@ -293,13 +295,16 @@ const T = {
     tLoans: 'სესხები სულ', tLoansSub: (a, c) => `აქტიური ${a} · დახურული ${c}`, tOut: 'დარჩენილი ვალი', tMon: v => `თვეში ${v}`,
     tCur: 'ახლა აგვიანებს', tMax: 'ყველაზე დიდი დაგვიანება', days: n => `${n} დღე`, no: 'არა', tClosed: 'დროულად დაფარული', tClosedSub: 'დახურული სესხებიდან',
     tApps: 'განაცხადები სულ', tAppsSub: (ok, rej) => `დამტკიცდა ${ok} · უარი ${rej}`,
-    hPay: 'გადახდის ისტორია', fType: 'კლიენტის ტიპი', fBorrowed: 'სესხად აიღო', fPaid: 'სულ გადაიხადა', fMaxClean: 'უდიდესი დროულად დაფარული', fDti: 'თვიური ტვირთი ხელფასთან',
+    hPay: 'გადამხდელის შეფასება', fType: 'კლიენტის ტიპი', fBorrowed: 'სესხად აიღო', fPaid: 'სულ გადაიხადა', fMaxClean: 'უდიდესი დროულად დაფარული', fDti: 'თვიური ტვირთი ხელფასთან',
     hPers: 'პირადი მონაცემები და შემოსავალი', name: 'სახელი გვარი', pid: 'პირადი ნომერი', gender: 'სქესი', dob: 'დაბადების თარიღი', fact: 'ფაქტობრივი მისამართი',
     ship: 'მიწოდების მისამართი', work: 'სამუშაო ადგილი', pos: 'თანამდებობა', emp: 'დასაქმება', sal: 'ხელფასი', extra: 'დამატებითი შემოსავალი', obl: 'სხვა ვალდებულებები',
     hAct: n => `აქტიური სესხები (${n})`, hCl: n => `დახურული სესხები (${n})`, hApps: n => `ყველა განაცხადი (${n})`, noAct: 'აქტიური სესხი არ აქვს.', noCl: 'დახურული სესხი ჯერ არ აქვს.',
     showAll: n => `ყველას ჩვენება (${n})`, cCase: 'ქეისი', cProd: 'პროდუქტი', cIss: 'გაიცა', cClose: 'დაიხურა', cPrice: 'ფასი', cMon: 'თვეში', cTerm: 'თვე',
     cLeft: 'დარჩა', cCur: 'აგვიანებს ახლა', cMax: 'მაქს. დაგვიანება', cRes: 'როგორ დაიხურა', cDate: 'თარიღი', cSt: 'სტატუსი', cAmt: 'თანხა', old: 'ძველი №',
-    rClean: 'დროულად', rLate: 'დაგვიანებით', rWo: 'ჩამოწერილი', thisApp: 'ეს განაცხადი' },
+    rClean: 'დროულად', rLate: 'დაგვიანებით', rWo: 'ჩამოწერილი', thisApp: 'ეს განაცხადი' ,
+    hPays: n => `გადახდების ისტორია (${n})`, payWho: 'გადახდილია პორტფელში', cAmt2: 'თანხა', cPr: 'ძირი', cPen: 'ჯარიმა', cWho: 'ვის პორტფელში', adv: 'ავანსი',
+    nPays: (n, s) => `${n} გადახდა · ${s}`, noPays: 'გადახდა არ არის.', hComs: n => `თანამშრომლების კომენტარები (${n})`, cAuthor: 'თანამშრომელი', cText: 'კომენტარი', edited: 'შესწორებული',
+    noComs: 'კომენტარი არ არის (CRM კომენტარებს 2026 წლის სექტემბრიდან ინახავს).', whoUnk: 'უცნობია', payNote: 'ძველი სისტემის გადახდებზე ჩანს თანამშრომელი, ვის პორტფელშიც იყო სესხი, ახალ CRM-ში კი პორტფელის მენეჯერი, რომელსაც სესხი გადახდის დღეს ეკავა. სტორნირებული გადახდები არ ჩანს.' },
   appT: a => `განაცხადი ${a.id} · ${a.dt}`, applicant: 'განმცხადებელი', assessH: 'შეფასება', directH: 'პირდაპირი კავშირები', openClu: id => `კლასტერი #${id}-ის გახსნა →`, back: '← უკან',
   numsH: 'ყველა ნომერი მის განაცხადებში', numsNote: 'საკუთარი ნომრები ყველა წყაროდან და საკონტაქტო პირების ნომრები, მაშინაც, თუ სხვას არავის უკავშირდება.', nNum: 'ნომერი', nWhose: 'ვისი ნომერია', nOthers: 'ამ ნომრით სხვა ვინ ჩანს', nContact: 'საკონტაქტო პირი', nNone: 'არავინ', nHub: 'ჰაბი: კლასტერებს არ აერთებს',
   kvSt: 'CRM სტატუსი', kvProd: 'ნივთი და თანხა', kvMgr: 'მენეჯერი', kvCrm: 'CRM: მიზეზი / კომენტარი', kvClu: 'კლასტერი', kvCluNone: 'რისკიანი წევრების გარეშე', kvCluBad: n => `აქედან ${n} რისკიანი`,
@@ -375,13 +380,16 @@ const T = {
     tLoans: 'Loans in total', tLoansSub: (a, c) => `active ${a} · closed ${c}`, tOut: 'Remaining debt', tMon: v => `${v} a month`,
     tCur: 'Late now', tMax: 'Longest delay', days: n => `${n} days`, no: 'No', tClosed: 'Repaid on time', tClosedSub: 'of the closed loans',
     tApps: 'Applications in total', tAppsSub: (ok, rej) => `approved ${ok} · rejected ${rej}`,
-    hPay: 'Repayment record', fType: 'Customer type', fBorrowed: 'Borrowed', fPaid: 'Paid in total', fMaxClean: 'Largest loan repaid on time', fDti: 'Monthly load vs salary',
+    hPay: 'Repayment grade', fType: 'Customer type', fBorrowed: 'Borrowed', fPaid: 'Paid in total', fMaxClean: 'Largest loan repaid on time', fDti: 'Monthly load vs salary',
     hPers: 'Personal data and income', name: 'Name', pid: 'Personal number', gender: 'Gender', dob: 'Date of birth', fact: 'Home address',
     ship: 'Delivery address', work: 'Workplace', pos: 'Position', emp: 'Employment', sal: 'Salary', extra: 'Extra income', obl: 'Other obligations',
     hAct: n => `Active loans (${n})`, hCl: n => `Closed loans (${n})`, hApps: n => `All applications (${n})`, noAct: 'No active loan.', noCl: 'No closed loan yet.',
     showAll: n => `Show all (${n})`, cCase: 'Case', cProd: 'Product', cIss: 'Issued', cClose: 'Closed', cPrice: 'Price', cMon: 'Monthly', cTerm: 'Months',
     cLeft: 'Remaining', cCur: 'Late now', cMax: 'Longest delay', cRes: 'How it closed', cDate: 'Date', cSt: 'Status', cAmt: 'Amount', old: 'old no.',
-    rClean: 'on time', rLate: 'with a delay', rWo: 'written off', thisApp: 'this application' },
+    rClean: 'on time', rLate: 'with a delay', rWo: 'written off', thisApp: 'this application',
+    hPays: n => `Payment history (${n})`, payWho: 'Paid into the portfolio of', cAmt2: 'Amount', cPr: 'Principal', cPen: 'Penalty', cWho: 'Portfolio', adv: 'down payment',
+    nPays: (n, s) => `${n} payments · ${s}`, noPays: 'No payment recorded.', hComs: n => `Staff comments (${n})`, cAuthor: 'Employee', cText: 'Comment', edited: 'edited',
+    noComs: 'No comment (the CRM keeps them since September 2026).', whoUnk: 'unknown', payNote: 'Old-system payments show the employee who held the loan; new-CRM payments the portfolio manager holding it on the payment date. Reversed payments are left out.' },
   appT: a => `Application ${a.id} · ${a.dt}`, applicant: 'Applicant', assessH: 'Assessment', directH: 'Direct links', openClu: id => `Open cluster #${id} →`, back: '← Back',
   numsH: 'Every number on their applications', numsNote: 'Own numbers from every source and the contact persons’ numbers, even when they link to no one else.', nNum: 'Number', nWhose: 'Whose number', nOthers: 'Who else has this number', nContact: 'contact person', nNone: 'no one', nHub: 'hub: does not join clusters',
   kvSt: 'CRM status', kvProd: 'Item and amount', kvMgr: 'Manager', kvCrm: 'CRM: reason / comment', kvClu: 'Cluster', kvCluNone: 'no risky members', kvCluBad: n => `${n} of them risky`,
@@ -738,6 +746,7 @@ function applyA() {
   // check boxes and the risk buttons; applications outside our 3 months come from the Customer 360 data (not assessed)
   const qHit = a => String(a.id).includes(q) || [a.p.name, a.p.pid, a.p.phones].join(' ').toLowerCase().includes(q);
   const base = q ? A.filter(qHit) : A.filter(a => a.date >= from && a.date <= to && (st === 'all' || (st === 'pend' ? isPend(a) : GROUP(a.st) === st)) && (!onlyNew || a.isNew) && (!onlyClu || a.clu) && (!hideDup || !a.dup));
+  // 2026-12-11: ALL period, or a custom range reaching before our loaded 92 days -- fill the gap from the Customer 360 frame
   const lo = A.length ? A[A.length - 1].date : lastDay;
   const needOld = !q && (per === 'a' || (per === 'c' && from < lo));
   const old = q ? oldFind(q, new Set(base.map(a => String(a.id)))) : needOld ? oldRange(from, dayMinus(lo, 1), new Set(base.map(a => String(a.id))), st) : [];
@@ -785,10 +794,11 @@ function oldFind(q, have) {
   // the 300 newest that are not in our 3 months already
   return r.filter(o => !have.has(String(o.id))).slice(0, 300).map(o => { o.old = true; OLD.set(String(o.id), o); return o; });
 }
+// 2026-12-11: ALL period / an old-reaching custom range, same mechanic as the search above but by date, not text
 function oldRange(from, to, have, st) {
   let r = null;
   try { const w = c360f.contentWindow; r = w && w.__c360Range ? w.__c360Range(from, to, 2000) : w && w.__c360Profile ? [] : null; } catch (e) { }
-  if (r === null) {
+  if (r === null) {   // the frame is still loading: start it and retry once it is there
     c360Load(); clearTimeout(oldWait);
     oldWait = setTimeout(applyA, 800);
     return null;
@@ -859,6 +869,24 @@ function cxHtml(a, x) {
   const ahead = `<table><thead><tr><th>${X.cCase}</th><th>${X.cDate}</th><th>${X.cSt}</th><th>${X.cProd}</th><th class="n">${X.cAmt}</th></tr></thead><tbody>`;
   h += `<h4>${X.hApps(x.apps.length)}</h4><div class="scroll">${ahead}${x.apps.slice(0, 8).map(ar).join('')}</tbody></table></div>` +
     (x.apps.length > 8 ? `<details><summary>${X.showAll(x.apps.length)}</summary><div class="scroll">${ahead}${x.apps.slice(8).map(ar).join('')}</tbody></table></div></details>` : '');
+  // 2026-12-11 (the user): payment history -- whose portfolio each payment went into -- and the staff comments
+  const pays = x.pays || [], coms = x.coms || [], me = y => String(y.id) === String(a.id);
+  const m2 = v => v ? '₾' + (+v).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '<span class="mut">–</span>';
+  if (x.pays) {
+    const by = new Map(); pays.forEach(y => { const k = y.who || X.whoUnk, o = by.get(k) || { n: 0, s: 0 }; o.n++; o.s += +y.amt || 0; by.set(k, o); });
+    const pr = y => `<tr${me(y) ? ' class="cur"' : ''}><td class="nw">${esc(y.d)}</td><td class="nw">${cs(y)}</td><td class="n">${m2(y.amt)}${y.adv ? ` <span class="pill n">${X.adv}</span>` : ''}</td><td class="n">${m2(y.pr)}</td><td class="n">${m2(y.pen)}</td><td>${esc(y.who) || `<span class="mut">${X.whoUnk}</span>`}</td></tr>`;
+    const phead = `<table><thead><tr><th>${X.cDate}</th><th>${X.cCase}</th><th class="n">${X.cAmt2}</th><th class="n">${X.cPr}</th><th class="n">${X.cPen}</th><th>${X.cWho}</th></tr></thead><tbody>`;
+    h += `<h4>${X.hPays(pays.length)}</h4>` + (pays.length ? `<div class="mut small">${X.payWho}:</div><div class="pwho">${[...by].sort((p, q) => q[1].s - p[1].s).map(([k, o]) => `<span><b>${esc(k)}</b> · ${esc(X.nPays(o.n, gel(o.s)))}</span>`).join('')}</div>` +
+      `<div class="scroll">${phead}${pays.slice(0, 10).map(pr).join('')}</tbody></table></div>` +
+      (pays.length > 10 ? `<details><summary>${X.showAll(pays.length)}</summary><div class="scroll">${phead}${pays.slice(10).map(pr).join('')}</tbody></table></div></details>` : '') +
+      `<p class="legend">${esc(X.payNote)}</p>` : `<p class="mut">${X.noPays}</p>`);
+  }
+  if (x.coms) {
+    const cr = y => `<tr${me(y) ? ' class="cur"' : ''}><td class="nw">${esc(y.at)}${y.ed ? `<div class="mut small">${X.edited}</div>` : ''}</td><td class="nw">${cs(y)}</td><td class="nw">${esc(y.who) || '–'}</td><td class="cm">${esc(y.body)}</td></tr>`;
+    const chead = `<table><thead><tr><th>${X.cDate}</th><th>${X.cCase}</th><th>${X.cAuthor}</th><th>${X.cText}</th></tr></thead><tbody>`;
+    h += `<h4>${X.hComs(coms.length)}</h4>` + (coms.length ? `<div class="scroll">${chead}${coms.slice(0, 10).map(cr).join('')}</tbody></table></div>` +
+      (coms.length > 10 ? `<details><summary>${X.showAll(coms.length)}</summary><div class="scroll">${chead}${coms.slice(10).map(cr).join('')}</tbody></table></div></details>` : '') : `<p class="mut">${X.noComs}</p>`);
+  }
   return h;
 }
 // fills the window's customer block -- application window (o = the application) or person window (o = {p, person}, Black
