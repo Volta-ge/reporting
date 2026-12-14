@@ -96,6 +96,8 @@ Excel export of Logistics Daily: `node build_logistics_xlsx.js`, then the same w
 (`deals_amount_migration_private.html`, `for_sales_private.html`, gitignored, customer data). Live: `index.php` streams the
 numbers, For Sales asks `public/funnel-data.php` when the tab opens. The For Sales page takes its Georgian from
 `ui/pages/for_sales.ka.json`: a new or changed funnel text needs an entry there as well as in `ui/ka.json`.
+Comments on the public For Sales page (GitHub Pages): `public_comments.js` writes `../docs/funnel_comments_public.js`, where every
+comment with a word outside `comment_words.json` (reviewed by eye) or a long number goes out without its text and is shown blurred.
 Daily order: `php bin/for_sales_dump.php <config.php>`, `node build_funnel.js`, then `ui/build_ui.py` on every page.
 
 One column per calendar month of 2026, from the top of the funnel to the signed contract: **website sessions**
