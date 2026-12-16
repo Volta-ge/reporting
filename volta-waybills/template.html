@@ -1276,12 +1276,11 @@ const T = {
   icLinesTotal: {ka:"სულ", en:"Total"}, icLinesEmpty: {ka:"დეტალური ჩანაწერები არ მოიძებნა", en:"No line items found"},
   icLinesClose: {ka:"დახურვა", en:"Close"},
   icColFifoDiff: {ka:"სხვაობა FIFO-თი (₾)", en:"Diff, FIFO (₾)"},
-  icMonth: {ka:"თვე", en:"Month"}, icMonthAll: {ka:"მთელი პერიოდი", en:"Whole period"},
-  icColRsOpen: {ka:"RS ნაშთი თვის დასაწყისში", en:"RS balance, month start"},
-  icSrcRsOpen: {ka:"RS.ge · თვის ბოლოს ნაშთი − თვის მოძრაობა", en:"RS.ge · month-end balance − the month's movement"},
-  icKpiRsEnd: {ka:"RS ნაშთი თვის ბოლოს", en:"RS balance, month end"},
-  icMonthMoving: {ka:"მოძრაობით ამ თვეში", en:"with movement this month"},
-  icMonthNote: {ka:"არჩეულია {month}: შესყიდვა, დაბრუნებები და გაყიდვა — მხოლოდ ამ თვის ზედნადებებით, RS ნაშთი — თვის დასაწყისში და ბოლოს. ჩანს მხოლოდ ის მოდელები, რომლებსაც ამ თვეში მოძრაობა ჰქონდა. ორისის და საწყობის ნაშთი, სხვაობა, FIFO და Check დამალულია: ისინი მხოლოდ საწყობის აღნუსხვის დღეზე ({date}) არსებობს, თვეების ისტორია მათთვის არ გვაქვს.", en:"{month} selected: purchases, returns and sales come from that month's waybills only; RS balance is shown at the month's start and end. Only models with movement in that month are listed. Oris and warehouse balances, Diff, FIFO and Check are hidden: they exist only for the stock-count date ({date}), with no month-by-month history."},
+  icColRsOpen: {ka:"RS ნაშთი პერიოდის დასაწყისში", en:"RS balance, period start"},
+  icSrcRsOpen: {ka:"RS.ge · პერიოდის ბოლოს ნაშთი − პერიოდის მოძრაობა", en:"RS.ge · period-end balance − the period's movement"},
+  icKpiRsEnd: {ka:"RS ნაშთი პერიოდის ბოლოს", en:"RS balance, period end"},
+  icRangeMoving: {ka:"მოძრაობით ამ პერიოდში", en:"with movement in this period"},
+  icRangeNote: {ka:"არჩეულია {from} – {to}: შესყიდვა, დაბრუნებები და გაყიდვა — მხოლოდ ამ პერიოდის ზედნადებებით, RS ნაშთი — პერიოდის დასაწყისში და ბოლოს. ჩანს მხოლოდ ის მოდელები, რომლებსაც ამ პერიოდში მოძრაობა ჰქონდა. ორისის და საწყობის ნაშთი, სხვაობა, FIFO და Check დამალულია: ისინი მხოლოდ საწყობის აღნუსხვის დღეზე ({date}) არსებობს, პერიოდების ისტორია მათთვის არ გვაქვს.", en:"{from} – {to} selected: purchases, returns and sales come from that period's waybills only; RS balance is shown at the period's start and end. Only models with movement in that period are listed. Oris and warehouse balances, Diff, FIFO and Check are hidden: they exist only for the stock-count date ({date}), with no period-by-period history."},
   cogsTitle: {ka:"შესყიდვები: RS.ge ↔ ორისი", en:"Purchases: RS.ge ↔ Oris"},
   cogsSub: {ka:"კატეგორია → მოდელი × თვე, 2026 წლის 1 იანვრიდან, ₾ დღგ-ს ჩათვლით", en:"Category → model × month, from 1 January 2026, GEL incl. VAT"},
   cogsKpiRs: {ka:"RS.ge-ის შესყიდვები", en:"RS.ge purchases"}, cogsKpiOris: {ka:"ორისის შესყიდვები", en:"Oris purchases"},
@@ -3298,7 +3297,8 @@ function drawTrend(svg, buckets, keys){
     return;
   }
   const MODELS = INV_CTRL.models;
-  let catSel = "", vendSel = "", onlyBoth = false, onlyDiff = false, onlyCheck = false, q = "", kindSel = "goods", monthSel = "";
+  let catSel = "", vendSel = "", onlyBoth = false, onlyDiff = false, onlyCheck = false, q = "", kindSel = "goods", fromSel = "", toSel = "";
+  const rangeActive = () => !!(fromSel || toSel);
   // default: FIFO difference in GEL, largest first (user 2026-12-02: "დეფოლტად დააყენე DIFF FIFO თანხის კლებადობის მიხედვით")
   let sortKey = "fifoDiff", sortDir = "desc", page = 0;
   const PAGE_SIZE = 50;
@@ -3311,36 +3311,29 @@ function drawTrend(svg, buckets, keys){
   const gelCell = (x, cls) => x === null || x === undefined ? "<td class='num pivot-zero"+(cls?" "+cls:"")+"'>—</td>" : "<td class='num"+(cls?" "+cls:"")+(x<0?" owb-neg":"")+"'>"+fmtGel(x)+"</td>";
   const LINES_FIELD = {purchaseQty:"purchaseLines", vendorReturnQty:"vendorReturnLines", saleQty:"saleLines", customerReturnQty:"customerReturnLines"};
   const LINES_TITLE_KEY = {purchaseQty:"icColPurchase", vendorReturnQty:"icColVendorReturn", saleQty:"icColSale", customerReturnQty:"icColCustReturn"};
-  // month filter (user 2026-12-04: "თვეების ფილტრები ... მარტს რომ ავირჩევ ყველგან მოქონდეს მარტის ინფო"):
-  // movement columns = that month's waybill lines; RS balance = month-end (current balance minus every later
-  // month's net movement) and month-start; Oris / warehouse exist only on the count date, so they are hidden.
+  // date-range filter (user 2026-12-16: "დაამატე თარიღის პერიოდის არჩევის ფილტრი"; generalizes the single-month
+  // filter from 2026-12-04 into an arbitrary From/To range): movement columns = waybill lines dated inside the
+  // range; RS balance = balance at the end of the range (current balance minus every later transaction's net
+  // movement) and at the start of the range; Oris / warehouse exist only on the count date, so they are hidden.
   const MV_FIELDS = ["purchaseQty","vendorReturnQty","saleQty","customerReturnQty"];
   const SNAP_K = {orisBalance:1, warehouseQty:1, check:1, diff:1, fifoDiff:1};
-  const ymOf = ln => ln && ln[0] ? String(ln[0]).slice(0,7) : "";
-  const AS_OF_YM = (INV_CTRL.meta.asOf || "").slice(0,7);
-  const MONTH_SET = new Set();
-  MODELS.forEach(m=>{
-    const mon = {};
+  const MV_SIGN = [1,-1,-1,1];  // purchase+, vendorReturn-, sale-, customerReturn+
+  function rangeView(m, from, to){
+    const F = from || "0000-00-00", T = to || "9999-99-99";
+    let later = 0;
+    const a = [0,0,0,0,0,0,0,0];
     MV_FIELDS.forEach((f, fi)=>{
       (m[LINES_FIELD[f]] || []).forEach(ln=>{
-        const ym = ymOf(ln); if (!ym) return;
-        const a = mon[ym] || (mon[ym] = [0,0,0,0,0,0,0,0]);
-        a[fi] += +ln[2] || 0; a[fi+4] += +ln[3] || 0;
-        MONTH_SET.add(ym);
+        const d = ln[0] || "", q = +ln[2] || 0;
+        if (d > T) later += MV_SIGN[fi] * q;
+        else if (d >= F) { a[fi] += q; a[fi+4] += +ln[3] || 0; }
       });
     });
-    m._mon = mon;
-  });
-  const MONTH_LIST = [...MONTH_SET].filter(ym => !AS_OF_YM || ym <= AS_OF_YM).sort().reverse();
-  function monthView(m, ym){
-    const a = m._mon[ym] || [0,0,0,0,0,0,0,0];
-    let later = 0;
-    for (const [k, v] of Object.entries(m._mon)) if (k > ym && (!AS_OF_YM || k <= AS_OF_YM)) later += v[0] - v[1] - v[2] + v[3];
     const end = (m.rsBalance === null || m.rsBalance === undefined) ? null : Math.round((m.rsBalance - later)*100)/100;
     const net = a[0] - a[1] - a[2] + a[3];
     const v = Object.assign({}, m, {_src:m, purchaseQty:a[0], vendorReturnQty:a[1], saleQty:a[2], customerReturnQty:a[3],
       _amt:[a[4],a[5],a[6],a[7]], rsBalance:end, rsOpen: end === null ? null : Math.round((end - net)*100)/100});
-    MV_FIELDS.forEach(f=>{ v[LINES_FIELD[f]] = (m[LINES_FIELD[f]] || []).filter(ln => ymOf(ln) === ym); });
+    MV_FIELDS.forEach(f=>{ v[LINES_FIELD[f]] = (m[LINES_FIELD[f]] || []).filter(ln => (ln[0]||"") >= F && (ln[0]||"") <= T); });
     return v;
   }
   let pageRows = [];
@@ -3505,10 +3498,10 @@ function drawTrend(svg, buckets, keys){
         #invctrlRoot .ic-modal-empty{ padding:16px 0; color:var(--muted); font-size:12.5px; }
         #invctrlRoot #icTable.ic-month .ic-snap{ display:none; }
         #invctrlRoot #icTable:not(.ic-month) .ic-monthonly{ display:none; }
-        #invctrlRoot .ic-month-note{ margin-top:10px; padding:8px 12px; font-size:12.5px; line-height:1.5; background:var(--accent-soft);
+        #invctrlRoot .ic-range-note{ margin-top:10px; padding:8px 12px; font-size:12.5px; line-height:1.5; background:var(--accent-soft);
           color:var(--accent-ink); border-radius:var(--radius); }
-        #invctrlRoot .ic-month-note[hidden]{ display:none; }
-        #invctrlRoot #icMonth{ font-weight:600; }
+        #invctrlRoot .ic-range-note[hidden]{ display:none; }
+        #invctrlRoot #icFrom, #invctrlRoot #icTo{ font-weight:600; }
       </style>
       <div class="subhead"><div class="brand-block">
         <h2 style="margin:0;font-size:20px;">${escapeHtml(t("icTitle"))}</h2>
@@ -3526,8 +3519,8 @@ function drawTrend(svg, buckets, keys){
       </div>
       <div class="panel">
         <div class="filters">
-          <div class="field"><label for="icMonth">${escapeHtml(t("icMonth"))}</label><select id="icMonth"><option value="">${escapeHtml(t("icMonthAll"))}</option>
-            ${MONTH_LIST.map(ym=>`<option value="${ym}">${escapeHtml(fmtMonthLong(ym+"-01T00:00:00"))}</option>`).join("")}</select></div>
+          <div class="field"><label for="icFrom">${escapeHtml(t("orisFrom"))}</label><input type="date" id="icFrom" value="${fromSel}"${INV_CTRL.meta.asOf ? ` max="${INV_CTRL.meta.asOf.slice(0,10)}"` : ""}></div>
+          <div class="field"><label for="icTo">${escapeHtml(t("orisTo"))}</label><input type="date" id="icTo" value="${toSel}"${INV_CTRL.meta.asOf ? ` max="${INV_CTRL.meta.asOf.slice(0,10)}"` : ""}></div>
           <div class="field"><label for="icKind">${escapeHtml(t("icKind"))}</label><select id="icKind">
             <option value="goods">${escapeHtml(t("icKindGoods"))}</option><option value="cons">${escapeHtml(t("icKindCons"))}</option><option value="all">${escapeHtml(t("cogsAll"))}</option></select></div>
           <div class="field"><label for="icCat">${escapeHtml(t("cogsCategory"))}</label><select id="icCat"><option value="">${escapeHtml(t("cogsAll"))}</option>
@@ -3540,7 +3533,7 @@ function drawTrend(svg, buckets, keys){
           <input class="search-input" id="icSearch" placeholder="${escapeHtml(t("icSearchPh"))}" style="margin-left:auto">
           <button class="btn-reset" id="icReset">${escapeHtml(t("resetFilters"))}</button>
         </div>
-        <div class="ic-month-note" id="icMonthNote" hidden></div>
+        <div class="ic-range-note" id="icRangeNote" hidden></div>
       </div>
       <div class="panel">
         <div class="ic-topscroll" id="icTopScroll"><div id="icTopScrollInner"></div></div>
@@ -3652,29 +3645,30 @@ function drawTrend(svg, buckets, keys){
     document.getElementById("icVend").value = vendSel;
     document.getElementById("icOnlyBoth").checked = onlyBoth; document.getElementById("icOnlyDiff").checked = onlyDiff;
     document.getElementById("icOnlyCheck").checked = onlyCheck;
-    function setMonthUi(){
-      ["icOnlyBoth","icOnlyDiff","icOnlyCheck"].forEach(id=>{ const el = document.getElementById(id); el.disabled = !!monthSel; el.parentElement.style.opacity = monthSel ? "0.45" : ""; });
-      const note = document.getElementById("icMonthNote");
-      if (monthSel){
+    function setRangeUi(){
+      const active = rangeActive();
+      ["icOnlyBoth","icOnlyDiff","icOnlyCheck"].forEach(id=>{ const el = document.getElementById(id); el.disabled = active; el.parentElement.style.opacity = active ? "0.45" : ""; });
+      const note = document.getElementById("icRangeNote");
+      if (active){
         note.hidden = false;
-        note.textContent = t("icMonthNote").replace("{month}", fmtMonthLong(monthSel+"-01T00:00:00"))
+        note.textContent = t("icRangeNote").replace("{from}", fromSel ? fmtDateOnly(fromSel) : "…").replace("{to}", toSel ? fmtDateOnly(toSel) : "…")
           .replace("{date}", INV_CTRL.meta.warehouseAsOf || (INV_CTRL.meta.asOf ? fmtDateOnly(INV_CTRL.meta.asOf) : "—"));
       } else note.hidden = true;
     }
-    const monthEl = document.getElementById("icMonth");
-    monthEl.value = monthSel;
-    monthEl.addEventListener("change", e=>{
-      monthSel = e.target.value;
-      if (monthSel && SNAP_K[sortKey]){ sortKey = "saleQty"; sortDir = "desc"; }
-      if (!monthSel && sortKey === "rsOpen"){ sortKey = "fifoDiff"; sortDir = "desc"; }
-      setMonthUi(); applyFilters();
-    });
-    setMonthUi();
+    const fromRangeEl = document.getElementById("icFrom"), toRangeEl = document.getElementById("icTo");
+    function onRangeChange(){
+      if (rangeActive() && SNAP_K[sortKey]){ sortKey = "saleQty"; sortDir = "desc"; }
+      if (!rangeActive() && sortKey === "rsOpen"){ sortKey = "fifoDiff"; sortDir = "desc"; }
+      setRangeUi(); applyFilters();
+    }
+    fromRangeEl.addEventListener("change", e=>{ fromSel = e.target.value; onRangeChange(); });
+    toRangeEl.addEventListener("change", e=>{ toSel = e.target.value; onRangeChange(); });
+    setRangeUi();
     document.getElementById("icSearch").addEventListener("input", e=>{ q = e.target.value.trim().toLowerCase(); applyFilters(); });
     document.getElementById("icReset").addEventListener("click", ()=>{
       catSel = ""; vendSel = ""; onlyBoth = false; onlyDiff = false; onlyCheck = false; q = ""; kindSel = "goods";
-      if (monthSel){ monthSel = ""; sortKey = "fifoDiff"; sortDir = "desc"; }
-      document.getElementById("icMonth").value = ""; setMonthUi();
+      if (rangeActive()){ fromSel = ""; toSel = ""; sortKey = "fifoDiff"; sortDir = "desc"; }
+      document.getElementById("icFrom").value = ""; document.getElementById("icTo").value = ""; setRangeUi();
       document.getElementById("icKind").value = "goods";
       document.getElementById("icCat").value = ""; document.getElementById("icVend").value = "";
       document.getElementById("icOnlyBoth").checked = false;
@@ -3702,13 +3696,13 @@ function drawTrend(svg, buckets, keys){
   }
 
   function applyFilters(){
-    const base = monthSel
-      ? MODELS.map(m=>monthView(m, monthSel)).filter(v=> v.purchaseQty || v.vendorReturnQty || v.saleQty || v.customerReturnQty)
+    const base = rangeActive()
+      ? MODELS.map(m=>rangeView(m, fromSel, toSel)).filter(v=> v.purchaseQty || v.vendorReturnQty || v.saleQty || v.customerReturnQty)
       : MODELS;
     filtered = base.filter(m=>{
       if (catSel && m.cat !== catSel) return false;
       if (vendSel && !modelHasVendor(m, vendSel)) return false;
-      if (!monthSel){
+      if (!rangeActive()){
         if (onlyBoth && (m.orisBalance === null || m.warehouseQty === null)) return false;
         const d = diffOf(m);
         if (onlyDiff && (d === null || Math.abs(d) < 1)) return false;
@@ -3726,13 +3720,13 @@ function drawTrend(svg, buckets, keys){
 
   function renderKPIs(){
     const setL = (id, key) => { document.getElementById(id).textContent = t(key); };
-    if (monthSel){
+    if (rangeActive()){
       [["icKpiL1","icKpiModels"],["icKpiL2","icColPurchase"],["icKpiL3","icColVendorReturn"],["icKpiL4","icColSale"],
        ["icKpiL5","icColCustReturn"],["icKpiL6","icKpiRsEnd"]].forEach(([id,k])=>setL(id,k));
       const qs = [0,0,0,0], as = [0,0,0,0];
       filtered.forEach(m=>{ MV_FIELDS.forEach((f,i)=>{ qs[i] += m[f] || 0; as[i] += (m._amt || [])[i] || 0; }); });
       document.getElementById("icKpiModels").textContent = fmtInt(filtered.length);
-      document.getElementById("icKpiModelsSub").textContent = t("icMonthMoving");
+      document.getElementById("icKpiModelsSub").textContent = t("icRangeMoving");
       document.getElementById("icKpiBoth").textContent = fmtInt(qs[0]);
       document.getElementById("icKpiBothSub").textContent = fmtGel(as[0]);
       document.getElementById("icKpiOris").textContent = qtyText(qs[1], "vendorReturnQty");
@@ -3775,9 +3769,9 @@ function drawTrend(svg, buckets, keys){
   }
 
   function renderTable(){
-    document.getElementById("icTable").classList.toggle("ic-month", !!monthSel);
+    document.getElementById("icTable").classList.toggle("ic-month", rangeActive());
     const rbBtn = document.querySelector('#tab-invctrl thead button[data-k="rsBalance"]');
-    if (rbBtn) rbBtn.textContent = t(monthSel ? "icKpiRsEnd" : "icColRsBalance");
+    if (rbBtn) rbBtn.textContent = t(rangeActive() ? "icKpiRsEnd" : "icColRsBalance");
     const derived = {diff: diffOf, fifoDiff: fifoDiffOf, check: m => isOk(m) ? 0 : 1};
     // signed values (a shortage and a surplus sort apart); empty cells always last, in either direction
     const val = m => { const v = derived[sortKey] ? derived[sortKey](m) : m[sortKey]; return v === undefined ? null : v; };
