@@ -9,6 +9,7 @@ Credentials and field-mapping quirks are documented in the Claude memory
 files volta_rsge_api.md / volta_waybill_dashboard.md.
 """
 import json
+import os
 import re
 import sys
 import time
@@ -28,7 +29,8 @@ from zeep import Client
 
 HERE = Path(__file__).resolve().parent
 GEOCODE_CACHE_PATH = HERE / "geo_cache.json"
-NOMINATIM_USER_AGENT = "VoltaGroupInternalReporting/1.0 (contact: vano.zazadze@gmail.com)"
+NOMINATIM_USER_AGENT = "VoltaGroupInternalReporting/1.0 (contact: %s)" % os.environ.get(
+    "NOMINATIM_CONTACT", "reporting@volta.ge")
 # Live Nominatim lookups are OFF by default (2026-08-31: too slow/costly for
 # the daily pipeline per explicit user request — a 1,400+ address backfill at
 # Nominatim's mandatory 1 req/sec ate 30+ minutes of session time twice in a
@@ -49,6 +51,12 @@ INVOICE_WSDL = "https://www.revenue.mof.ge/ntosservice/ntosservice.asmx?WSDL"
 INVOICE_ENDPOINT = "https://www.revenue.mof.ge/ntosservice/ntosservice.asmx"
 
 START = datetime(2025, 9, 1)
+
+# Inventory Control's RS-side quantity window (2026-12-02): RS.ge's whole history for this company
+# starts 2019-09-24 (buy side) / 2019-10-01 (sell side) — checked live, nothing earlier exists to
+# pull. Used only by inventory_reconciliation.py's wide fetch, so rsBalance there is a 7-year
+# balance instead of being capped at the main dashboard's 2025-09-01 START.
+INVENTORY_START = datetime(2019, 9, 1)
 
 RECON_DATE_TOL_DAYS = 45
 
@@ -369,13 +377,13 @@ def build_geo_summary(wb_rows):
     }
 
 
-def fetch_waybills():
+def fetch_waybills(start=None):
     client = Client(WAYBILL_WSDL)
     end = datetime.now()
     result = client.service.get_waybills(
         su=SU, sp=SP,
         itypes=None, buyer_tin=None, statuses=None, car_number=None,
-        begin_date_s=START, begin_date_e=end,
+        begin_date_s=start or START, begin_date_e=end,
         create_date_s=None, create_date_e=None,
         driver_tin=None,
         delivery_date_s=None, delivery_date_e=None,
@@ -418,7 +426,7 @@ def build_waybill_rows(raw):
 OWN_TIN = SU.split(":")[-1]  # "API:402145362" -> company TIN, see volta_rsge_api.md
 
 
-def fetch_purchase_waybills():
+def fetch_purchase_waybills(start=None):
     """
     Buyer-side register: every waybill where Volta is the BUYER (i.e. Volta's
     purchases from its suppliers), via get_buyer_waybills. Two quirks found by
@@ -439,7 +447,7 @@ def fetch_purchase_waybills():
         su=SU, sp=SP,
         itypes=None, seller_tin=None, statuses=None, car_number=None,
         begin_date_s=None, begin_date_e=None,
-        create_date_s=START, create_date_e=end,
+        create_date_s=start or START, create_date_e=end,
         driver_tin=None,
         delivery_date_s=None, delivery_date_e=None,
         full_amount=None, waybill_number=None,
@@ -491,7 +499,7 @@ def build_purchase_rows(raw):
     return rows, skipped
 
 
-def fetch_purchase_goods():
+def fetch_purchase_goods(start=None):
     """
     Line items for every buyer-side waybill in one call —
     get_buyer_waybilll_goods_list (sic, RS.ge's own triple-l spelling) returns
@@ -508,7 +516,7 @@ def fetch_purchase_goods():
         su=SU, sp=SP,
         itypes=None, seller_tin=None, statuses=None, car_number=None,
         begin_date_s=None, begin_date_e=None,
-        create_date_s=START, create_date_e=end,
+        create_date_s=start or START, create_date_e=end,
         driver_tin=None,
         delivery_date_s=None, delivery_date_e=None,
         full_amount=None, waybill_number=None,
@@ -699,6 +707,68 @@ def fetch_goods_names_bulk(waybill_ids, max_workers=25):
             except Exception:
                 cache[wid] = ""
     return cache
+
+
+def fetch_waybill_goods_items(waybill_id):
+    """Like fetch_waybill_goods_names, but keeps every GOODS line separately with its quantity
+    (and, since 2026-12-02, its AMOUNT — for the Inventory Control tab's per-line drill-down) instead
+    of joining names into one display string — for the Inventory Control tab's per-model
+    sales/returns quantity, which needs real line-level qty, not just a name."""
+    try:
+        client = _thread_client()
+        result = client.service.get_waybill(su=SU, sp=SP, waybill_id=int(waybill_id))
+        items = []
+        for g in result.findall("GOODS_LIST/GOODS"):
+            name = g.findtext("W_NAME")
+            if not name:
+                continue
+            qty = g.findtext("QUANTITY")
+            amount = g.findtext("AMOUNT")
+            items.append((name, float(qty) if qty else 0.0, float(amount) if amount else 0.0))
+        return items
+    except Exception:
+        return []
+
+
+def fetch_sale_items_bulk(waybill_ids, max_workers=25):
+    """Fetch line items (product, qty) for many seller waybills concurrently (one SOAP call each —
+    see fetch_waybill_goods_items). Measured 2026-12-02: ~10,400 waybills in well under a minute at
+    25 workers — fine to run for every non-cancelled seller waybill, not just the reconciliation-
+    relevant subset fetch_goods_names_bulk is normally called with."""
+    cache = {}
+    ids = list(dict.fromkeys(waybill_ids))
+    with ThreadPoolExecutor(max_workers=max_workers) as ex:
+        futures = {ex.submit(fetch_waybill_goods_items, wid): wid for wid in ids}
+        for fut in as_completed(futures):
+            wid = futures[fut]
+            try:
+                cache[wid] = fut.result()
+            except Exception:
+                cache[wid] = []
+    return cache
+
+
+def build_sale_items(wb_rows):
+    """[waybill_number, date, product_name, qty, amount, type] for every non-cancelled seller
+    waybill's line items — the sell-side counterpart of build_purchase_items(), for the Inventory
+    Control tab (inventory_reconciliation.py). `type` is the waybill's own TYPE string ('5' = a
+    return from a customer back to Volta; anything else is an outgoing sale/delivery) so the caller
+    can split sales from returns without a second lookup. `amount` is negated for TYPE=5 lines, same
+    manual sign convention build_purchase_rows() uses on the buy side (RS.ge's own AMOUNT is always
+    a positive magnitude, regardless of type)."""
+    ids = [r["i"] for r in wb_rows if r["s"] != "-2"]
+    goods = fetch_sale_items_bulk(ids)
+    by_id = {r["i"]: r for r in wb_rows}
+    out = []
+    for wid, items in goods.items():
+        r = by_id.get(wid)
+        if not r:
+            continue
+        for name, qty, amount in items:
+            if r["y"] == "5":
+                amount = -amount
+            out.append([r["n"], r["d"], name, qty, amount, r["y"]])
+    return out
 
 
 LOGISTICS_STATUS_PATH = HERE / "logistics_status_by_case.json"
@@ -1318,6 +1388,10 @@ def main():
                 .replace("__DATA_ORIS_WB__", "null")
                 # COGS (RS.ge <-> Oris) tab, same story, 2026-11-30.
                 .replace("__DATA_COGS__", "null")
+                # Inventory Control tab, same story, 2026-12-02.
+                .replace("__DATA_INVCTRL__", "null")
+                # Waybill line-item drill-down (Waybills tab), same story, 2026-12-16.
+                .replace("__DATA_WBITEMS__", "null")
                 # <title> names the Artifact in the gallery; the user renamed
                 # this one "RS_Old DB" (2026-09-04) — keep the tag in sync so a
                 # daily republish doesn't revert the name.

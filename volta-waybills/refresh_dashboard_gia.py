@@ -223,6 +223,14 @@ def main():
     sale_items_full = build_sale_items(wb_rows_full)
     print(f"  {len(sale_items_full)} sale/return lines fetched for the full window", file=sys.stderr)
 
+    # Waybills tab line-item drill-down (user 2026-12-16: "ზედნადებების ჩაშლა ... რა პროდუქცია რა ფასად
+    # რა რაოდენობა"): sale_items_full already covers every seller waybill in the wide INVENTORY_START
+    # window, a superset of the main dashboard's RAW_WB -- just regroup it by waybill number, no new fetch.
+    wb_items = {}
+    for wn, _date, name, qty, amount, _typ in sale_items_full:
+        wb_items.setdefault(wn, []).append([name, qty, amount])
+    print(f"  {len(wb_items)} waybills with line items for the register drill-down", file=sys.stderr)
+
     print(f"[{datetime.now()}] computing Inventory Control (quantity) reconciliation...", file=sys.stderr)
     inv_rc = inventory_reconciliation.build(vend_items_full, vend_rows_full, sale_items_full, db_conf, cat=catalogue)
     print(f"  {len(inv_rc['models'])} models; warehouse count as of {inv_rc['meta']['warehouseAsOf']}", file=sys.stderr)
@@ -262,6 +270,7 @@ def main():
     oris_wb_json = json.dumps(oris_wb, ensure_ascii=False, separators=(",", ":"))
     cogs_json = json.dumps(cogs_rc, ensure_ascii=False, separators=(",", ":"))
     invctrl_json = json.dumps(inv_rc, ensure_ascii=False, separators=(",", ":"))
+    wb_items_json = json.dumps(wb_items, ensure_ascii=False, separators=(",", ":"))
 
     template = (HERE / "template.html").read_text(encoding="utf-8")
     out_html = (template
@@ -275,6 +284,7 @@ def main():
                 .replace("__DATA_ORIS_WB__", oris_wb_json)
                 .replace("__DATA_COGS__", cogs_json)
                 .replace("__DATA_INVCTRL__", invctrl_json)
+                .replace("__DATA_WBITEMS__", wb_items_json)
                 # The <title> tag is what names the Artifact in the gallery —
                 # every republish overwrote the user's manual rename until the
                 # tag itself was set (2026-09-04). Keep in sync with the name

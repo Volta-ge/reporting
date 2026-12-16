@@ -432,6 +432,31 @@
   .owb-pill{ display:inline-block; font-size:11px; padding:1px 8px; border-radius:999px; font-weight:600; white-space:nowrap; }
   .owb-more{ padding:8px 10px; font-size:12px; color:var(--accent); font-weight:600; cursor:pointer; }
   .owb-note{ color:var(--muted); font-size:12px; margin:10px 0 0; max-width:90ch; }
+
+  /* ---- Waybills tab: per-waybill line-item drill-down (added 2026-12-16) ---- */
+  .wb-num-link{ all:unset; cursor:pointer; color:var(--accent); text-decoration:underline; text-underline-offset:2px; }
+  .wb-num-link:hover{ color:var(--ink); }
+  .wb-items-note{ color:var(--muted); font-size:11.5px; margin:8px 2px 0; max-width:90ch; }
+  .wb-modal-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:50;
+    display:flex; align-items:center; justify-content:center; padding:20px; }
+  .wb-modal-backdrop[hidden]{ display:none; }
+  .wb-modal{ background:var(--surface); color:var(--ink); border:1px solid var(--line);
+    border-radius:var(--radius); box-shadow:var(--shadow); width:max-content; min-width:min(480px, 96vw); max-width:96vw; max-height:85vh;
+    display:flex; flex-direction:column; }
+  .wb-modal-head{ display:flex; align-items:center; justify-content:space-between; padding:14px 18px 6px; }
+  .wb-modal-head h3{ margin:0; font-size:14.5px; color:var(--ink); font-weight:600; }
+  .wb-modal-close{ all:unset; cursor:pointer; color:var(--muted); font-size:20px; line-height:1; padding:2px 6px; }
+  .wb-modal-close:hover{ color:var(--ink); }
+  .wb-modal-sum{ padding:0 18px 10px; font-size:12px; color:var(--muted); }
+  .wb-modal-body{ overflow-y:auto; overflow-x:hidden; padding:0 18px 18px; }
+  .wb-modal-body table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .wb-modal-body th{ text-align:left; color:var(--muted); font-weight:600; padding:6px 8px;
+    border-bottom:1px solid var(--line); }
+  .wb-modal-body th.n, .wb-modal-body td.n{ text-align:right; }
+  .wb-modal-body td{ padding:5px 8px; border-bottom:1px solid var(--line); color:var(--ink); }
+  .wb-modal-body td.wb-wrap{ white-space:normal; min-width:180px; max-width:420px; }
+  .wb-modal-body tfoot td{ font-weight:700; border-top:2px solid var(--ink); border-bottom:none; }
+  .wb-modal-empty{ padding:16px 0; color:var(--muted); font-size:12.5px; }
 </style>
 
 <div class="wrap">
@@ -525,6 +550,15 @@
       <div class="pager">
         <span id="wbPagerInfo">—</span>
         <div class="pager-btns"><button id="wbPFirst">&laquo;</button><button id="wbPPrev">&lsaquo;</button><button id="wbPNext">&rsaquo;</button><button id="wbPLast">&raquo;</button></div>
+      </div>
+      <div class="wb-items-note" data-i18n="wbItemsNote">ჩაშლილია RS.ge-ის ზედნადების ჩანაწერებით — ყველა ზედნადებისთვის არ არსებობს (მაგ. ძველი ან გაუქმებული)</div>
+    </div>
+
+    <div class="wb-modal-backdrop" id="wbModalBackdrop" hidden>
+      <div class="wb-modal" role="dialog" aria-modal="true">
+        <div class="wb-modal-head"><h3 id="wbModalTitle"></h3><button type="button" class="wb-modal-close" id="wbModalClose" aria-label="Close">&times;</button></div>
+        <div class="wb-modal-sum" id="wbModalSum"></div>
+        <div class="wb-modal-body" id="wbModalBody"></div>
       </div>
     </div>
 
@@ -966,6 +1000,9 @@
 
 <script>
 const RAW_WB = __DATA_WB__;
+// {waybill_number: [[product_name, qty, amount], ...]} line items for the Waybills tab's per-waybill
+// drill-down; null on the myvolta.info build (the row numbers just render as plain text there).
+const WB_ITEMS = __DATA_WBITEMS__;
 const RAW_INV = __DATA_INV__;
 const RAW_RECON = __DATA_RECON__;
 const RAW_GEO = __DATA_GEO__;
@@ -1163,6 +1200,8 @@ const T = {
   piecesWord: {ka:" ც.", en:" pcs"},
   topProducts: {ka:"ტოპ პროდუქტები", en:"Top products"},
   colProduct: {ka:"პროდუქტი", en:"Product"},
+  wbItemPrice: {ka:"ერთ. ფასი (₾)", en:"Unit price (₾)"},
+  wbItemsNote: {ka:"ჩაშლილია RS.ge-ის ზედნადების ჩანაწერებით — ყველა ზედნადებისთვის არ არსებობს (მაგ. ძველი ან გაუქმებული)", en:"From RS.ge's own waybill line items — not available for every waybill (e.g. older or cancelled ones)"},
   colVendor: {ka:"მომწოდებელი", en:"Vendor"},
   colTinCompany: {ka:"ს/კ", en:"TIN"},
   colComment: {ka:"კომენტარი", en:"Comment"},
@@ -1616,9 +1655,10 @@ function drawTrend(svg, buckets, keys){
     const pageRows = sorted.slice(start, start+PAGE_SIZE);
     document.getElementById("wbTbody").innerHTML = pageRows.map(r=>{
       const si = statusInfo(r.s);
+      const items = WB_ITEMS && WB_ITEMS[r.n];
       return "<tr>"+
         "<td class='num'>"+fmtDateTime(r.d)+"</td>"+
-        "<td class='num'>"+r.n+"</td>"+
+        "<td class='num'>"+(items && items.length ? "<button type='button' class='wb-num-link' data-n='"+escapeHtml(r.n)+"'>"+r.n+"</button>" : r.n)+"</td>"+
         "<td>"+escapeHtml(r.b)+"</td>"+
         "<td class='num'>"+r.t+"</td>"+
         "<td class='addr'>"+escapeHtml(r.e||"—")+"</td>"+
@@ -1638,6 +1678,49 @@ function drawTrend(svg, buckets, keys){
   }
 
   function renderAll(){ renderHeader(); renderKPIs(); renderBreakdowns(); renderRankList(); renderTrend(); renderTable(); }
+
+  const wbBackdrop = document.getElementById("wbModalBackdrop");
+  function closeItems(){ wbBackdrop.hidden = true; }
+  document.getElementById("wbModalClose").addEventListener("click", closeItems);
+  wbBackdrop.addEventListener("click", e=>{ if (e.target === wbBackdrop) closeItems(); });
+  document.addEventListener("keydown", e=>{ if (e.key === "Escape" && !wbBackdrop.hidden) closeItems(); });
+  document.getElementById("wbTbody").addEventListener("click", e=>{
+    const btn = e.target.closest(".wb-num-link");
+    if (!btn) return;
+    openItems(btn.dataset.n);
+  });
+
+  function openItems(n){
+    const r = filtered.find(x=>x.n===n) || RAW_WB.find(x=>x.n===n);
+    const lines = (WB_ITEMS && WB_ITEMS[n]) || [];
+    document.getElementById("wbModalTitle").textContent = t("colWaybillNo") + " " + n + (r ? " — " + r.b : "");
+    const body = document.getElementById("wbModalBody");
+    const sum = document.getElementById("wbModalSum");
+    if (!lines.length){
+      sum.textContent = "";
+      body.innerHTML = "<div class='wb-modal-empty'>"+escapeHtml(t("icLinesEmpty"))+"</div>";
+    } else {
+      const totQty = lines.reduce((s,ln)=>s+ln[1], 0), totAmt = lines.reduce((s,ln)=>s+ln[2], 0);
+      sum.textContent = fmtInt(lines.length) + " " + t("icLinesRows") + " · " + t("icLinesQty") + " " + fmtInt(totQty) + " · " + fmtGel(totAmt);
+      body.innerHTML = "<table><thead><tr>"+
+        "<th>"+escapeHtml(t("colProduct"))+"</th>"+
+        "<th class='n'>"+escapeHtml(t("icLinesQty"))+"</th>"+
+        "<th class='n'>"+escapeHtml(t("wbItemPrice"))+"</th>"+
+        "<th class='n'>"+escapeHtml(t("icLinesAmount"))+"</th>"+
+        "</tr></thead><tbody>"+
+        lines.map(ln=>{
+          const name = ln[0], qty = ln[1], amt = ln[2];
+          const unit = qty ? amt/qty : null;
+          return "<tr><td class='wb-wrap'>"+escapeHtml(name)+"</td>"+
+            "<td class='n'>"+fmtInt(qty)+"</td>"+
+            "<td class='n'>"+(unit===null?"—":fmtGel(unit))+"</td>"+
+            "<td class='n'>"+fmtGel(amt)+"</td></tr>";
+        }).join("")+
+        "</tbody><tfoot><tr><td>"+escapeHtml(t("icLinesTotal"))+"</td>"+
+        "<td class='n'>"+fmtInt(totQty)+"</td><td></td><td class='n'>"+fmtGel(totAmt)+"</td></tr></tfoot></table>";
+    }
+    wbBackdrop.hidden = false;
+  }
 
   document.querySelectorAll("#tab-wb thead button").forEach(btn=>{
     btn.addEventListener("click", ()=>{
