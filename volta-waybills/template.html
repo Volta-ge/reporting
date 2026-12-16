@@ -3298,7 +3298,7 @@ function drawTrend(svg, buckets, keys){
     return;
   }
   const MODELS = INV_CTRL.models;
-  let catSel = "", onlyBoth = false, onlyDiff = false, onlyCheck = false, q = "", kindSel = "goods", monthSel = "";
+  let catSel = "", vendSel = "", onlyBoth = false, onlyDiff = false, onlyCheck = false, q = "", kindSel = "goods", monthSel = "";
   // default: FIFO difference in GEL, largest first (user 2026-12-02: "დეფოლტად დააყენე DIFF FIFO თანხის კლებადობის მიხედვით")
   let sortKey = "fifoDiff", sortDir = "desc", page = 0;
   const PAGE_SIZE = 50;
@@ -3412,6 +3412,23 @@ function drawTrend(svg, buckets, keys){
     return [...new Set(MODELS.map(m=>m.cat))].sort((a,b)=> a===UNCAT_LABEL()?1:b===UNCAT_LABEL()?-1:a.localeCompare(b));
   }
   function UNCAT_LABEL(){ return "Uncategorized"; }
+  // vendor filter (user 2026-12-16: "ვენდორების ფილტრი ... ყველაზე მსხვილი ვენდორი ზემოთ") -- net purchase
+  // amount (purchases minus vendor returns) across every model, largest first; a model matches if any of its
+  // purchase/return lines names that vendor (vendor is per purchase line, not a single field on the model).
+  let VENDOR_LIST = null;
+  function vendors(){
+    if (VENDOR_LIST) return VENDOR_LIST;
+    const tot = {};
+    for (const m of MODELS){
+      for (const ln of (m.purchaseLines||[])) if (ln[4]) tot[ln[4]] = (tot[ln[4]]||0) + (ln[3]||0);
+      for (const ln of (m.vendorReturnLines||[])) if (ln[4]) tot[ln[4]] = (tot[ln[4]]||0) - (ln[3]||0);
+    }
+    VENDOR_LIST = Object.keys(tot).sort((a,b)=> tot[b]-tot[a]);
+    return VENDOR_LIST;
+  }
+  function modelHasVendor(m, v){
+    return (m.purchaseLines||[]).some(ln=>ln[4]===v) || (m.vendorReturnLines||[]).some(ln=>ln[4]===v);
+  }
 
   function shell(){
     const root = document.getElementById("invctrlRoot");
@@ -3515,6 +3532,8 @@ function drawTrend(svg, buckets, keys){
             <option value="goods">${escapeHtml(t("icKindGoods"))}</option><option value="cons">${escapeHtml(t("icKindCons"))}</option><option value="all">${escapeHtml(t("cogsAll"))}</option></select></div>
           <div class="field"><label for="icCat">${escapeHtml(t("cogsCategory"))}</label><select id="icCat"><option value="">${escapeHtml(t("cogsAll"))}</option>
             ${categories().map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}</select></div>
+          <div class="field"><label for="icVend">${escapeHtml(t("vendorLabel"))}</label><select id="icVend"><option value="">${escapeHtml(t("cogsAll"))}</option>
+            ${vendors().map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("")}</select></div>
           <div class="field"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;height:32px;font-size:12.5px;color:var(--ink);cursor:pointer"><input type="checkbox" id="icOnlyBoth"> ${escapeHtml(t("icOnlyBoth"))}</label></div>
           <div class="field"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;height:32px;font-size:12.5px;color:var(--ink);cursor:pointer"><input type="checkbox" id="icOnlyDiff"> ${escapeHtml(t("icOnlyDiff"))}</label></div>
           <div class="field"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;height:32px;font-size:12.5px;color:var(--ink);cursor:pointer"><input type="checkbox" id="icOnlyCheck"> ${escapeHtml(t("icOnlyCheck"))}</label></div>
@@ -3623,12 +3642,14 @@ function drawTrend(svg, buckets, keys){
     }
 
     document.getElementById("icCat").addEventListener("change", e=>{ catSel = e.target.value; applyFilters(); });
+    document.getElementById("icVend").addEventListener("change", e=>{ vendSel = e.target.value; applyFilters(); });
     document.getElementById("icOnlyBoth").addEventListener("change", e=>{ onlyBoth = e.target.checked; applyFilters(); });
     document.getElementById("icOnlyDiff").addEventListener("change", e=>{ onlyDiff = e.target.checked; applyFilters(); });
     document.getElementById("icOnlyCheck").addEventListener("change", e=>{ onlyCheck = e.target.checked; applyFilters(); });
     document.getElementById("icKind").addEventListener("change", e=>{ kindSel = e.target.value; applyFilters(); });
     document.getElementById("icKind").value = kindSel;
     document.getElementById("icCat").value = catSel;
+    document.getElementById("icVend").value = vendSel;
     document.getElementById("icOnlyBoth").checked = onlyBoth; document.getElementById("icOnlyDiff").checked = onlyDiff;
     document.getElementById("icOnlyCheck").checked = onlyCheck;
     function setMonthUi(){
@@ -3651,11 +3672,12 @@ function drawTrend(svg, buckets, keys){
     setMonthUi();
     document.getElementById("icSearch").addEventListener("input", e=>{ q = e.target.value.trim().toLowerCase(); applyFilters(); });
     document.getElementById("icReset").addEventListener("click", ()=>{
-      catSel = ""; onlyBoth = false; onlyDiff = false; onlyCheck = false; q = ""; kindSel = "goods";
+      catSel = ""; vendSel = ""; onlyBoth = false; onlyDiff = false; onlyCheck = false; q = ""; kindSel = "goods";
       if (monthSel){ monthSel = ""; sortKey = "fifoDiff"; sortDir = "desc"; }
       document.getElementById("icMonth").value = ""; setMonthUi();
       document.getElementById("icKind").value = "goods";
-      document.getElementById("icCat").value = ""; document.getElementById("icOnlyBoth").checked = false;
+      document.getElementById("icCat").value = ""; document.getElementById("icVend").value = "";
+      document.getElementById("icOnlyBoth").checked = false;
       document.getElementById("icOnlyDiff").checked = false; document.getElementById("icOnlyCheck").checked = false;
       document.getElementById("icSearch").value = "";
       applyFilters();
@@ -3685,6 +3707,7 @@ function drawTrend(svg, buckets, keys){
       : MODELS;
     filtered = base.filter(m=>{
       if (catSel && m.cat !== catSel) return false;
+      if (vendSel && !modelHasVendor(m, vendSel)) return false;
       if (!monthSel){
         if (onlyBoth && (m.orisBalance === null || m.warehouseQty === null)) return false;
         const d = diffOf(m);
