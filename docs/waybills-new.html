@@ -3710,12 +3710,13 @@ function drawTrend(svg, buckets, keys){
       footNum(round1(sum(m=>m.vendorReturnQty||0)), "vendorReturnQty") +
       footNum(round1(sum(m=>m.saleQty||0)), "saleQty") +
       footNum(round1(sum(m=>m.customerReturnQty||0)), "customerReturnQty") +
+      footNum(round1(sum(m=>m.rsOpen||0)), "rsOpen", "ic-monthonly") +
       footNum(round1(sum(m=>m.rsBalance||0)), "rsBalance") +
-      footNum(round1(sum(m=>m.orisBalance)), "orisBalance") +
-      footNum(round1(sum(m=>m.warehouseQty)), "warehouseQty") +
-      "<td></td>" +
-      footNum(round1(sum(diffOf)), "diff", "pivot-total") +
-      gelCell(round1(sum(fifoDiffOf)), "pivot-total") +
+      footNum(round1(sum(m=>m.orisBalance)), "orisBalance", "ic-snap") +
+      footNum(round1(sum(m=>m.warehouseQty)), "warehouseQty", "ic-snap") +
+      "<td class='ic-snap'></td>" +
+      footNum(round1(sum(diffOf)), "diff", "pivot-total ic-snap") +
+      gelCell(round1(sum(fifoDiffOf)), "pivot-total ic-snap") +
     "</tr>";
   }
 
