@@ -38,12 +38,18 @@ Good enough for finding gaps, not a byte-for-byte reproduction of Oris's own bui
 
 **Per-cell drill-down, 2026-12-02:** each of the 4 RS.ge-sourced quantity columns also carries its
 own list of transaction lines (purchaseLines/vendorReturnLines/saleLines/customerReturnLines, each
-[date, waybillNumber, qty, amount, extra]), so the dashboard can show what a number like "116
-purchased" is actually made of when clicked. `extra` is the vendor name on the two buy-side lists
-(straight from vend_rows, no extra lookup) and the matched CRM case id (Instalment_ID) on the two
-sell-side lists — filled in by refresh_dashboard_gia.py AFTER this module returns, from its existing
-build_reconciliation() match (itself limited to CRM data's real window, so older sale lines simply
-have no case id — there's nothing to match them to, not a bug). No such line list exists for
+[date, waybillNumber, qty, amount, extra] on the buy side or [date, waybillNumber, qty, amount,
+caseId, buyerName, buyerId] on the sell side, the latter extended 2026-12-16 per user request), so
+the dashboard can show what a number like "116 purchased" is actually made of when clicked. `extra`
+is the vendor name on the two buy-side lists (straight from vend_rows, no extra lookup). On the two
+sell-side lists, `caseId` is the matched CRM case id (Instalment_ID, often absent -- older sale lines
+have no CRM row to match), while `buyerName`/`buyerId` come straight from the waybill's own
+BUYER_NAME/BUYER_TIN (every sell-side line has these, CRM match or not) — all three filled in by
+refresh_dashboard_gia.py AFTER this module returns: caseId from its existing build_reconciliation()
+match (itself limited to CRM data's real window, so older sale lines simply have no case id —
+there's nothing to match them to, not a bug), buyerName/buyerId from a plain wn_to_buyer lookup
+built off the same wide-window waybill rows sale_items_full itself came from. No such line list
+exists for
 orisBalance (a ledger running balance, not a transaction list in this shape) or warehouseQty (a
 single point-in-time count row).
 
@@ -254,7 +260,7 @@ def build(vend_items, vend_rows, sale_items, db_conf, cat=None, xlsx_path=DEFAUL
             continue
         key, nm, c, pid = classify(name)
         m = row(key, nm, c, pid)
-        line = [date, wb, round(qty, 2), round(amount, 2), None]  # [4]: case id, filled in by the caller
+        line = [date, wb, round(qty, 2), round(amount, 2), None, None, None]  # [4]: case id, [5]: buyer name, [6]: buyer ID -- filled in by the caller
         if typ == "5":
             m["customerReturnQty"] += qty
             m["customerReturnLines"].append(line)

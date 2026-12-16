@@ -247,13 +247,15 @@ def main():
     # SAME match already paired that waybill to a CRM sale -- reused, not recomputed, since recon's
     # own crm_rows/raw_wb window already covers all the history where VoltaStoreDB could possibly
     # have a CRM record (older full-history sale lines legitimately have no case id: there's no CRM
-    # row from before this DB existed to match them to).
+    # row from before this DB existed to match them to). Buyer name/ID (user 2026-12-16: "სახელი
+    # გვარი და ID დაამატე") need no match at all -- every seller waybill already carries its own
+    # buyer, straight off wb_rows_full (the same wide-window rows sale_items_full itself came from).
     wb_to_case = {m["wbNumber"]: m["id"] for m in recon["matched"] if m.get("wbNumber")}
+    wn_to_buyer = {r["n"]: (r["b"], r["t"]) for r in wb_rows_full}
     for mdl in inv_rc["models"]:
-        for ln in mdl["saleLines"]:
+        for ln in mdl["saleLines"] + mdl["customerReturnLines"]:
             ln[4] = wb_to_case.get(ln[1])
-        for ln in mdl["customerReturnLines"]:
-            ln[4] = wb_to_case.get(ln[1])
+            ln[5], ln[6] = wn_to_buyer.get(ln[1], (None, None))
 
     geo = build_geo_summary(wb_rows)
     print(f"geography: {geo['tbilisiTotal']} თბილისი, {geo['regionsTotal']} რეგიონები, "

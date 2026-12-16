@@ -3693,7 +3693,6 @@ function drawTrend(svg, buckets, keys){
     function openLines(m, field){
       const lines = m[LINES_FIELD[field]] || [];
       const isBuySide = field === "purchaseQty" || field === "vendorReturnQty";
-      const extraLabel = isBuySide ? t("icLinesVendor") : t("icLinesCaseId");
       document.getElementById("icModalTitle").textContent = m.name + " — " + t(LINES_TITLE_KEY[field]);
       const body = document.getElementById("icModalBody");
       const sum = document.getElementById("icModalSum");
@@ -3703,15 +3702,27 @@ function drawTrend(svg, buckets, keys){
       } else {
         const totQty = lines.reduce((s,ln)=>s+ln[2], 0), totAmt = lines.reduce((s,ln)=>s+ln[3], 0);
         sum.textContent = fmtInt(lines.length) + " " + t("icLinesRows") + " · " + t("icLinesQty") + " " + qtyText(totQty, field) + " · " + fmtGel(totAmt);
+        // sell-side lines carry the waybill's own buyer name/ID (user 2026-12-16: "სახელი გვარი და
+        // ID დაამატე") alongside the CRM case id, which the buy side has no equivalent for.
+        const extraHead = isBuySide
+          ? "<th>"+escapeHtml(t("icLinesVendor"))+"</th>"
+          : "<th>"+escapeHtml(t("colBuyer"))+"</th><th>"+escapeHtml(t("colTin"))+"</th><th>"+escapeHtml(t("icLinesCaseId"))+"</th>";
+        const footColspan = isBuySide ? 3 : 5;
         body.innerHTML = "<table><thead><tr>"+
           "<th>"+escapeHtml(t("icLinesDate"))+"</th><th>"+escapeHtml(t("icLinesWaybill"))+"</th>"+
-          "<th>"+escapeHtml(extraLabel)+"</th>"+
+          extraHead +
           "<th class='n'>"+escapeHtml(t("icLinesQty"))+"</th><th class='n'>"+escapeHtml(t("icLinesAmount"))+"</th>"+
           "</tr></thead><tbody>"+
-          lines.map(ln=> "<tr><td>"+(ln[0]?fmtDateOnly(ln[0]):"—")+"</td><td>"+escapeHtml(ln[1]||"—")+"</td>"+
-            "<td class='ic-wrap'>"+escapeHtml(ln[4] !== null && ln[4] !== undefined ? String(ln[4]) : "—")+"</td>"+
-            "<td class='n'>"+qtyText(ln[2], field)+"</td><td class='n'>"+fmtGel(ln[3])+"</td></tr>").join("")+
-          "</tbody><tfoot><tr><td colspan='3'>"+escapeHtml(t("icLinesTotal"))+"</td>"+
+          lines.map(ln=>{
+            const extraCells = isBuySide
+              ? "<td class='ic-wrap'>"+escapeHtml(ln[4] !== null && ln[4] !== undefined ? String(ln[4]) : "—")+"</td>"
+              : "<td class='ic-wrap'>"+escapeHtml(ln[5] || "—")+"</td><td>"+escapeHtml(ln[6] || "—")+"</td>"+
+                "<td>"+escapeHtml(ln[4] !== null && ln[4] !== undefined ? String(ln[4]) : "—")+"</td>";
+            return "<tr><td>"+(ln[0]?fmtDateOnly(ln[0]):"—")+"</td><td>"+escapeHtml(ln[1]||"—")+"</td>"+
+              extraCells +
+              "<td class='n'>"+qtyText(ln[2], field)+"</td><td class='n'>"+fmtGel(ln[3])+"</td></tr>";
+          }).join("")+
+          "</tbody><tfoot><tr><td colspan='"+footColspan+"'>"+escapeHtml(t("icLinesTotal"))+"</td>"+
           "<td class='n'>"+qtyText(totQty, field)+"</td><td class='n'>"+fmtGel(totAmt)+"</td></tr></tfoot></table>";
       }
       backdrop.hidden = false;
