@@ -16,14 +16,14 @@ window.__registerPage(['provnbg'], function () {
     banner: d => `<b>ყოველი თვის ბოლოს პორტფელი ფიქსირებულია.</b> თვე ითვლება მხოლოდ იმით, რაც იმ დღის ბოლოსთვის იყო ჩაწერილი: იმ დღემდე გაცემული და დაუხურავი სესხები, იმ დღემდე შესრულებული გადახდები და იმ დღეს მოქმედი გრაფიკი. დახურული თვე მერე აღარ იცვლება. ცოცხალია მხოლოდ მიმდინარე თვე (ყვითელი სვეტი, ${d}-მდე). შემოწმება: 30 ნოემბრის რეზერვი, დღევანდელი ბაზით და 2 დეკემბრის არქივის ასლით დათვლილი, ₾88-ით განსხვავდება.`,
     unit: '₾', month: 'სტრიქონი', ytd: '2026 ჯამი<br>იან–ნოე', liveH: d => `დღემდე (${d})`,
     mon: ['იან', 'თებ', 'მარ', 'აპრ', 'მაი', 'ივნ', 'ივლ', 'აგვ', 'სექ', 'ოქტ', 'ნოე', 'დეკ'], days: 'დღე', colName: { secured: 'მყარად უზრუნველყოფილი', unsec: 'არამყარად უზრუნველყოფილი', blank: 'საბლანკო' },
-    t1: '1. პორტფელი თვის ბოლოს, ვადაგადაცილების მიხედვით', i1: 'რამდენი სესხი იყო გაცემული და დაუხურავი თვის ბოლო დღეს და რამდენი იყო მათი დარჩენილი ნაშთი. ნაშთი დაყოფილია იმის მიხედვით, რამდენი დღით იყო სესხი ვადაგადაცილებული იმ დღეს.',
-    r_n: 'სესხების რაოდენობა (ცალი)', r_bandsG: 'დარჩენილი ნაშთი, ვადაგადაცილების დღეებით:', r_bal: 'სულ პორტფელი', r_par: 'მათ შორის 30 დღეზე მეტით ვადაგადაცილებული', r_parp: '30+ დღის წილი პორტფელში',
+    t1: '1. პორტფელი თვის ბოლოს, ვადაგადაცილების მიხედვით', i1: 'რამდენი სესხი იყო გაცემული და დაუხურავი თვის ბოლო დღეს და რამდენი იყო მათი დარჩენილი ნაშთი. რაოდენობაც და ნაშთიც დაყოფილია იმის მიხედვით, რამდენი დღით იყო სესხი ვადაგადაცილებული იმ დღეს.',
+    r_n: 'სესხების რაოდენობა (ცალი)', r_bandsN: 'სესხების რაოდენობა ვადაგადაცილების დღეებით (ცალი):', r_bandsG: 'დარჩენილი ნაშთი, ვადაგადაცილების დღეებით:', r_bal: 'სულ პორტფელი', r_par: 'მათ შორის 30 დღეზე მეტით ვადაგადაცილებული', r_parp: '30+ დღის წილი პორტფელში',
     t2: c => `2. რეზერვი მხოლოდ ვადაგადაცილებით (დანართი №1, „${c}“ სვეტი)`, i2: 'ცხრილი 1-ის თითოეული დიაპაზონის ნაშთი მრავლდება ამ დიაპაზონის განაკვეთზე. ეს წესის საბაზისო მოთხოვნაა.',
     r_res: 'რეზერვი ვადაგადაცილებით',
     t3: '3. საბოლოო საჭირო რეზერვი: წესის დამატებითი მოთხოვნები', i3: 'წესი ვადაგადაცილების გარდა კიდევ სამ რამეს ითხოვს. თითოეულს თავისი დანამატი აქვს, რაც ცხრილ 2-ის რეზერვს ზრდის (დეტალები მეთოდიკაშია).',
     r_cure: '+ 6 გადახდის წესი (მუხ. 4.9)', r_cureX: 'გამოსწორებული სესხი უკეთეს კატეგორიაში 6 გადახდის შემდეგ გადადის', r_restr: '+ რესტრუქტურიზებული სესხი (მუხ. 4.7)', r_restrX: 'მინიმუმ 10%, რესტრუქტურიზაციიდან 6 თვე', r_borr: '+ ერთი კატეგორია მსესხებელზე (მუხ. 3.4)', r_borrX: 'ერთი ადამიანის ყველა სესხი მისი ყველაზე ცუდი სესხის კატეგორიას იღებს',
     r_req: 'საჭირო რეზერვი', r_cov: 'რეზერვი პორტფელის %-ად',
-    t4: '4. იგივე საჭირო რეზერვი, კატეგორიების მიხედვით', i4: 'ცხრილი 3-ის შედეგი სხვა ჭრილში: რომელ კატეგორიაში მოხვდა ნაშთი წესის ყველა მოთხოვნის შემდეგ და რამდენი რეზერვი მოდის თითოეულზე. ჯამები ემთხვევა სტრიქონებს 1.9 და 3.5.',
+    t4: '4. იგივე საჭირო რეზერვი, კატეგორიების მიხედვით', i4: 'ცხრილი 3-ის შედეგი სხვა ჭრილში: რომელ კატეგორიაში მოხვდა ნაშთი წესის ყველა მოთხოვნის შემდეგ და რამდენი რეზერვი მოდის თითოეულზე. ჯამები ემთხვევა სტრიქონებს 1.16 და 3.5.',
     r_catBal: 'ნაშთი კატეგორიების მიხედვით:', r_catRes: 'რეზერვი კატეგორიების მიხედვით:', catN: { '0': 'სტანდარტული', '0.1': 'საყურადღებო', '0.3': 'არასტანდარტული', '0.5': 'საეჭვო', '1.0': 'უიმედო' }, r_catTot: 'სულ ნაშთი', r_catResTot: 'სულ რეზერვი',
     t5: '5. რეზერვის მოძრაობა და ხარჯი P&L-ში', i5: 'როგორ შეიცვალა რეზერვი თვის განმავლობაში. რეზერვის ზრდა და ჩამოწერილი სესხები P&L-ის ხარჯია. ბოლო სვეტი 2026 წლის იანვარი–ნოემბრის ჯამია.',
     r_open: 'საწყისი რეზერვი', r_openX: 'წინა თვის 3.5', r_charge: '+ ხარჯი P&L-ში', r_wo: '− ჩამოწერილი სესხები', r_woX: 'ჩამოწერისას რეზერვიც მცირდება', r_close: 'საბოლოო რეზერვი', r_disb: 'გაცემული თვეში (ახალი სესხები)', r_chd: 'ხარჯი გაცემულის %-ად', r_chb: 'ხარჯი საშუალო პორტფელის %-ად (თვეში)',
@@ -47,14 +47,14 @@ window.__registerPage(['provnbg'], function () {
     banner: d => `<b>Every month-end portfolio is fixed.</b> A month uses only what was recorded by the end of that day: loans disbursed by then and not closed, payments made by then, and the schedule in force that day. A closed month never changes afterwards; only the current month is live (yellow column, to ${d}). Check: the reserve at 30 November from today’s data and from the 2 December archive copy differs by ₾88.`,
     unit: 'GEL', month: 'Line', ytd: '2026 total<br>Jan–Nov', liveH: d => `to date (${d})`,
     mon: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], days: 'days', colName: { secured: 'firmly secured', unsec: 'not firmly secured', blank: 'unsecured (blank)' },
-    t1: '1. Portfolio at month-end, by days past due', i1: 'How many loans were disbursed and not yet closed on the last day of the month, and their remaining balance, split by how many days they were overdue that day.',
-    r_n: 'Number of loans', r_bandsG: 'Remaining balance by days past due:', r_bal: 'Total portfolio', r_par: 'of which more than 30 days overdue', r_parp: 'Share overdue 30+ days',
+    t1: '1. Portfolio at month-end, by days past due', i1: 'How many loans were disbursed and not yet closed on the last day of the month, and their remaining balance, both split by how many days they were overdue that day.',
+    r_n: 'Number of loans', r_bandsN: 'Number of loans by days past due:', r_bandsG: 'Remaining balance by days past due:', r_bal: 'Total portfolio', r_par: 'of which more than 30 days overdue', r_parp: 'Share overdue 30+ days',
     t2: c => `2. Reserve from days past due alone (Annex 1, “${c}” column)`, i2: 'Each band’s balance from table 1 times that band’s rate. This is the rule’s basic requirement.',
     r_res: 'Reserve from days past due',
     t3: '3. Required reserve: the rule’s additional requirements', i3: 'Besides days past due, the rule requires three more things; each adds to table 2’s reserve (details under Method).',
     r_cure: '+ six-payment rule (Art. 4.9)', r_cureX: 'a cured loan moves to a better category only after 6 payments', r_restr: '+ restructured loans (Art. 4.7)', r_restrX: 'at least 10% for 6 months after restructuring', r_borr: '+ one category per borrower (Art. 3.4)', r_borrX: 'all loans of one person take their worst loan’s category',
     r_req: 'Required reserve', r_cov: 'Reserve as % of portfolio',
-    t4: '4. The same required reserve, by category', i4: 'Table 3’s result seen another way: which category each balance ended up in after every requirement, and the reserve on each. Totals equal lines 1.9 and 3.5.',
+    t4: '4. The same required reserve, by category', i4: 'Table 3’s result seen another way: which category each balance ended up in after every requirement, and the reserve on each. Totals equal lines 1.16 and 3.5.',
     r_catBal: 'Balance by category:', r_catRes: 'Reserve by category:', catN: { '0': 'Standard', '0.1': 'Watch', '0.3': 'Substandard', '0.5': 'Doubtful', '1.0': 'Loss' }, r_catTot: 'Total balance', r_catResTot: 'Total reserve',
     t5: '5. Reserve movement and the P&L charge', i5: 'How the reserve changed during the month. The increase plus loans written off is the P&L charge. The last column is January–November 2026.',
     r_open: 'Opening reserve', r_openX: 'previous month’s 3.5', r_charge: '+ Charge to P&L', r_wo: '− Loans written off', r_woX: 'writing off also reduces the reserve', r_close: 'Closing reserve', r_disb: 'Disbursed in the month (new loans)', r_chd: 'Charge as % of disbursed', r_chb: 'Charge as % of average portfolio (monthly)',
@@ -97,23 +97,25 @@ window.__registerPage(['provnbg'], function () {
   function model() {
     const T1 = [], T2 = [], T3 = [], T4 = [], T5 = [];
     const row = (arr, code, label, fx, vals, ytd, cls = '', fmt = kf) => arr.push({ code, label, fx, vals, ytd, cls, fmt });
-    row(T1, '1.1', t('r_n'), '', P.map(p => p.total[0]), null, '', nf);
+    row(T1, '1.1', t('r_n'), '= 1.2 + … + 1.8', P.map(p => p.total[0]), null, 'key', nf);
+    T1.push({ grp: t('r_bandsN') });
+    BANDS.forEach((k, i) => row(T1, '1.' + (i + 2), `${BAND_N[k]} ${t('days')}`, '', P.map(p => p.bands[k][0]), null, '', nf));
     T1.push({ grp: t('r_bandsG') });
-    BANDS.forEach((k, i) => row(T1, '1.' + (i + 2), `${BAND_N[k]} ${t('days')}`, '', P.map(p => bal(p, k)), null));
-    row(T1, '1.9', t('r_bal'), '= 1.2 + … + 1.8', P.map(tot), null, 'tot');
-    row(T1, '1.10', t('r_par'), '= 1.3 + … + 1.8', P.map(p => sum(BANDS.slice(1).map(k => bal(p, k)))), null);
-    row(T1, '1.11', t('r_parp'), '= 1.10 ÷ 1.9', P.map(p => sum(BANDS.slice(1).map(k => bal(p, k))) / tot(p)), null, 'pc', pf);
-    BANDS.forEach((k, i) => row(T2, '2.' + (i + 1), `${BAND_N[k]} ${t('days')}`, `= 1.${i + 2} × ${Math.round(rate(k) * 100)}%`, P.map(p => bal(p, k) * rate(k)), null));
+    BANDS.forEach((k, i) => row(T1, '1.' + (i + 9), `${BAND_N[k]} ${t('days')}`, '', P.map(p => bal(p, k)), null));
+    row(T1, '1.16', t('r_bal'), '= 1.9 + … + 1.15', P.map(tot), null, 'tot');
+    row(T1, '1.17', t('r_par'), '= 1.10 + … + 1.15', P.map(p => sum(BANDS.slice(1).map(k => bal(p, k)))), null);
+    row(T1, '1.18', t('r_parp'), '= 1.17 ÷ 1.16', P.map(p => sum(BANDS.slice(1).map(k => bal(p, k))) / tot(p)), null, 'pc', pf);
+    BANDS.forEach((k, i) => row(T2, '2.' + (i + 1), `${BAND_N[k]} ${t('days')}`, `= 1.${i + 9} × ${Math.round(rate(k) * 100)}%`, P.map(p => bal(p, k) * rate(k)), null));
     row(T2, '2.8', t('r_res'), '= 2.1 + … + 2.7', P.map(p => sum(BANDS.map(k => bal(p, k) * rate(k)))), null, 'tot');
     row(T3, '3.1', t('r_res'), '= 2.8', P.map(p => C(p).reserve.pure[B]), null);
     row(T3, '3.2', t('r_cure'), t('r_cureX'), P.map(p => C(p).reserve.cure[B] - C(p).reserve.pure[B]), null);
     row(T3, '3.3', t('r_restr'), t('r_restrX'), P.map(p => C(p).reserve.restr[B] - C(p).reserve.cure[B]), null);
     row(T3, '3.4', t('r_borr'), t('r_borrX'), P.map(p => C(p).reserve.borrower[B] - C(p).reserve.restr[B]), null);
     row(T3, '3.5', t('r_req'), '= 3.1 + 3.2 + 3.3 + 3.4', P.map(reqRes), null, 'tot');
-    row(T3, '3.6', t('r_cov'), '= 3.5 ÷ 1.9', P.map(p => reqRes(p) / tot(p)), null, 'pc', pf);
+    row(T3, '3.6', t('r_cov'), '= 3.5 ÷ 1.16', P.map(p => reqRes(p) / tot(p)), null, 'pc', pf);
     T4.push({ grp: t('r_catBal') });
     CATS.forEach((c, i) => row(T4, '4.' + (i + 1), `${t('catN')[c]} (${Math.round(+c * 100)}%)`, '', P.map(p => C(p).cats[c][1 + B]), null));
-    row(T4, '4.6', t('r_catTot'), '= 4.1 + … + 4.5 = 1.9', P.map(p => sum(CATS.map(c => C(p).cats[c][1 + B]))), null, 'key');
+    row(T4, '4.6', t('r_catTot'), '= 4.1 + … + 4.5 = 1.16', P.map(p => sum(CATS.map(c => C(p).cats[c][1 + B]))), null, 'key');
     T4.push({ grp: t('r_catRes') });
     CATS.forEach((c, i) => row(T4, '4.' + (i + 7), t('catN')[c], `= 4.${i + 1} × ${Math.round(+c * 100)}%`, P.map(p => C(p).cats[c][1 + B] * +c), null));
     row(T4, '4.12', t('r_catResTot'), '= 4.7 + … + 4.11 = 3.5', P.map(p => sum(CATS.map(c => C(p).cats[c][1 + B] * +c))), null, 'tot');
@@ -131,7 +133,7 @@ window.__registerPage(['provnbg'], function () {
     row(T5, '5.6', t('r_chd'), '= 5.2 ÷ 5.5', charge.map((c, i) => disbV[i] ? c / disbV[i] : 0), ys(disbV) ? ys(charge) / ys(disbV) : null, 'pc', pf);
     const avgP = P.map(p => { const pv = prevOf(p); return pv ? (pv.total[1 + B] + tot(p)) / 2 : tot(p); });
     const chb = charge.map((c, i) => c / avgP[i]);
-    row(T5, '5.7', t('r_chb'), L === 'en' ? '= 5.2 ÷ ½(previous month’s 1.9 + 1.9)' : '= 5.2 ÷ ½(წინა თვის 1.9 + 1.9)', chb, nC ? ys(chb) / nC : null, 'pc', pf);
+    row(T5, '5.7', t('r_chb'), L === 'en' ? '= 5.2 ÷ ½(previous month’s 1.16 + 1.16)' : '= 5.2 ÷ ½(წინა თვის 1.16 + 1.16)', chb, nC ? ys(chb) / nC : null, 'pc', pf);
     return [[t('t1'), t('i1'), T1], [t('t2')(t('colName')[COL]), t('i2'), T2], [t('t3'), t('i3'), T3], [t('t4'), t('i4'), T4], [t('t5'), t('i5'), T5]];
   }
   const head = () => `<tr class="head"><td>${L === 'en' ? 'Line' : 'სტრიქონი'} <span class="pv-unit">(${t('unit')})</span></td>${P.map((p, i) => `<td class="${i === liveIdx ? 'live' : ''}">${monOf(p)}${i === liveIdx ? '*' : ''}</td>`).join('')}<td class="ytd">${ytdLabel()}</td></tr>`;
