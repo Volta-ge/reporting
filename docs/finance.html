@@ -314,9 +314,9 @@ ka:{
   pClickHintBal:'დააჭირეთ ნებისმიერ არანულოვან ციფრს — ნახავთ იმ თვის გატარებებს, რომლებიც ნაშთს ცვლის (საწყისი ნაშთი + გატარებები = ნაშთი).',
   revenue:'შემოსავალი', gross:'საერთო მოგება', net:'წმინდა მოგება', cash:'ფულადი სახსრები', ar:'მოთხოვნები (დებიტორები)', liab:'ვალდებულებები (სულ)',
   chRev:'შემოსავალი და წმინდა მოგება თვეების მიხედვით', chCash:'ფულადი სახსრები და მოთხოვნები თვის ბოლოს', cashLeg:'ფული (სალარო + ბანკი)', arLeg:'მოთხოვნები', eomBal:'ნაშთი თვის ბოლოს',
-  yearly:'წლიური შეჯამება', yearlyCap:'ყველა წელი, ₾ · მოგება/ზარალი დახურვის გატარებების გარეშე',
-  monthlySum:'თვიური შეჯამება', monthlyCap:'თვეების მიხედვით, ₾ · მოგება/ზარალი დახურვის გატარებების გარეშე', cashME:'ფული თვის ბოლოს',
-  margin:'მარჟა', adm:'ადმ. ხარჯები', cashYE:'ფული წლის ბოლოს', arShort:'მოთხოვნები', liabShort:'ვალდებულებები',
+  yearly:'წლიური შეჯამება', yearlyCap:'ყველა წელი, ₾ · მოგება/ზარალის მუხლები იგივეა, რაც „მოგება-ზარალის“ ტაბზე',
+  monthlySum:'თვიური შეჯამება', monthlyCap:'თვეების მიხედვით, ₾ · მოგება/ზარალის მუხლები იგივეა, რაც „მოგება-ზარალის“ ტაბზე', cashME:'ფული თვის ბოლოს',
+  margin:'მარჟა', adm:'ადმ. ხარჯები', opex:'საოპერაციო ხარჯები', cashYE:'ფული წლის ბოლოს', arShort:'მოთხოვნები', liabShort:'ვალდებულებები',
   bs:'ბალანსი', stmtBudgetNote:'სტრიქონების დასახელებები და თანმიმდევრობა ბიუჯეტის ფაილისაა, თანხები კი ცოცხლად ორისიდან ითვლება (იგივე გამოთვლა, რაც „ფაქტი vs ბიუჯეტი“ ტაბებში). სტრიქონები, რომლებსაც ორისის ანგარიშებთან სანდო შესაბამისობა ჯერ არ აქვს, ნაჩვენებია ტირეთი; მათი სია და მიზეზები იმავე ტაბების შენიშვნებშია.', account:'ანგარიში', change:'ცვლილება', assets:'აქტივები', totAssets:'სულ აქტივები', totLE:'სულ ვალდებულებები და კაპიტალი', liabilities:'ვალდებულებები', totLiab:'სულ ვალდებულებები', equity:'საკუთარი კაპიტალი', totEq:'სულ კაპიტალი', totLE:'სულ ვალდებულებები და კაპიტალი',
   bsCheck:'კონტროლი: აქტივები − (ვალდებულებები + კაპიტალი) =', periodStart:'პერიოდის დასაწყისი',
   bsNote:'„საანგარიშგებო პერიოდის მოგება/ზარალი" (5 3 30) გამოთვლილია შემოსავლებისა და ხარჯების ანგარიშების ნაშთიდან, ორისის თვიური დახურვის გატარებების გარეშე, ამიტომ ნებისმიერი თვის ბოლოს სწორ დაგროვილ შედეგს აჩვენებს. ცვეთის ანგარიშები (2 2, 2 6) აქტივებში უარყოფითი ნიშნით ჩანს. ვალუტის ოპერაციები გადაყვანილია ლარში იმ დღის კურსით.',
@@ -387,9 +387,9 @@ en:{
   pClickHintBal:'Click any non-zero number to see that month\'s postings that move the balance (opening balance + postings = balance).',
   revenue:'Revenue', gross:'Gross profit', net:'Net profit', cash:'Cash', ar:'Receivables', liab:'Liabilities (total)',
   chRev:'Revenue and net profit by month', chCash:'Cash and receivables at month end', cashLeg:'Cash (till + bank)', arLeg:'Receivables', eomBal:'balance at month end',
-  yearly:'Yearly summary', yearlyCap:'All years, ₾ · profit/loss without closing entries',
-  monthlySum:'Monthly summary', monthlyCap:'By month, ₾ · profit/loss without closing entries', cashME:'Cash, month end',
-  margin:'Margin', adm:'G&A expenses', cashYE:'Cash at year end', arShort:'Receivables', liabShort:'Liabilities',
+  yearly:'Yearly summary', yearlyCap:'All years, ₾ · profit/loss lines as on the Profit & Loss Statement tab',
+  monthlySum:'Monthly summary', monthlyCap:'By month, ₾ · profit/loss lines as on the Profit & Loss Statement tab', cashME:'Cash, month end',
+  margin:'Margin', adm:'G&A expenses', opex:'Opex', cashYE:'Cash at year end', arShort:'Receivables', liabShort:'Liabilities',
   bs:'Balance Sheet', stmtBudgetNote:'Line names and order follow the finance team\'s budget file; amounts are computed live from Oris (the same calculation as the Actual-vs-Budget tabs). Lines with no reliable Oris account mapping yet show a dash; the list and reasons are in the notes of those tabs.', account:'Account', change:'Change', assets:'Assets', totAssets:'Total assets', totLE:'Total liabilities & equity', liabilities:'Liabilities', totLiab:'Total liabilities', equity:'Equity', totEq:'Total equity', totLE:'Total liabilities and equity',
   bsCheck:'Check: assets − (liabilities + equity) =', periodStart:'start of period',
   bsNote:'"Profit/loss for the reporting period" (5 3 30) is computed from the balances of the income and expense accounts, without the monthly closing entries Oris posts, so it shows the correct cumulative result at any month end. Depreciation accounts (2 2, 2 6) appear under assets with a negative sign. Foreign-currency transactions are converted to lari at the rate of the transaction date.',
@@ -613,13 +613,20 @@ function plLines(st){
   const noi=inc('8 1'), noe=exp('8 2'), ext=inc('9 1'), oth=exp('9 2'); const net=op+noi-noe+ext-oth;
   return {rev,cogs,gross,dist,adm,op,noi,noe,ext,oth,net};
 }
+/* Overview takes revenue / gross profit / opex / net profit from the Profit & Loss Statement's own rows (STMT.pl, budget
+   row numbers 79 / 82 / 90 / 118), so the two tabs cannot show different figures. s..e are month indices; months with
+   no data (virtual indices) add nothing. */
+function plStmt(s,e){
+  const sum=row=>{ let t=0; for(let j=Math.max(s,0); j<=e && j<NM; j++) t+=STMT.pl[row][+M[j].slice(5)-1]||0; return t; };
+  return {rev:sum(79), gross:sum(82), opex:sum(90), net:sum(118)};
+}
 function cashClose(st){ return close(S(st,'1 1'))+close(S(st,'1 2')); }
 const kpi=(l,v,d)=>`<div class="kpi"><div class="l">${l}</div><div class="v num">${typeof v==='number'?fmt(v,0)+gel:v}</div><div class="d">${d||''}</div></div>`;
 
 /* ---------- OVERVIEW ---------- */
 function renderOV(){
   const t=T(); const P=period(); const st=stats(P.s,P.e); const cs=P.cmp?stats(P.cmp.s,P.cmp.e):null;
-  const pl=plLines(st), pp=cs?plLines(cs):null;
+  const pl=plStmt(P.s,P.e), pp=cs?plStmt(P.cmp.s,P.cmp.e):null;
   const ar=close(S(st,'1 4')), liab=-(close(S(st,'3'))+close(S(st,'4'))), cash=cashClose(st);
   const bsPrev=P.cmpBS?stats(P.cmpBS.e+1,P.cmpBS.e):null;
   const prevAR=bsPrev?S(bsPrev,'1 4').o:null, prevCash=bsPrev?(S(bsPrev,'1 1').o+S(bsPrev,'1 2').o):null, prevLiab=bsPrev?-(S(bsPrev,'3').o+S(bsPrev,'4').o):null;
@@ -627,14 +634,14 @@ function renderOV(){
   h+=`<div class="kpis">${kpi(t.revenue,pl.rev,pp&&delta(pl.rev,pp.rev))}${kpi(t.gross,pl.gross,pp&&delta(pl.gross,pp.gross))}${kpi(t.net,pl.net,pp&&delta(pl.net,pp.net))}${kpi(t.cash+' · '+endLabel(P.e),cash,prevCash!==null&&delta(cash,prevCash))}${kpi(t.ar,ar,prevAR!==null&&delta(ar,prevAR))}${kpi(t.liab,liab,prevLiab!==null&&delta(liab,prevLiab,true))}</div>`;
   const YM=yearMonths(state.year); const ys=YM.map(x=>x.idx); const labels=YM.map(ymLabel);
   const revV=[],netV=[],cashV=[],arV=[];
-  ys.forEach(i=>{ const s1=stats(i,i); const p1=plLines(s1); revV.push(p1.rev); netV.push(p1.net); cashV.push(cashClose(s1)); arV.push(close(S(s1,'1 4'))); });
+  ys.forEach(i=>{ const s1=stats(i,i); const p1=plStmt(i,i); revV.push(p1.rev); netV.push(p1.net); cashV.push(cashClose(s1)); arV.push(close(S(s1,'1 4'))); });
   h+=`<div class="grid2"><div class="card"><h3>${t.chRev}</h3><div class="cap">${yLbl(state.year)}, ₾</div><div class="legend"><span><i style="background:${cssVar('--accent')}"></i>${t.revenue}</span><span><i style="background:${cssVar('--amber')}"></i>${t.net}</span></div><div class="chart" id="c-rev"></div></div>
   <div class="card"><h3>${t.chCash}</h3><div class="cap">${yLbl(state.year)}, ${t.eomBal}, ₾</div><div class="legend"><span><i style="background:${cssVar('--accent')}"></i>${t.cashLeg}</span><span><i style="background:${cssVar('--amber')}"></i>${t.arLeg}</span></div><div class="chart" id="c-cash"></div></div></div>`;
-  h+=`<div class="card mt"><h3>${t.yearly}</h3><div class="cap">${t.yearlyCap}</div><div class="tablewrap" style="box-shadow:none;border:0"><table class="ledger"><thead><tr><th>${t.year}</th><th class="n">${t.revenue}</th><th class="n">${t.gross}</th><th class="n">${t.margin}</th><th class="n">${t.adm}</th><th class="n">${t.net}</th><th class="n">${t.cashYE}</th><th class="n">${t.arShort}</th><th class="n">${t.liabShort}</th></tr></thead><tbody>`;
-  for(const y of years){ const ym=monthsOf(y); const s1=stats(ym[0],ym[ym.length-1]); const p1=plLines(s1); h+=`<tr><td class="num">${y}${ym.length<12?`<span class="badge">${ym.length} ${t.months}</span>`:''}</td>${cell(p1.rev)}${cell(p1.gross)}<td class="n">${p1.rev?(p1.gross/p1.rev*100).toFixed(1)+'%':'–'}</td>${cell(p1.adm)}${cell(p1.net,{pos:true})}${cell(cashClose(s1))}${cell(close(S(s1,'1 4')))}${cell(-(close(S(s1,'3'))+close(S(s1,'4'))))}</tr>`; }
+  h+=`<div class="card mt"><h3>${t.yearly}</h3><div class="cap">${t.yearlyCap}</div><div class="tablewrap" style="box-shadow:none;border:0"><table class="ledger"><thead><tr><th>${t.year}</th><th class="n">${t.revenue}</th><th class="n">${t.gross}</th><th class="n">${t.margin}</th><th class="n">${t.opex}</th><th class="n">${t.net}</th><th class="n">${t.cashYE}</th><th class="n">${t.arShort}</th><th class="n">${t.liabShort}</th></tr></thead><tbody>`;
+  for(const y of years){ const ym=monthsOf(y); const s1=stats(ym[0],ym[ym.length-1]); const p1=plStmt(ym[0],ym[ym.length-1]); h+=`<tr><td class="num">${y}${ym.length<12?`<span class="badge">${ym.length} ${t.months}</span>`:''}</td>${cell(p1.rev)}${cell(p1.gross)}<td class="n">${p1.rev?(p1.gross/p1.rev*100).toFixed(1)+'%':'–'}</td>${cell(p1.opex)}${cell(p1.net,{pos:true})}${cell(cashClose(s1))}${cell(close(S(s1,'1 4')))}${cell(-(close(S(s1,'3'))+close(S(s1,'4'))))}</tr>`; }
   h+=`</tbody></table></div></div>`;
-  h+=`<div class="card mt"><h3>${t.monthlySum}</h3><div class="cap">${t.monthlyCap}</div><div class="tablewrap" style="box-shadow:none;border:0"><table class="ledger"><thead><tr><th>${t.month}</th><th class="n">${t.revenue}</th><th class="n">${t.gross}</th><th class="n">${t.margin}</th><th class="n">${t.adm}</th><th class="n">${t.net}</th><th class="n">${t.cashME}</th><th class="n">${t.arShort}</th><th class="n">${t.liabShort}</th></tr></thead><tbody>`;
-  for(const x of YM){ const s1=stats(x.idx,x.idx); const p1=plLines(s1); h+=`<tr><td class="num" ${!x.real?'style="color:var(--faint)"':''}>${ymLabelF(x)}</td>${cell(p1.rev)}${cell(p1.gross)}<td class="n">${p1.rev?(p1.gross/p1.rev*100).toFixed(1)+'%':'–'}</td>${cell(p1.adm)}${cell(p1.net,{pos:true})}${cell(cashClose(s1))}${cell(close(S(s1,'1 4')))}${cell(-(close(S(s1,'3'))+close(S(s1,'4'))))}</tr>`; }
+  h+=`<div class="card mt"><h3>${t.monthlySum}</h3><div class="cap">${t.monthlyCap}</div><div class="tablewrap" style="box-shadow:none;border:0"><table class="ledger"><thead><tr><th>${t.month}</th><th class="n">${t.revenue}</th><th class="n">${t.gross}</th><th class="n">${t.margin}</th><th class="n">${t.opex}</th><th class="n">${t.net}</th><th class="n">${t.cashME}</th><th class="n">${t.arShort}</th><th class="n">${t.liabShort}</th></tr></thead><tbody>`;
+  for(const x of YM){ const s1=stats(x.idx,x.idx); const p1=plStmt(x.idx,x.idx); h+=`<tr><td class="num" ${!x.real?'style="color:var(--faint)"':''}>${ymLabelF(x)}</td>${cell(p1.rev)}${cell(p1.gross)}<td class="n">${p1.rev?(p1.gross/p1.rev*100).toFixed(1)+'%':'–'}</td>${cell(p1.opex)}${cell(p1.net,{pos:true})}${cell(cashClose(s1))}${cell(close(S(s1,'1 4')))}${cell(-(close(S(s1,'3'))+close(S(s1,'4'))))}</tr>`; }
   h+=`</tbody></table></div></div>`;
   const el=document.getElementById('p-ov'); el.innerHTML=h;
   barChart(el.querySelector('#c-rev'),labels,[{name:t.revenue,color:cssVar('--accent'),vals:revV}],{name:t.net,color:cssVar('--amber'),vals:netV});
