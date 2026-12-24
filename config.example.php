@@ -31,6 +31,17 @@ return [
     //   * * * * * curl -s --max-time 170 --netrc-file ~/.volta-risk-netrc "https://reporting.volta.ge/argus/poll.php?cron=1" >/dev/null 2>&1
     // (Until the block above is filled in, use the site-wide basic_auth login.)
 
+    // Volta Finance (public/finance/) has its OWN login too, same rules: this login opens only that page, and the
+    // site-wide login does not open it once this block is filled in. Leave it out (or CHANGE_ME) and the page asks for
+    // the site-wide login -- never open.
+    'basic_auth_finance' => [
+        'username' => 'CHANGE_ME',
+        'password' => 'CHANGE_ME',
+    ],
+    // Opens volta-finance/Volta_Finance.enc, the encrypted copy of that page (volta-finance/tools/encrypt_page.py):
+    // the content of finance_page_key.txt. Not a password anyone types.
+    'finance_page_key' => 'CHANGE_ME',
+
     'db' => [
         'host' => 'myvolta.info',
         'port' => 3306,
