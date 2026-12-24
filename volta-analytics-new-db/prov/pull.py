@@ -28,6 +28,8 @@ QUERIES = {
         COALESCE(p.advance,0) adv, COALESCE(p.payment_source,'') src FROM crm_payments p
         WHERE p.reversed_at IS NULL AND p.amount < 1000000 ORDER BY p.installment_id, p.payment_date, p.id""",
     'restr.tsv': """SELECT installment_id, decided_at, previous_schedule FROM crm_restructure_requests WHERE status='approved' ORDER BY installment_id, decided_at""",
+    # accrued unpaid penalty as the CRM recorded it: the 1st of a month = the previous month-end, today = the live point
+    'pen.tsv': """SELECT snapshot_date, order_id, penalty FROM crm_loan_snapshots WHERE penalty > 0 AND (DAYOFMONTH(snapshot_date) = 1 OR snapshot_date = CURDATE())""",
 }
 
 def cell(v):

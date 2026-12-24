@@ -40,6 +40,22 @@
     #page-provnbg .pv-legend{font-size:13px;color:var(--text-muted);margin:8px 0 0}
     #page-provnbg .pv-method{background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:14px 18px;font-size:13.5px;color:var(--text-secondary);line-height:1.65;max-width:1300px}
     #page-provnbg .pv-method b{color:var(--text-primary)}
+    /* forecast (tables 6-8): editable cells are yellow, a typed one darker; .p = the percentage under an amount */
+    #pvFc table.st td .fx{font-weight:400}
+    #pvFc table.st.why col.c0{width:25%}
+    #page-provnbg table.st tr.cmp td{font-size:.92em}
+    #page-provnbg table.st tr.cmp td:first-child{padding-left:22px}
+    #page-provnbg table.st td .p{display:block;font-size:.84em;color:#5a5a75;font-weight:400}
+    #page-provnbg table.st tr.tot td .p{color:#1a1a34}
+    #page-provnbg table.st td.ed{background:#fff3b0;padding:2px}
+    #page-provnbg input[data-fck]{font:inherit;width:100%;min-width:0;box-sizing:border-box;text-align:right;border:1px solid transparent;border-radius:4px;padding:3px 2px;background:#fff3b0;color:#1a1a34;font-variant-numeric:tabular-nums}
+    #page-provnbg input[data-fck]:hover,#page-provnbg input[data-fck]:focus{border-color:#1a1a34;background:#fffbe0;color:#1a1a34}
+    #page-provnbg input[data-fck].edited{background:#ffc94d;color:#1a1a34;font-weight:700}
+    #page-provnbg table.st td.bad{background:#ffd9d4;color:#8a1c10}
+    #page-provnbg .pv-tt.sub{font-size:clamp(14px,1vw,16px)}
+    #page-provnbg .pv-ctl.pv-view{margin-top:18px}
+    #page-provnbg table.st.narrow{max-width:900px}
+    #page-provnbg table.st.narrow col.c0{width:40%}
     @media(max-width:900px){#page-provnbg table.st col.c0{width:30%}}
   </style>
   <p class="section-title">Provision Statement NBG</p>
@@ -48,7 +64,6 @@
   <div class="banner" id="pvBanner"></div>
   <div class="pv-ctl">
     <div class="pv-lab"><span data-pvi="colL"></span><span class="pv-seg" id="pvColSeg"><button type="button" data-c="secured" data-pvi="cSecured"></button><button type="button" data-c="unsec" data-pvi="cUnsec"></button><button type="button" data-c="blank" data-pvi="cBlank"></button></span><span class="pv-hint" data-pvi="colHint"></span></div>
-    <div class="pv-lab"><span data-pvi="baseL"></span><span class="pv-seg" id="pvBaseSeg"><button type="button" data-b="1" data-pvi="baseP"></button><button type="button" data-b="0" data-pvi="baseG"></button></span><span class="pv-hint" data-pvi="baseHint"></span></div>
     <div class="pv-lab"><span data-pvi="yearL"></span><span class="pv-seg" id="pvYearSeg"></span></div>
     <button class="pv-xbtn" id="pvXls" type="button" data-pvi="xls"></button>
   </div>
@@ -56,5 +71,6 @@
   <p class="pv-legend" id="pvLegend"></p>
   <p class="pv-tt" data-pvi="mH"></p>
   <div class="pv-method" id="pvMethod"></div>
+  <div id="pvFc"></div>
 </div>
 </div>
