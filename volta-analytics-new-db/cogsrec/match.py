@@ -4,7 +4,7 @@ document in the Oris accounting copy and compares the sales amount and the cost 
 Population = SALES_JSON.drill of the target page (the very lines Sales Monthly adds up), one row per application.
 Oris sales document = one document number (WIRING.DOC, else the operation TREE_POINT; the cost of a sale is often a
 separate operation under the same number): revenue 6 1 + VAT 3 3 30, cost 7 2 per posting month, buyer = the 1 4 10 sub-account -> Too.INDCODE. There is no shared order number, so a sale is linked by the buyer's ID, the amount
-(incl. VAT) and the date (+-45 days). CRM cost is VAT-inclusive, Oris cost is net: Oris x 1.18 is compared (x 1.00 where
+(incl. VAT) and the date (+-45 days; an exact amount may be booked up to 120 days late). CRM cost is VAT-inclusive, Oris cost is net: Oris x 1.18 is compared (x 1.00 where
 that is what matches, i.e. a supplier without VAT). Buyer IDs stay in this process: the output holds no personal data.
 
 RS.ge (the revenue service) side: the sales waybill of an application is found by its number (the Oris document number
@@ -12,9 +12,11 @@ is the waybill number), otherwise by buyer, amount and date like the Oris docume
 import json, re, sys
 from collections import defaultdict
 from datetime import date
+from itertools import combinations
 
 VAT = 1.18
 MATCH_DAYS = 45
+LATE_DAYS = 120         # a sale booked late: same buyer and exact amount, up to 120 days after the sale (last pass)
 S_FOUND, S_CRM_MISSING, S_ORIS_NOCOST, S_NO_ORIS, S_REVERSED, S_PENDING = range(6)   # found = compared on the page
 R_OTHER_STATUS, R_OTHER_AMOUNT, R_LEGAL, R_NOT_IN_CRM, R_NO_REVENUE, R_NO_BUYER, R_ADJUSTMENT = range(7)
 SALE_STATUSES = (5, 99, 18)
@@ -89,7 +91,28 @@ def oris_docs(con, first):
 
 def pair(cases, docs, by_pid, taken_case, taken_doc):
     """1:1 passes, closest first: exact amount (1%), then 30%"""
-    for tol in (0.01, 0.30):
+    _passes(cases, docs, by_pid, taken_case, taken_doc, (0.01, 0.30), MATCH_DAYS)
+
+
+def pair_late(cases, docs, by_pid, taken_case, taken_doc):
+    """what is still free on both sides: same buyer, exact amount (0.1%), booked up to LATE_DAYS after the sale,
+    as one document or in parts that add up to the sale (1 GEL)"""
+    _passes(cases, docs, by_pid, taken_case, taken_doc, (0.001,), LATE_DAYS, late=True)
+    for c in cases:
+        if c['key'] in taken_case or not c['pid']:
+            continue
+        free = sorted((k for k in by_pid.get(c['pid'], ()) if k not in taken_doc and 0 <= dn(docs[k]['d']) - c['day'] <= LATE_DAYS),
+                      key=lambda k: docs[k]['d'])[:5]
+        hit = next((ks for size in range(2, len(free) + 1) for ks in combinations(free, size)
+                    if any(abs(sum(docs[k]['pos'] for k in ks) - a) <= 1 for a in c['amounts'])), None)
+        if hit:
+            taken_case[c['key']] = dict(docs=list(hit), weak=False)
+            for k in hit:
+                taken_doc[k] = c['key']
+
+
+def _passes(cases, docs, by_pid, taken_case, taken_doc, tols, days, late=False):
+    for tol in tols:
         cand = []
         for c in cases:
             if c['key'] in taken_case or not c['pid'] or not c['amounts']:
@@ -97,7 +120,7 @@ def pair(cases, docs, by_pid, taken_case, taken_doc):
             for k in by_pid.get(c['pid'], ()):
                 x = docs[k]
                 gap = abs(dn(x['d']) - c['day'])
-                if k in taken_doc or gap > MATCH_DAYS:
+                if k in taken_doc or gap > days or (late and dn(x['d']) < c['day']):
                     continue
                 gross = x['pos']
                 rel = min(abs(gross - a) / a for a in c['amounts'])
@@ -163,6 +186,7 @@ def link_waybills(rows, only, wb, classify):
     taken_case, taken_doc = {}, {}
     pair(cases, free, by_pid, taken_case, taken_doc)
     pair_split(cases, free, by_pid, taken_case, taken_doc)
+    pair_late(cases, free, by_pid, taken_case, taken_doc)
     for r in rows:
         hit = taken_case.get(r['c']['key']) if not r['wb'] else None
         if hit:
@@ -222,6 +246,7 @@ def reconcile(cases, others, con, today, wb=()):
     taken_case, taken_doc = {}, {}
     pair(cases, docs, by_pid, taken_case, taken_doc)
     pair_split(cases, docs, by_pid, taken_case, taken_doc)
+    pair_late(cases, docs, by_pid, taken_case, taken_doc)
 
     rows = []
     pending_from = dn(asof) - 3

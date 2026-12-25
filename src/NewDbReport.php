@@ -461,6 +461,36 @@ final class NewDbReport
      * with line status 50/80/90, base_price x qty, summed in tetri so totals are exact; the Total counts each order once).
      * Through yesterday. ~1.8K rows (one per month x order).
      */
+    /** Sales Analyze > Signed, Not Active (2026-12-25): the same queries and shape as volta-analytics-new-db/signed/build_signed.py */
+    public function signedNotActive(): array
+    {
+        $asOf = (string) $this->pdo->query("SELECT DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%dT%H:%i:%sZ')")->fetchColumn();
+        $iso = static fn (string $t): string => str_replace(' ', 'T', substr($t, 0, 19)) . 'Z';
+        $rows = [];
+        foreach ($this->pdo->query(<<<'SQL'
+SELECT /*+ MAX_EXECUTION_TIME(10000) */ o.id, o.crm_origin origin, o.crm_is_duplicate dup, o.base_grand_total site, o.crm_advance_amount advance,
+  COALESCE((SELECT l.created_at FROM crm_activity_log l WHERE l.action='installment.status_change' AND l.entity_id=CONVERT(CAST(o.id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci
+              AND JSON_EXTRACT(l.metadata,'$.to')=11 ORDER BY l.id DESC LIMIT 1), o.crm_status_changed_at) signed_at,
+  (SELECT l.actor_name FROM crm_activity_log l WHERE l.action='installment.status_change' AND l.entity_id=CONVERT(CAST(o.id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci
+              AND JSON_EXTRACT(l.metadata,'$.to')=11 ORDER BY l.id DESC LIMIT 1) signed_by,
+  (SELECT l.summary FROM crm_activity_log l WHERE l.action='application.prices_frozen' AND l.entity_id=CONVERT(CAST(o.id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci ORDER BY l.id DESC LIMIT 1) frozen,
+  (SELECT GROUP_CONCAT(i.name ORDER BY i.id SEPARATOR ' | ') FROM order_items i WHERE i.order_id=o.id AND i.parent_id IS NULL) items
+  FROM orders o WHERE o.crm_order_status=11 ORDER BY signed_at, o.id
+SQL)->fetchAll() as $r) {
+            $agreed = preg_match('/goods ([0-9.]+) GEL/', (string) $r['frozen'], $m) ? (float) $m[1] : null;
+            $rows[] = ['id' => (int) $r['id'], 'at' => $iso((string) $r['signed_at']), 'by' => (string) $r['signed_by'], 'crm' => $r['origin'] === 'crm',
+                'dup' => (bool) $r['dup'], 'items' => (string) $r['items'], 'site' => (float) $r['site'], 'price' => $agreed, 'advance' => (float) $r['advance']];
+        }
+        $u = $this->pdo->query(<<<'SQL'
+SELECT /*+ MAX_EXECUTION_TIME(10000) */ COUNT(*) n, COALESCE(SUM(TIMESTAMPDIFF(MINUTE, s.t, a.t) <= 1440), 0) day1
+  FROM (SELECT entity_id, MIN(created_at) t FROM crm_activity_log WHERE action='installment.status_change'
+          AND JSON_EXTRACT(metadata,'$.to')=11 AND created_at >= '2026-09-01' GROUP BY entity_id) s
+  JOIN (SELECT entity_id, MIN(created_at) t FROM crm_activity_log WHERE action='installment.status_change'
+          AND JSON_EXTRACT(metadata,'$.to') IN (1,5) AND created_at >= '2026-09-01' GROUP BY entity_id) a ON a.entity_id = s.entity_id
+SQL)->fetch();
+        return ['asOf' => $asOf, 'rows' => $rows, 'usual' => ['n' => (int) $u['n'], 'day1' => (int) $u['day1']]];
+    }
+
     private function logisticsMonthly(): array
     {
         $through = (new \DateTimeImmutable('yesterday'))->format('Y-m-d');
