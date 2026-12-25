@@ -552,3 +552,68 @@ window.__registerPage(['provnbg'], function () {
   paint();
 
 });
+
+/* ---------- Portfolio > Portfolio Analyze, first report (2026-12-25): the book by days-past-due bucket, amounts and counts.
+   Same month-end points as the Provision Statement (closed months frozen), so the two tabs show the same figures. ---------- */
+(function () {
+  const D = typeof PROV_JSON !== 'undefined' ? PROV_JSON : null;
+  const wrap = document.querySelector('#page-portfolio .wrap');
+  if (!D || !wrap || document.getElementById('pfBuckets')) return;
+  const T = {
+    ka: {
+      title: 'პორტფელი ბაქეთების მიხედვით — თვის ბოლოს', head: 'ვადაგადაცილების დღეები', today: 'დღეს', days: 'დღე',
+      back: '↑ სარჩევი', amt: 'თანხა (₾)', cnt: 'რაოდენობა (სესხი)', total: 'სულ პორტფელი', none: 'ვადაგადაცილების გარეშე',
+      mon: ['იან', 'თებ', 'მარ', 'აპრ', 'მაი', 'ივნ', 'ივლ', 'აგვ', 'სექ', 'ოქტ', 'ნოე', 'დეკ'],
+      note: 'სესხი ბაქეთში ხვდება ყველაზე ძველი გადაუხდელი შენატანის ვადაგადაცილების დღეების მიხედვით; „ვადაგადაცილების გარეშე“ არის სესხები, რომლებსაც ვადამოსული გადაუხდელი შენატანი არ აქვთ; ის და „1–30 დღე“ ერთად Provision Statement NBG-ის 0–30 ბაქეთია. თანხა არის გადასახდელი შენატანების სრული ნაშთი (დღგ-ს ჩათვლით), დარიცხული ჯარიმის გარეშე. ციფრის ქვეშ პროცენტი ბაქეთის წილია იმავე თვის პორტფელში. დახურული თვეები ფიქსირებულია, ბოლო სვეტი ყოველდღე ახლდება. ციფრები ემთხვევა Provision Statement NBG-ს; ქვემოთ „პორტფელის ზომის“ ცხრილებისგან რამდენიმე სესხით შეიძლება განსხვავდებოდეს.'
+    },
+    en: {
+      title: 'Portfolio by days-past-due bucket — month-end', head: 'Days past due', today: 'Today', days: 'days',
+      back: '↑ Contents', amt: 'Amount (GEL)', cnt: 'Number of loans', total: 'Total portfolio', none: 'Not overdue',
+      mon: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      note: 'A loan’s bucket is set by the days its oldest unpaid instalment is overdue; “Not overdue” holds the loans with no due instalment unpaid; together with 1–30 days it makes the 0–30 bucket of Provision Statement NBG. The amount is the whole balance of instalments still to be paid (VAT included), without accrued penalties. The percentage under a figure is the bucket’s share of that month’s portfolio. Closed months are frozen; the last column updates daily. The figures match Provision Statement NBG; they can differ by a few loans from the portfolio-size tables below.'
+    }
+  };
+  const BAND_N = { d0: '0–30', d31: '31–60', d61: '61–90', d91: '91–120', d121: '121–150', d151: '151–180', d181: '180+' };
+  const BANDS = Object.keys(D.rates.blank);
+  const box = document.createElement('div');
+  box.id = 'pfBuckets';
+  box.setAttribute('data-i18n-skip', '');
+  wrap.insertBefore(box, wrap.querySelector('.pf-title'));
+  // the tab's contents block is built earlier in the document: this report goes first there (ui/ka.json translates it)
+  const grid = document.querySelector('#tabToc-portfolio .tab-toc-grid');
+  if (grid) {
+    grid.querySelectorAll('.tab-toc-title').forEach(e => { e.textContent = e.textContent.replace(/^\d+(?=\.)/, n => +n + 1); });
+    grid.insertAdjacentHTML('afterbegin', '<div class="tab-toc-card"><div class="tab-toc-title">1. Portfolio by days-past-due bucket</div>'
+      + '<div class="tab-toc-desc">The loan book by days-past-due bucket, in amounts and numbers of loans, at each month-end and today.</div>'
+      + '<div class="tab-toc-links"><a href="#" data-tgo="pfBuckets">Table</a></div></div>');
+    box.classList.add('tab-toc-target');
+  }
+  const nf = v => Math.round(v).toLocaleString('en-US');
+  const share = (v, s) => s ? (v / s * 100).toFixed(1) + '%' : '';
+  function paint() {
+    let L = 'ka';
+    try { if (localStorage.getItem('voltaLang') === 'en') L = 'en'; } catch (e) {}
+    const t = T[L], P = D.points.slice(-13);                       // twelve month-ends and today
+    const label = p => {
+      const day = +p.d.slice(8), mon = t.mon[+p.d.slice(5, 7) - 1];
+      return p.live ? `${t.today} (${day} ${mon})` : `${mon} ${p.d.slice(0, 4)}`;
+    };
+    const row = (cls, name, cells) => `<tr class="${cls}"><td>${name}</td>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
+    const block = (i, whole) => {                                  // i: 0 = number of loans, 1 = balance
+      const cell = (v, p) => `${nf(v)} <span class="p">${share(v, p.total[i])}</span>`;
+      // 0-30 split in two: nothing overdue (p.cur) and 1-30 days (the rest of the Provision Statement's 0-30 figure)
+      const lines = [[t.none, p => p.cur ? p.cur[i] : null], [`1–30 ${t.days}`, p => p.cur ? p.bands.d0[i] - p.cur[i] : null],
+        ...BANDS.slice(1).map(k => [`${BAND_N[k]} ${t.days}`, p => p.bands[k][i]])];
+      return `<tr class="logi-sub"><td colspan="${P.length + 1}">${whole}</td></tr>`
+        + lines.map(([name, f], n) => row(n % 2 ? 'logi-light' : 'logi-white', name, P.map(p => f(p) === null ? '–' : cell(f(p), p)))).join('')
+        + row('logi-total', t.total, P.map(p => nf(p.total[i])));
+    };
+    box.innerHTML = `<style>#pfBuckets .pf-title{margin-bottom:10px}#pfBuckets table{width:100%}#pfBuckets td .p{display:block;font-size:.84em;color:#5a5a75;font-weight:400;font-style:normal}#pfBuckets tr.logi-total td .p{color:#1a1a34}</style>`
+      + `<p class="pf-title">${t.title}${grid ? ` <a href="#" class="tab-top" data-tgo="tabToc-portfolio">${t.back}</a>` : ''}</p><div class="report-card"><div class="report-scroll"><table class="logi-table" id="pfBucketTable"><tbody>`
+      + row('logi-head', t.head, P.map(label)) + block(1, t.amt) + block(0, t.cnt)
+      + `</tbody></table></div></div><p class="note">${t.note}</p>`;
+  }
+  paint();
+  window.addEventListener('voltalang', paint);
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-pvlang], [data-page="portfolio"]')) setTimeout(paint, 0); });
+})();

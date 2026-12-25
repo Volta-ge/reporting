@@ -138,6 +138,9 @@ for i, P in enumerate(POINTS):
         bal, pri, dpd, rflag = L['pts'][i]
         a = agg[band(dpd)]; a['n'] += 1; a['bal'] += bal; a['pri'] += pri
         tot['n'] += 1; tot['bal'] += bal; tot['pri'] += pri
+    # loans with nothing overdue on that day (days past due = 0): the Portfolio Analyze bucket table splits 0-30 by it
+    nd = [L['pts'][i] for _, L in live if not L['pts'][i][2]]
+    cur = [len(nd), round(sum(x[0] for x in nd), 2), round(sum(x[1] for x in nd), 2)]
     byCol = {}
     for col, RT in RATES.items():
         per = {}
@@ -202,7 +205,7 @@ for i, P in enumerate(POINTS):
             v = penBy[snap].get(lid, 0.0)
             if v: pen['n'] += 1; pen['total'] += v; pen['bands'][band(L['pts'][i][2])] += v
         pen = dict(n=pen['n'], total=round(pen['total'], 2), bands={k: round(v, 2) for k, v in pen['bands'].items()})
-    res.append(dict(d=P, pen=pen, flow=flow, live=(P == TODAY), disb=[dis[0], round(dis[1], 2), round(dis[2], 2)], bands={k: [v['n'], round(v['bal'], 2), round(v['pri'], 2)] for k, v in agg.items()},
+    res.append(dict(d=P, cur=cur, pen=pen, flow=flow, live=(P == TODAY), disb=[dis[0], round(dis[1], 2), round(dis[2], 2)], bands={k: [v['n'], round(v['bal'], 2), round(v['pri'], 2)] for k, v in agg.items()},
                     total=[tot['n'], round(tot['bal'], 2), round(tot['pri'], 2)], cols=byCol,
                     wo=[wo['n'], round(wo['bal'], 2), round(wo['pri'], 2)], rec=[round(rec[0], 2), round(rec[1], 2)]))
 
