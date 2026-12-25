@@ -1,0 +1,73 @@
+<div class="page" data-page="cogsrec" id="page-cogsrec" data-i18n-skip>
+<div class="wrap">
+  <style>
+    /* Finance > Sales/COGS Reconciliation (cogsrec/build_cogsrec.py). Scoped to this page; the tables use the shared
+       rpt palette (colour and background always set together). */
+    #page-cogsrec.page .wrap, #page-cogsrec .wrap{max-width:none}
+    #page-cogsrec .cr-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin:0 0 14px}
+    #page-cogsrec .cr-lab{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--text-secondary)}
+    #page-cogsrec .cr-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:7px;overflow:hidden}
+    #page-cogsrec .cr-seg button, #page-cogsrec .cr-chips button, #page-cogsrec .cr-btn{font:inherit;font-size:12.5px;font-weight:600;min-height:32px;padding:4px 11px;border:0;background:var(--surface-1);color:var(--text-secondary);cursor:pointer}
+    #page-cogsrec .cr-seg button+button{border-left:1px solid var(--border)}
+    #page-cogsrec .cr-seg button[aria-pressed=true], #page-cogsrec .cr-chips button[aria-pressed=true]{background:#1a1a34;color:#c2ff00}
+    #page-cogsrec select, #page-cogsrec input[type=search]{font:inherit;font-size:13px;min-height:32px;padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
+    #page-cogsrec input[type=search]{min-width:230px}
+    #page-cogsrec .cr-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0 0 16px}
+    @media (max-width:1200px){#page-cogsrec .cr-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    #page-cogsrec .cr-kpi{background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+    #page-cogsrec .cr-kpi small{display:block;font-size:11.5px;color:var(--text-secondary);font-weight:700}
+    #page-cogsrec .cr-kpi b{display:block;font-size:20px;margin-top:2px;font-variant-numeric:tabular-nums}
+    #page-cogsrec .cr-kpi span{display:block;font-size:11.5px;color:var(--text-secondary);margin-top:2px}
+    @media (max-width:760px){#page-cogsrec .cr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    #page-cogsrec .pf-title{margin:18px 0 8px}
+    #page-cogsrec table.rpt{table-layout:auto;width:100%}
+    #page-cogsrec table.cr-bridge{font-size:clamp(9px,0.8vw,12.5px)}
+    #page-cogsrec table.cr-bridge td{padding:5px clamp(2px,0.35vw,7px);white-space:nowrap}
+    #page-cogsrec table.cr-bridge td:first-child{white-space:normal;min-width:120px}
+    #page-cogsrec table.cr-bridge td[data-cell]{cursor:pointer}
+    #page-cogsrec table.cr-bridge td[data-cell]:hover{outline:2px solid #1a1a34;outline-offset:-2px}
+    #page-cogsrec #crList{font-size:clamp(9px,0.76vw,12.5px)}
+    #page-cogsrec #crList td{padding-left:clamp(2px,0.3vw,7px);padding-right:clamp(2px,0.3vw,7px)}
+    #page-cogsrec #crList tr.rpt-colhead td{white-space:normal;vertical-align:bottom;line-height:1.3;text-align:right}
+    #page-cogsrec #crList tr.rpt-colhead td.cr-left{text-align:left}
+    #page-cogsrec #crList tr.rpt-colhead td.cr-grp{text-align:center;border-bottom:1px solid #c2ff00}
+    #page-cogsrec #crList td.cr-sep{border-left:2px solid #8d8dad}
+    #page-cogsrec #crList td.cr-nw, #page-cogsrec #crList td:first-child:not(.cr-l2):not(.cr-l3){white-space:nowrap}
+    #page-cogsrec #crList tr[data-tree] td:first-child, #page-cogsrec #crList tr.rpt-colhead td:first-child{white-space:normal}
+    #page-cogsrec #crList td:nth-child(2), #page-cogsrec #crList th:nth-child(2){text-align:left}
+    #page-cogsrec #crList tr[data-tree]{cursor:pointer}
+    #page-cogsrec #crList td.cr-l2{padding-left:24px}
+    #page-cogsrec #crList td.cr-l3{padding-left:46px}
+    #page-cogsrec .cr-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+    #page-cogsrec .cr-chips button{border:1px solid var(--border);border-radius:16px}
+    #page-cogsrec .cr-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px}
+    #page-cogsrec .cr-btn{border:1px solid var(--border);border-radius:7px}
+    #page-cogsrec .cr-pager{display:flex;gap:10px;align-items:center;margin:8px 0;font-size:12.5px;color:var(--text-secondary)}
+    #page-cogsrec .cr-tag{display:inline-block;font-size:10.5px;font-weight:700;border:1px solid currentColor;border-radius:9px;padding:0 7px;margin-left:5px}
+  </style>
+  <p class="section-title" id="crTitle">გაყიდვები / თვითღირებულების შეჯერება (CRM ↔ Oris)</p>
+  <p class="note" id="crNote"></p>
+  <div class="cr-ctl" id="crCtl"></div>
+  <div class="cr-kpis" id="crKpis"></div>
+  <p class="pf-title" id="crSalesTitle">გაყიდვების შეჯერება თვეების მიხედვით</p>
+  <p class="note" id="crSalesLead"></p>
+  <div class="report-card"><div class="report-scroll"><table class="rpt cr-bridge" id="crSales"><tbody></tbody></table></div></div>
+  <p class="pf-title" id="crSalesRsTitle">გაყიდვების შეჯერება RS.ge-სთან</p>
+  <p class="note" id="crSalesRsLead"></p>
+  <div class="report-card"><div class="report-scroll"><table class="rpt cr-bridge" id="crSalesRs"><tbody></tbody></table></div></div>
+  <p class="pf-title" id="crBridgeTitle">შეჯერება თვეების მიხედვით</p>
+  <p class="note" id="crBridgeLead"></p>
+  <div class="report-card"><div class="report-scroll"><table class="rpt cr-bridge" id="crBridge"><tbody></tbody></table></div></div>
+  <p class="note" id="crBridgeNote"></p>
+  <p class="pf-title" id="crBridgeRsTitle">თვითღირებულების შეჯერება RS.ge-სთან</p>
+  <p class="note" id="crBridgeRsLead"></p>
+  <div class="report-card"><div class="report-scroll"><table class="rpt cr-bridge" id="crBridgeRs"><tbody></tbody></table></div></div>
+  <p class="pf-title" id="crListTitle">დეტალები და გამონაკლისები</p>
+  <div class="cr-chips" id="crChips"></div>
+  <div class="cr-bar" id="crBar"></div>
+  <p class="note" id="crColNote"></p>
+  <div class="report-card"><div class="report-scroll"><table class="rpt" id="crList"><tbody></tbody></table></div></div>
+  <div class="cr-pager" id="crPager"></div>
+  <p class="note" id="crListNote"></p>
+</div>
+</div>
