@@ -74,3 +74,5 @@ table.logi-mini, table.logi-open { font-size: var(--fs-tbl); }
 #page-provnbg .pv-sw { display: none; }
 @media (max-width: 700px) { .lang-sw { top: 10px; right: 48px; height: 30px; } }
 @media (max-width: 1060px) { .app-stamp { position: static; margin: -10px 0 12px; text-align: left; padding-right: 150px; } }
+/* very narrow screens: the button rows wrap instead of widening the page */
+@media (max-width: 360px) { .page-nav { flex-wrap: wrap; } }

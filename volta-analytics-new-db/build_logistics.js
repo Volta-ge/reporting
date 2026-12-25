@@ -3976,12 +3976,14 @@ ${JS_MARK}
   const GEO = /[ა-ჿ]/;
   // a Georgian word is searched by its stem (რეზერვი, რეზერვის, რეზერვები -> რეზერვ)
   const stem = w => { const s = w.replace(/(ების|ებით|ებზე|ებში|ები|ის|ით|ზე|ში|ს|ი|ა|ე|ო)$/, ''); return s.length >= 3 ? s : w; };
-  // English endings: penalty / penalties, order / orders
-  const enStem = w => w.length > 4 && /^[a-z]+$/.test(w) ? w.replace(/(ies|y|s)$/, '') : w;
-  const toTerms = q => q.toLowerCase().split(/\\s+/).filter(w => /[a-z0-9ა-ჿ]/.test(w)).map(w => GEO.test(w) ? [stem(w)].concat(w.length < 3 ? [] : KA.filter(([k]) => w.indexOf(k) === 0 || k.indexOf(w) === 0).map(x => x[1])) : [enStem(w)].concat(w.length < 3 ? [] : KA.filter(x => w.indexOf(x[1]) === 0 || x[1].indexOf(w) === 0).map(x => x[0])));
+  // the other number of an English word (penalty <-> penalties, months -> month); a leading "=" = whole word only,
+  // so "months" does not match "Monthly" and "series" does not match "Reserve"
+  const enPair = w => w.length < 4 || !/^[a-z]+$/.test(w) || /(ss|us|is)$/.test(w) ? [] : /ies$/.test(w) ? [w.slice(0, -3) + 'y'] : /(x|ch|sh|ss)es$/.test(w) ? ['=' + w.slice(0, -2)]
+    : /s$/.test(w) ? ['=' + w.slice(0, -1)] : /[^aeiou]y$/.test(w) ? ['=' + w.slice(0, -1) + 'ies'] : [];
+  const toTerms = q => q.toLowerCase().split(/\\s+/).filter(w => /[a-z0-9ა-ჿ]/.test(w)).map(w => GEO.test(w) ? [w, stem(w)].concat(w.length < 3 ? [] : KA.filter(([k]) => w.indexOf(k) === 0 || k.indexOf(w) === 0).map(x => x[1])) : [w].concat(enPair(w), w.length < 3 ? [] : KA.filter(x => [w].concat(enPair(w)).some(f => f.indexOf(x[1]) === 0 || x[1].indexOf(f) === 0)).map(x => x[0])));
   const KIND = { Tab: 0, 'Sub-tab': 1, Report: 2, Link: 3 };
   const KIND_KA = { Tab: 'ტაბი', 'Sub-tab': 'ქვეტაბი', Report: 'რეპორტი', Link: 'ბმული' };
-  const wordStart = t => new RegExp('(^|[^a-z0-9ა-ჿ])' + t.replace(/[^a-z0-9ა-ჿ ]/g, ch => '\\\\' + ch));
+  const wordStart = t => new RegExp('(^|[^a-z0-9ა-ჿ])' + t.replace(/^=/, '').replace(/[^a-z0-9ა-ჿ ]/g, ch => '\\\\' + ch) + (t[0] === '=' ? '(?![a-z0-9])' : ''));
   const search = q => {
     const terms = toTerms(q).map(alts => alts.map(t => [t, wordStart(t)]));
     if (!terms.length) return [];
@@ -3992,6 +3994,7 @@ ${JS_MARK}
         let best = 9;
         for (const [t, re] of alts) {
           if (re.test(it.low)) best = 0;   // any word start = top match, so the kind decides (sub-tab before report)
+          else if (t[0] === '=') { if (re.test(it.hay)) best = Math.min(best, 4); }
           else if (it.low.indexOf(t) >= 0) best = Math.min(best, 2);
           else if (it.hay.indexOf(t) >= 0) best = Math.min(best, 4);
         }
@@ -4007,7 +4010,8 @@ ${JS_MARK}
   // highlight the searched words in the shown name (positions first, tags after, so a mark never lands inside another)
   const mark = (name, q) => {
     const low = name.toLowerCase(), on = new Array(name.length).fill(false);
-    toTerms(q).forEach(alts => { const t = alts.find(x => x.length > 1 && low.indexOf(x) >= 0); if (t) for (let i = low.indexOf(t), k = 0; k < t.length; k++) on[i + k] = true; });
+    const at = x => { if (x[0] !== '=') return x.length > 1 ? low.indexOf(x) : -1; const m = wordStart(x).exec(low); return m ? m.index + m[1].length : -1; };
+    toTerms(q).forEach(alts => { const t = alts.find(x => at(x) >= 0); if (t) for (let i = at(t), n = t.replace(/^=/, '').length, k = 0; k < n; k++) on[i + k] = true; });
     let h = '', open = false;
     for (let i = 0; i < name.length; i++) { if (on[i] !== open) { h += on[i] ? '<mark>' : '</mark>'; open = on[i]; } h += esc(name[i]); }
     return h + (open ? '</mark>' : '');
