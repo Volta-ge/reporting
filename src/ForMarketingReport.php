@@ -480,10 +480,13 @@ final class ForMarketingReport
                 throw new \RuntimeException("ForMarketingReport::applyToHtml: const $const not found in template");
             }
             $start++; // move past the leading \n, to the start of "const ..."
-            // ";\n" rather than a bare ";": json_encode() never emits a raw newline inside the value, so
-            // this is guaranteed to be the statement terminator, not a ';' that happens to sit inside a
-            // name/city string.
-            $end = strpos($html, ";\n", $start);
+            // ";\n" (or ";\r\n", if the working tree was checked out with core.autocrlf=true) rather than
+            // a bare ";": json_encode() never emits a raw newline inside the value, so this is guaranteed
+            // to be the statement terminator, not a ';' that happens to sit inside a name/city string.
+            $end = strpos($html, ";\r\n", $start);
+            if ($end === false) {
+                $end = strpos($html, ";\n", $start);
+            }
             if ($end === false) {
                 throw new \RuntimeException("ForMarketingReport::applyToHtml: terminating ';' for const $const not found");
             }
