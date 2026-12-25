@@ -1337,14 +1337,15 @@ function uwSeries(keys, ki, keyOf) {
 const uwOutcome = { day: uwSeries(DAYS, DI, r => r.d), month: uwSeries(MONTHS, MI, r => r.m) };
 
 // ---- 2. flow: status-change events by day (from crm_activity_log)
-const flow = parseTsv('ops_flow.tsv').map(r => ({ d: r.d, m: r.d.slice(0, 7), f: +r.f, t: +r.t, n: +r.n, apps: +r.apps }));
+const flow = parseTsv('ops_flow.tsv').map(r => ({ d: r.d, m: r.d.slice(0, 7), f: +r.f || 0, t: +r.t || 0, n: +r.n, apps: +r.apps }));
 // in the log, to=1 is the activation event (the order is then stored as crm_order_status 5 = Active)
-const FLOW_LABEL = { 1: 'Active (activated; stored as status 5)' };
+// 0 = a log record without a status: 2026-09-14 has one system record for a bulk change of 6 applications ({ids, updated}, no from / to)
+const FLOW_LABEL = { 0: 'Bulk system change (the log record names no status)', 1: 'Active (activated; stored as status 5)' };
 function flowSeries(keys, ki, keyOf) {
   const by = {};
   for (const r of flow) { const k = keyOf(r); if (!(k in ki)) continue; (by[r.t] ||= zeros(keys))[ki[k]] += r.n; }
   const rows = STATUS.map(([c]) => c).filter(c => by[c]).map(c => ({ code: c, label: FLOW_LABEL[c] || label(c), vals: by[c] }));
-  Object.keys(by).map(Number).filter(c => !LABEL[c]).forEach(c => rows.push({ code: c, label: label(c), vals: by[c] }));
+  Object.keys(by).map(Number).filter(c => !LABEL[c]).forEach(c => rows.push({ code: c, label: FLOW_LABEL[c] || label(c), vals: by[c] }));
   return { keys, rows, total: sumRows(rows, keys.length) };
 }
 const flowByStatus = { day: flowSeries(HDAYS, HDI, r => r.d), month: flowSeries(HMONTHS, HMI, r => r.m) };
@@ -3925,55 +3926,70 @@ ${JS_MARK}
   box.className = 'dash-search'; box.id = 'dashSearch';
   box.innerHTML = '<svg class="dash-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
     + '<input type="search" id="dashSearchInput" autocomplete="off" spellcheck="false" aria-label="Search dashboards" placeholder="Search dashboards, tabs and reports &mdash; e.g. overdue, restructured, funnel, vintage, ვადაგადაცილება">'
-    + '<div class="dash-search-list" id="dashSearchList" role="listbox" hidden></div>';
+    + '<div class="dash-search-list" id="dashSearchList" role="listbox" data-i18n-skip hidden></div>';
   nav.parentNode.insertBefore(box, nav);
 
-  // ---- the index, read from the page
-  const clean = t => String(t || '').replace(/[↑]\\s*Contents/g, '').replace(/[↗]/g, '').replace(/\\s+/g, ' ').trim();
-  const HEADS = '.section-title, .coll-sub-title, .pf-title, .logi-open-title, .logi-group-title';
-  const idx = [], seen = {};
-  const add = it => { const k = it.kind + '|' + it.name + '|' + it.path; if (seen[k] || !it.name) return; seen[k] = 1; it.hay = (it.name + ' ' + it.path).toLowerCase(); it.low = it.name.toLowerCase(); idx.push(it); };
-  nav.querySelectorAll('.nav-group').forEach(g => {
-    const tEl = g.querySelector('.nav-group-title');
-    const gt = clean(tEl && tEl.childNodes.length ? tEl.childNodes[0].textContent : (tEl ? tEl.textContent : ''));
-    const items = Array.from(g.querySelectorAll('.nav-group-items button[data-page], .nav-group-items a'));
-    const firstBtn = items.find(x => x.tagName === 'BUTTON');
-    if (firstBtn || items.length) add({ kind: 'Tab', name: gt, path: items.length + ' sub-tab' + (items.length === 1 ? '' : 's'), el: firstBtn || items[0] });
-    items.forEach(it => {
-      const name = clean(it.textContent);
-      if (it.tagName === 'A') { add({ kind: 'Link', name: name, path: gt + ' (opens separately)', el: it }); return; }
-      add({ kind: 'Sub-tab', name: name, path: gt, el: it });
-      const page = document.getElementById('page-' + it.dataset.page) || document.querySelector('.page[data-page="' + it.dataset.page + '"]');
-      if (!page) return;
-      page.querySelectorAll(HEADS).forEach(h => {
-        const hn = clean(h.textContent);
-        if (!hn || hn.toLowerCase() === name.toLowerCase()) return;
-        add({ kind: 'Report', name: hn, path: gt + ' › ' + name, el: it, target: h });
+  // ---- the index, read from the page: names in both languages, whatever language is on (ui/i18n.js gives window.voltaKa).
+  // Read again while searching (at most every 2 s): some tabs draw their titles only after loading.
+  const isKa = () => document.documentElement.getAttribute('data-lang') === 'ka';
+  const tr = (en, ka) => isKa() ? ka : en;
+  const clean = t => String(t || '').replace(/[↑]\\s*(Contents|სარჩევი)/g, '').replace(/[↗]/g, '').replace(/\\s+/g, ' ').trim();
+  const HEADS = '.section-title, .coll-sub-title, .pf-title, .logi-open-title, .logi-group-title, .pv-th';
+  const first = new WeakMap();   // the text an element had when first seen (English for everything that is in the page from the start)
+  let idx = [], builtAt = 0;
+  const names = (el, text) => { if (!first.has(el)) first.set(el, text); const f = first.get(el), k = window.voltaKa ? window.voltaKa(f) : null; return { show: text, all: [...new Set([text, f, k || ''])].join(' | ').toLowerCase() }; };
+  const buildIndex = () => {
+    const seen = {}, out = [];
+    const add = (kind, n, path, pathAll, el, target) => { const k = kind + '|' + n.show + '|' + path; if (seen[k] || !n.show) return; seen[k] = 1; out.push({ kind: kind, name: n.show, path: path, low: n.all, hay: n.all + ' | ' + pathAll, el: el, target: target }); };
+    nav.querySelectorAll('.nav-group').forEach(g => {
+      const tEl = g.querySelector('.nav-group-title');
+      const gn = names(tEl || g, clean(tEl && tEl.childNodes.length ? tEl.childNodes[0].textContent : (tEl ? tEl.textContent : '')));
+      const items = Array.from(g.querySelectorAll('.nav-group-items button[data-page], .nav-group-items a'));
+      const firstBtn = items.find(x => x.tagName === 'BUTTON');
+      if (firstBtn || items.length) add('Tab', gn, tr(items.length + ' sub-tab' + (items.length === 1 ? '' : 's'), items.length + ' ქვეტაბი'), '', firstBtn || items[0]);
+      items.forEach(it => {
+        const n = names(it, clean(it.textContent));
+        if (it.tagName === 'A') { add('Link', n, gn.show + tr(' (opens separately)', ' (ცალკე იხსნება)'), gn.all, it); return; }
+        add('Sub-tab', n, gn.show, gn.all, it);
+        const page = document.getElementById('page-' + it.dataset.page) || document.querySelector('.page[data-page="' + it.dataset.page + '"]');
+        if (!page) return;
+        page.querySelectorAll(HEADS).forEach(h => {
+          const hn = names(h, clean(h.textContent));
+          if (!hn.show || hn.show.toLowerCase() === n.show.toLowerCase()) return;
+          add('Report', hn, gn.show + ' › ' + n.show, gn.all + ' | ' + n.all, it, h);
+        });
       });
     });
-  });
+    idx = out; builtAt = Date.now();
+  };
+  buildIndex();
 
-  // ---- Georgian search words -> the English names (the dashboard is in English)
+  // ---- Georgian search words <-> English names, for titles that exist in one language only
   const KA = [['ვადაგადაც', 'overdue'], ['ვადაგადაცილ', 'delinquen'], ['რესტრუქტ', 'restructur'], ['ძაბრ', 'funnel'], ['ფანელ', 'funnel'], ['გაყიდვ', 'sales'],
     ['ლოჯისტ', 'logistics'], ['მიწოდ', 'delivery'], ['კლიენტ', 'customer'], ['მომხმარებ', 'customer'], ['პორტფელ', 'portfolio'], ['ქოლექშ', 'collection'],
     ['ამოღებ', 'collect'], ['ლიდ', 'lead'], ['ბრენდ', 'brand'], ['კატეგორ', 'category'], ['ქვეკატეგორ', 'subcategory'], ['მარჟ', 'margin'], ['მოგებ', 'margin'],
     ['განაცხად', 'application'], ['კომიტეტ', 'committee'], ['დახურ', 'closed'], ['გადახდ', 'payment'], ['შენატან', 'instalment'], ['განვადებ', 'installment'],
     ['კალათ', 'bucket'], ['ჩავარდ', 'entries'], ['ვინტაჟ', 'vintage'], ['ყოველდღიურ', 'daily'], ['დღიურ', 'daily'], ['თვიურ', 'monthly'], ['ფინანს', 'finance'],
     ['ბუღალტ', 'accounting'], ['მარკეტინგ', 'marketing'], ['ოპერაცი', 'operations'], ['სტატუს', 'status'], ['მენეჯერ', 'manager'], ['ქალაქ', 'city'],
-    ['ვენდორ', 'vendor'], ['პროდუქტ', 'product'], ['რეპორტ', 'report'], ['ანალიზ', 'analy'], ['გაცემ', 'disburs'], ['დაგვიანებ', 'late'], ['ჩამოწერ', 'written off']];
-  const toTerms = q => q.toLowerCase().split(/\\s+/).filter(Boolean).map(w => { if (!/[ა-ჿ]/.test(w)) return [w]; const hit = KA.filter(([k]) => w.indexOf(k) === 0 || k.indexOf(w) === 0); return hit.length ? hit.map(x => x[1]) : [w]; });
+    ['ვენდორ', 'vendor'], ['პროდუქტ', 'product'], ['რეპორტ', 'report'], ['ანალიზ', 'analy'], ['გაცემ', 'disburs'], ['დაგვიანებ', 'late'], ['ჩამოწერ', 'written off'],
+    ['რეზერვ', 'reserve'], ['რეზერვ', 'provision'], ['პროვიზ', 'provision'], ['ჯარიმ', 'penalt'], ['თვითღირებულ', 'cogs'], ['დაბრუნებ', 'return'], ['რისკ', 'risk'], ['შედარებ', 'reconcil']];
+  const GEO = /[ა-ჿ]/;
+  // a Georgian word is searched by its stem (რეზერვი, რეზერვის, რეზერვები -> რეზერვ)
+  const stem = w => { const s = w.replace(/(ების|ებით|ებზე|ებში|ები|ის|ით|ზე|ში|ს|ი|ა|ე|ო)$/, ''); return s.length >= 3 ? s : w; };
+  const toTerms = q => q.toLowerCase().split(/\\s+/).filter(w => /[a-z0-9ა-ჿ]/.test(w)).map(w => GEO.test(w) ? [stem(w)].concat(w.length < 3 ? [] : KA.filter(([k]) => w.indexOf(k) === 0 || k.indexOf(w) === 0).map(x => x[1])) : [w].concat(w.length < 3 ? [] : KA.filter(x => w.indexOf(x[1]) === 0 || x[1].indexOf(w) === 0).map(x => x[0])));
   const KIND = { Tab: 0, 'Sub-tab': 1, Report: 2, Link: 3 };
+  const KIND_KA = { Tab: 'ტაბი', 'Sub-tab': 'ქვეტაბი', Report: 'რეპორტი', Link: 'ბმული' };
+  const wordStart = t => new RegExp('(^|[^a-z0-9ა-ჿ])' + t.replace(/[^a-z0-9ა-ჿ ]/g, ch => '\\\\' + ch));
   const search = q => {
-    const terms = toTerms(q);
+    const terms = toTerms(q).map(alts => alts.map(t => [t, wordStart(t)]));
     if (!terms.length) return [];
     const out = [];
     for (const it of idx) {
       let score = 0, ok = true;
       for (const alts of terms) {
         let best = 9;
-        for (const t of alts) {
-          if (it.low.indexOf(t) === 0) best = Math.min(best, 0);
-          else if (new RegExp('(^|[^a-z0-9])' + t.replace(/[^a-z0-9 ]/g, ''), 'i').test(it.low)) best = Math.min(best, 0);   // any word start = top match, so the kind decides (sub-tab before report)
+        for (const [t, re] of alts) {
+          if (re.test(it.low)) best = 0;   // any word start = top match, so the kind decides (sub-tab before report)
           else if (it.low.indexOf(t) >= 0) best = Math.min(best, 2);
           else if (it.hay.indexOf(t) >= 0) best = Math.min(best, 4);
         }
@@ -3986,11 +4002,13 @@ ${JS_MARK}
     return out.map(x => x[1]);
   };
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+  // highlight the searched words in the shown name (positions first, tags after, so a mark never lands inside another)
   const mark = (name, q) => {
-    const terms = [].concat.apply([], toTerms(q)).filter(t => t.length > 1 || toTerms(q).length === 1);
-    let h = esc(name);
-    terms.forEach(t => { const i = h.toLowerCase().indexOf(esc(t).toLowerCase()); if (i >= 0 && h.slice(0, i).lastIndexOf('<') <= h.slice(0, i).lastIndexOf('>')) h = h.slice(0, i) + '<mark>' + h.slice(i, i + esc(t).length) + '</mark>' + h.slice(i + esc(t).length); });
-    return h;
+    const low = name.toLowerCase(), on = new Array(name.length).fill(false);
+    toTerms(q).forEach(alts => { const t = alts.find(x => x.length > 1 && low.indexOf(x) >= 0); if (t) for (let i = low.indexOf(t), k = 0; k < t.length; k++) on[i + k] = true; });
+    let h = '', open = false;
+    for (let i = 0; i < name.length; i++) { if (on[i] !== open) { h += on[i] ? '<mark>' : '</mark>'; open = on[i]; } h += esc(name[i]); }
+    return h + (open ? '</mark>' : '');
   };
 
   // ---- the dropdown
@@ -4000,11 +4018,12 @@ ${JS_MARK}
   const paint = () => {
     const q = input.value.trim();
     if (!q) { list.hidden = true; return; }
+    if (Date.now() - builtAt > 2000) buildIndex();
     res = search(q);
     on = 0;
-    if (!res.length) { list.innerHTML = '<div class="dash-search-empty">Nothing found for &ldquo;' + esc(q) + '&rdquo; &mdash; try another word (tab, report or table name).</div>'; list.hidden = false; return; }
-    list.innerHTML = res.slice(0, MAX).map((it, i) => '<div class="dash-search-item' + (i === on ? ' on' : '') + '" role="option" data-i="' + i + '"><span class="dash-search-kind">' + it.kind + '</span><span class="dash-search-name">' + mark(it.name, q) + '</span><span class="dash-search-path">' + esc(it.path) + '</span></div>').join('')
-      + (res.length > MAX ? '<div class="dash-search-foot">' + (res.length - MAX) + ' more &mdash; type more to narrow it down</div>' : '');
+    if (!res.length) { list.innerHTML = '<div class="dash-search-empty">' + tr('Nothing found for &ldquo;' + esc(q) + '&rdquo; &mdash; try another word (tab, report or table name).', '&bdquo;' + esc(q) + '&ldquo; ვერ მოიძებნა. სცადეთ სხვა სიტყვა: ტაბის, რეპორტის ან ცხრილის სახელი.') + '</div>'; list.hidden = false; return; }
+    list.innerHTML = res.slice(0, MAX).map((it, i) => '<div class="dash-search-item' + (i === on ? ' on' : '') + '" role="option" data-i="' + i + '"><span class="dash-search-kind">' + tr(it.kind, KIND_KA[it.kind]) + '</span><span class="dash-search-name">' + mark(it.name, q) + '</span><span class="dash-search-path">' + esc(it.path) + '</span></div>').join('')
+      + (res.length > MAX ? '<div class="dash-search-foot">' + tr((res.length - MAX) + ' more &mdash; type more to narrow it down', 'კიდევ ' + (res.length - MAX) + ' შედეგი &mdash; დააზუსტეთ საძიებო სიტყვა') + '</div>' : '');
     list.hidden = false;
   };
   const setOn = i => { const els = list.querySelectorAll('.dash-search-item'); if (!els.length) return; on = (i + els.length) % els.length; els.forEach((e, k) => e.classList.toggle('on', k === on)); els[on].scrollIntoView({ block: 'nearest' }); };

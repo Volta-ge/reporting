@@ -1,0 +1,84 @@
+<div class="page" data-page="cogsrec" id="page-cogsrec" data-i18n-skip>
+<div class="wrap">
+  <style>
+    /* Finance > Sales/COGS Reconciliation (cogsrec/build_cogsrec.py). Scoped to this page; the tables use the shared
+       rpt palette (colour and background always set together). */
+    #page-cogsrec.page .wrap, #page-cogsrec .wrap{max-width:none}
+    #page-cogsrec .cr-intro{font-size:15px;line-height:1.5;margin:0 0 12px;color:var(--text-primary)}
+    #page-cogsrec .cr-sys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+    #page-cogsrec .cr-sys div{background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45}
+    #page-cogsrec .cr-sys b{display:block;font-size:14px}
+    #page-cogsrec .cr-sys small{display:block;font-size:12px;color:var(--text-secondary)}
+    @media (max-width:760px){#page-cogsrec .cr-sys{grid-template-columns:1fr} #page-cogsrec .cr-lab{min-width:0;max-width:100%} #page-cogsrec .cr-lab select{max-width:100%}}
+    #page-cogsrec .cr-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin:0 0 14px}
+    #page-cogsrec .cr-lab{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--text-secondary)}
+    #page-cogsrec .cr-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:7px;overflow:hidden}
+    #page-cogsrec .cr-seg button, #page-cogsrec .cr-btn{font:inherit;font-size:12.5px;font-weight:600;min-height:32px;padding:4px 11px;border:0;background:var(--surface-1);color:var(--text-secondary);cursor:pointer}
+    #page-cogsrec .cr-seg button+button{border-left:1px solid var(--border)}
+    #page-cogsrec .cr-seg button[aria-pressed=true]{background:#1a1a34;color:#c2ff00}
+    #page-cogsrec .cr-btn{border:1px solid var(--border);border-radius:7px}
+    #page-cogsrec select, #page-cogsrec input[type=search]{font:inherit;font-size:13px;min-height:32px;max-width:100%;padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
+    #page-cogsrec input[type=search]{min-width:230px}
+    #page-cogsrec .pf-title{margin:22px 0 6px}
+    #page-cogsrec .cr-lead{font-size:13px;line-height:1.5;margin:0 0 10px;color:var(--text-secondary)}
+    #page-cogsrec .cr-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:0 0 10px}
+    #page-cogsrec table.rpt{table-layout:auto;width:100%}
+    #page-cogsrec table.rpt button.cr-link{font:inherit;font-weight:700;color:inherit;background:transparent;border:0;padding:0;margin:0;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+    #page-cogsrec #crMain{font-size:clamp(11px,1vw,15px)}
+    #page-cogsrec #crMain td{padding:9px clamp(4px,0.7vw,12px)}
+    #page-cogsrec #crMain small{font-size:0.82em;font-weight:600}
+    #page-cogsrec #crWhy{font-size:clamp(11px,0.9vw,13.5px)}
+    #page-cogsrec #crWhy td{padding:7px clamp(4px,0.6vw,10px)}
+    #page-cogsrec #crWhy td:first-child{width:19%;white-space:normal}
+    #page-cogsrec #crWhy td.cr-txt{width:35%;text-align:left;white-space:normal;line-height:1.4}
+    #page-cogsrec #crWhy tr.rpt-colhead td{white-space:normal;vertical-align:bottom}
+    #page-cogsrec #crWhy tr.rpt-colhead:nth-child(2) td{width:auto;text-align:right}
+    #page-cogsrec #crWhy tr.rpt-colhead td.cr-grp{text-align:center;border-bottom:1px solid #c2ff00}
+    #page-cogsrec #crWhy td.cr-sep{border-left:2px solid #8d8dad}
+    #page-cogsrec #crMonths{font-size:clamp(9px,0.8vw,12.5px)}
+    #page-cogsrec #crMonths td{padding:5px clamp(2px,0.35vw,7px);white-space:nowrap}
+    #page-cogsrec #crMonths td:first-child{white-space:normal;min-width:120px}
+    #page-cogsrec #crMonths tr.cr-sub td:first-child{padding-left:26px}
+    #page-cogsrec #crMonths tr.cr-sub td[data-cell]{cursor:pointer}
+    #page-cogsrec #crMonths tr.cr-sub td[data-cell]:hover{outline:2px solid #1a1a34;outline-offset:-2px}
+    #page-cogsrec #crOpen{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 10px;padding:7px 12px;border-radius:9px;background:#1a1a34;color:#fff;font-size:13px;width:fit-content;max-width:calc(100% - 140px);box-shadow:0 2px 10px rgba(0,0,0,.25)}
+    #page-cogsrec #crOpen[hidden]{display:none}
+    #page-cogsrec #crOpen .cr-btn{background:#c2ff00;color:#1a1a34;border-color:#c2ff00}
+    #page-cogsrec table.rpt td.cr-on, #page-cogsrec table.rpt button.cr-link.cr-on{background:#1a1a34 !important;color:#c2ff00 !important;border-radius:4px;padding-left:5px;padding-right:5px}
+    #page-cogsrec #crList{font-size:clamp(9px,0.78vw,12.5px)}
+    #page-cogsrec #crList td{padding-left:clamp(2px,0.32vw,7px);padding-right:clamp(2px,0.32vw,7px)}
+    #page-cogsrec #crList tr.rpt-colhead td{white-space:normal;vertical-align:bottom;line-height:1.3;text-align:right}
+    #page-cogsrec #crList tr.rpt-colhead td.cr-left, #page-cogsrec #crList td.cr-left{text-align:left;white-space:normal}
+    #page-cogsrec #crList tr.rpt-colhead td.cr-grp{text-align:center;border-bottom:1px solid #c2ff00}
+    #page-cogsrec #crList td.cr-sep{border-left:2px solid #8d8dad}
+    #page-cogsrec #crList td.cr-nw{white-space:nowrap}
+    #page-cogsrec #crList tr[data-tree]{cursor:pointer}
+    #page-cogsrec #crList td.cr-l2{padding-left:24px}
+    #page-cogsrec #crList td.cr-l3{padding-left:46px}
+    #page-cogsrec .cr-pager{display:flex;gap:10px;align-items:center;margin:8px 0;font-size:12.5px;color:var(--text-secondary)}
+    #page-cogsrec .cr-tag{display:inline-block;font-size:0.86em;font-weight:700;border:1px solid currentColor;border-radius:9px;padding:0 7px;margin-left:5px}
+    #page-cogsrec .cr-how{border:1px solid var(--border);border-radius:10px;background:var(--surface-1);color:var(--text-primary);padding:10px 14px;margin:18px 0 6px;font-size:13px;line-height:1.55}
+    #page-cogsrec .cr-how summary{cursor:pointer;font-weight:700}
+    #page-cogsrec .cr-how li{margin:5px 0}
+  </style>
+  <p class="section-title" id="crTitle">გაყიდვებისა და თვითღირებულების შეჯერება</p>
+  <p class="cr-intro" id="crNote"></p>
+  <div class="cr-sys" id="crSys"></div>
+  <div class="cr-ctl" id="crCtl"></div>
+  <p class="pf-title" id="crMainTitle">მთავარი შედეგი</p>
+  <div class="report-card"><div class="report-scroll"><table class="rpt" id="crMain"><tbody></tbody></table></div></div>
+  <p class="pf-title" id="crWhyTitle">რატომ არ ემთხვევა</p>
+  <p class="cr-lead" id="crWhyLead"></p>
+  <div class="report-card"><div class="report-scroll"><table class="rpt" id="crWhy"><tbody></tbody></table></div></div>
+  <p class="pf-title" id="crMonthsTitle">თვეების მიხედვით</p>
+  <p class="cr-lead" id="crMonthsLead"></p>
+  <div class="report-card"><div class="report-scroll"><table class="rpt" id="crMonths"><tbody></tbody></table></div></div>
+  <p class="pf-title" id="crListTitle">განაცხადების სია</p>
+  <p class="cr-lead" id="crListLead"></p>
+  <div class="cr-bar" id="crBar"></div>
+  <div id="crOpen" hidden></div>
+  <div class="report-card"><div class="report-scroll"><table class="rpt" id="crList"><tbody></tbody></table></div></div>
+  <div class="cr-pager" id="crPager"></div>
+  <details class="cr-how"><summary id="crHowTitle"></summary><ul id="crHow"></ul></details>
+</div>
+</div>

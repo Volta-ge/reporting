@@ -194,6 +194,7 @@
     paintSw();
   }
   window.voltaSetLang = setLang;
+  window.voltaKa = function (s) { return KA && typeof KA === 'object' ? look(s) : null; };   // English text -> Georgian (the dashboard search)
   // Georgian pages stay hidden until the dictionary is unpacked and applied (a few ms), so English never flashes;
   // a 3 s safety net shows the page whatever happens.
   var held = LANG === 'ka';

@@ -348,7 +348,7 @@ const drillJs = String.raw`${DRILL_MARK}
   const css = document.createElement('style');
   css.textContent = 'table.sm-table tr.sm-row.sm-drillable td:first-child{cursor:pointer}'
     + 'table.sm-table tr.sm-row td:first-child .sm-caret,table.sm-table tr.sm-drill td:first-child .sm-caret{display:inline-block;width:14px;color:var(--rpt-muted)}'
-    + 'table.sm-table tr.sm-drill td{background:var(--surface-1);color:var(--rpt-ink);font-size:12px}'
+    + 'table.sm-table tr.sm-drill td{background:var(--rpt-green-bg);color:var(--rpt-ink);font-size:12px}'
     + 'table.sm-table tr.sm-drill-1 td:first-child{padding-left:22px;cursor:pointer;white-space:normal;min-width:260px}'
     + 'table.sm-table tr.sm-drill-2 td{background:var(--rpt-plain-bg);color:var(--rpt-ink)}'
     + 'table.sm-table tr.sm-drill-2 td:first-child{padding-left:44px}'
@@ -489,6 +489,48 @@ ${DRILL_END}
 `;
 must('// ---- top-level page nav (grows as more reports get added) ----', 'nav handler (drill)');
 html = html.replace('// ---- top-level page nav (grows as more reports get added) ----', drillJs + '// ---- top-level page nav (grows as more reports get added) ----');
+
+// ---------- 7. Sales Monthly returns switch (user, 2026-12-18) ----------
+// "ცალკე გადასართველი ფილტრი დაამატე დაბრუნებების ჩათვლით და დაბრუნებების გარეშე. დეფოლტად იყოს დაბრუნებების ჩათვლით".
+// SALES_JSON.salesMonthlyStats = with returns (default), SALES_JSON.salesMonthlyStatsNR = without (build_sales.js /
+// NewDbReport::salesAnalyze); the drill lines carry the returned units (l[10]) and are cut pro rata the same way.
+// Re-inserted on every run (marker block, like the drill-down), so edits here always reach the page.
+const RET_MARK = '/* ---------- Sales Monthly returns switch ---------- */';
+const RET_END = '/* ---------- /Sales Monthly returns switch ---------- */';
+for (;;) {
+  const a = html.indexOf(RET_MARK);
+  if (a < 0) break;
+  const b = html.indexOf(RET_END, a); if (b < 0) throw new Error('returns block end missing');
+  html = html.slice(0, a) + html.slice(b + RET_END.length);
+}
+const retJs = String.raw`${RET_MARK}
+(function () {
+  const NR = SALES_JSON.salesMonthlyStatsNR, deal = document.getElementById('salesMonthlyDealTypeNav');
+  if (!NR || !deal || typeof salesMonthlyStats === 'undefined') return;
+  const WITH = { all: salesMonthlyStats.all, installment: salesMonthlyStats.installment, single: salesMonthlyStats.single };
+  const D = SALES_JSON.drill, LINES_WITH = D ? D.lines : null;
+  let linesNR = null;
+  const nrLines = () => linesNR || (linesNR = LINES_WITH.filter(l => l[8] - (l[10] || 0) > 0).map(l => {
+    const r = l[10] || 0; if (!r) return l;
+    const k = (l[8] - r) / l[8];
+    return [l[0], l[1], l[2], l[3], l[4], l[5], l[6] * k, l[7] * k, l[8] - r, l[9] * k, 0];
+  }));
+  deal.style.display = 'inline-flex'; deal.style.marginRight = '18px';
+  deal.insertAdjacentHTML('afterend', '<div class="page-nav" id="salesMonthlyReturnsNav" style="margin-bottom:-8px;display:inline-flex">'
+    + '<button data-ret="with" class="active">With returns</button><button data-ret="without">Without returns</button></div>'
+    + '<p class="note" id="salesMonthlyReturnsNote" style="margin-top:14px">With returns: every sale, including orders cancelled after signing and items returned or cancelled later. Without returns: these are taken off &ndash; orders cancelled after signing, single payments cancelled on the site, lines returned or cancelled in logistics, and cancelled quantities. The old database (January&ndash;August) holds only active sales, so there both views show the same figures.</p>');
+  document.querySelectorAll('#salesMonthlyReturnsNav button').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('#salesMonthlyReturnsNav button').forEach(b => b.classList.toggle('active', b === btn));
+    const without = btn.getAttribute('data-ret') === 'without';
+    Object.assign(salesMonthlyStats, without ? NR : WITH);
+    if (D) D.lines = without ? nrLines() : LINES_WITH;
+    renderSalesMonthlyForDealType();
+  }));
+})();
+${RET_END}
+`;
+must('// ---- top-level page nav (grows as more reports get added) ----', 'nav handler (returns)');
+html = html.replace('// ---- top-level page nav (grows as more reports get added) ----', retJs + '// ---- top-level page nav (grows as more reports get added) ----');
 
 fs.writeFileSync(htmlPath, html);
 const m = html.match(/<script>([\s\S]*)<\/script>/);

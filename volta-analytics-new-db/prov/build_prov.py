@@ -36,7 +36,15 @@ for p in fresh["points"]:
     if (today - datetime.date.fromisoformat(p["d"])).days >= GRACE:
         frozen["points"][p["d"]] = p
         pinned.append(p["d"])
-if pinned:
+# closed months pinned before the forecast existed get their movement table once (the pinned figures stay as they are)
+# the same for the accrued penalty (a CRM month-end record, shown outside the balance)
+fill = {p["d"]: p for p in fresh["points"]}
+filled = [(d, k) for d, p in frozen["points"].items() for k in ("flow", "pen", "cur") if not p.get(k) and fill.get(d, {}).get(k)]
+for d, k in filled:
+    frozen["points"][d][k] = fill[d][k]
+if filled:
+    print("movement / penalty / not-overdue added to pinned", len(filled))
+if pinned or filled:
     frozen["points"] = dict(sorted(frozen["points"].items()))
     frozen["frozenThrough"] = max(frozen["points"])
     frozen["rates"] = fresh["rates"]

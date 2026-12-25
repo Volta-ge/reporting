@@ -58,6 +58,9 @@ restr = defaultdict(list)                  # loan -> [(decided day, decided_at, 
 for r in tsv('restr.tsv'):
     prev = [(dn(x['schedule_date']), float(x['schedule_amount'])) for x in json.loads(r['previous_schedule'] or '[]')]
     restr[int(r['installment_id'])].append((dn(r['decided_at']), r['decided_at'], prev))
+penBy = defaultdict(dict)                  # snapshot date -> {loan: accrued unpaid penalty}; never part of the balance
+for r in tsv('pen.tsv'):
+    penBy[r['snapshot_date']][int(r['order_id'])] = float(r['penalty'])
 restr_days = defaultdict(list)             # every restructuring date (CRM + legacy) for the Art. 4(7) rule
 for lid, rs in restr.items(): restr_days[lid] += [d for d, _, _ in rs]
 legacy = (HERE.parent / 'coll_restr_legacy.tsv').read_text(encoding='utf-8').splitlines()   # frozen legacy restructurings (Restructured Installments tab)
@@ -135,6 +138,9 @@ for i, P in enumerate(POINTS):
         bal, pri, dpd, rflag = L['pts'][i]
         a = agg[band(dpd)]; a['n'] += 1; a['bal'] += bal; a['pri'] += pri
         tot['n'] += 1; tot['bal'] += bal; tot['pri'] += pri
+    # loans with nothing overdue on that day (days past due = 0): the Portfolio Analyze bucket table splits 0-30 by it
+    nd = [L['pts'][i] for _, L in live if not L['pts'][i][2]]
+    cur = [len(nd), round(sum(x[0] for x in nd), 2), round(sum(x[1] for x in nd), 2)]
     byCol = {}
     for col, RT in RATES.items():
         per = {}
@@ -172,7 +178,34 @@ for i, P in enumerate(POINTS):
     dis = [0, 0.0, 0.0]
     for L in loans.values():
         if not L['cancelled'] and lo < L['disb'] <= hi: dis[0] += 1; dis[1] += L['contract']; dis[2] += L['price']
-    res.append(dict(d=P, live=(P == TODAY), disb=[dis[0], round(dis[1], 2), round(dis[2], 2)], bands={k: [v['n'], round(v['bal'], 2), round(v['pri'], 2)] for k, v in agg.items()},
+    # movement between DPD bands from the previous month-end, the input of the 2027 forecast (2026-12-24):
+    # m[base][from][to] = balance at this month-end of loans that sat in band `from` a month earlier (repaid / closed loans
+    # drop out); a loan written off in between counts as if it had stayed on the book one more month, because the forecast
+    # assumes no write-offs. nw = balance at this month-end of the loans disbursed during the month (later-cancelled ones too:
+    # they are on the book now and leave next month as closed). base: 0 gross, 1 principal
+    flow = None
+    if i and not (P == TODAY):
+        M = [[[0.0] * len(BANDS) for _ in BANDS] for _ in (0, 1)]; base = [[0.0] * len(BANDS) for _ in (0, 1)]; nw = [0.0, 0.0]
+        for L in loans.values():
+            if i - 1 in L['pts']:
+                bal0, pri0, dpd0, _ = L['pts'][i - 1]; a = BANDS.index(band(dpd0))
+                base[0][a] += bal0; base[1][a] += pri0
+                if i in L['pts']:
+                    bal, pri, dpd, _ = L['pts'][i]; c = BANDS.index(band(dpd)); M[0][a][c] += bal; M[1][a][c] += pri
+                elif L['wo'] and L['closed'] is not None and lo < L['closed'] <= hi:
+                    c = BANDS.index(band(dpd0 + hi - lo)); M[0][a][c] += bal0; M[1][a][c] += pri0
+            if lo < L['disb'] <= hi and i in L['pts']:
+                nw[0] += L['pts'][i][0]; nw[1] += L['pts'][i][1]
+        flow = dict(m=[[[round(v) for v in row] for row in M[b]] for b in (0, 1)], b=[[round(v) for v in base[b]] for b in (0, 1)], nw=[round(v) for v in nw])
+    snap = TODAY if P == TODAY else (date.fromisoformat(P) + timedelta(days=1)).isoformat()
+    pen = None
+    if snap in penBy:
+        pen = dict(n=0, total=0.0, bands={k: 0.0 for k in BANDS})
+        for lid, L in live:
+            v = penBy[snap].get(lid, 0.0)
+            if v: pen['n'] += 1; pen['total'] += v; pen['bands'][band(L['pts'][i][2])] += v
+        pen = dict(n=pen['n'], total=round(pen['total'], 2), bands={k: round(v, 2) for k, v in pen['bands'].items()})
+    res.append(dict(d=P, cur=cur, pen=pen, flow=flow, live=(P == TODAY), disb=[dis[0], round(dis[1], 2), round(dis[2], 2)], bands={k: [v['n'], round(v['bal'], 2), round(v['pri'], 2)] for k, v in agg.items()},
                     total=[tot['n'], round(tot['bal'], 2), round(tot['pri'], 2)], cols=byCol,
                     wo=[wo['n'], round(wo['bal'], 2), round(wo['pri'], 2)], rec=[round(rec[0], 2), round(rec[1], 2)]))
 

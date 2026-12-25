@@ -81,8 +81,16 @@ if (!isset($config['voltastoredb'])) {
             }
             ob_implicit_flush(true);
 
-            $cached = $report->buildStreaming($end, function (string $key, ?array $payload, ?string $error) use (&$html, $setConst, $jsFlags, &$streamErrors) {
+            $cached = $report->buildStreaming($end, function (string $key, ?array $payload, ?string $error) use (&$html, $setConst, $jsFlags, &$streamErrors, $report) {
                 if ($key === 'core') {
+                    // Sales Analyze > Signed, Not Active: live too (a callback, so a `$1` in a product name stays text); on an
+                    // error the tab keeps its committed rows and says as of when they are
+                    try {
+                        $signed = json_encode($report->signedNotActive(), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                        $html = preg_replace_callback('/^const SIGNED_JSON = .*;\r?$/m', static fn () => 'const SIGNED_JSON = ' . $signed . ';', $html, 1);
+                    } catch (\Throwable $e) {
+                        $streamErrors['signed'] = $e->getMessage();
+                    }
                     // $payload is ['report'=>..., 'sales'=>..., 'logistics'=>...] — substitute into the
                     // shell and send it; the 5 slower groups below still carry their committed numbers.
                     $setConst($html, 'REPORT_JSON', $payload['report']);

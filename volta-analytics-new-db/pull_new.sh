@@ -110,17 +110,25 @@ Q "SELECT DATE(p.payment_date) d, $SEG seg, ROUND(SUM(p.amount),2) dp
 # id (e.g. order 56106 -> vendor_price 56106.00 on a 629 GEL sale) instead of a real price, inflating COGS
 # by ~112,638 GEL for that one month alone. Treat vendor_price as unset whenever it equals the order id or
 # order_item id (the CASE below) rather than as a real, if absurd, cost.
+# Returns (2026-12-18, user: a switch on Sales Monthly "with returns" (default) / "without returns"): the lines also carry
+# ost (crm_order_status) and ret_qty = how many units of the line were given back / cancelled: the whole line when the
+# order was cancelled after signing (status 18 -- these orders are pulled too, ONLY Sales Monthly uses them, every other
+# tab drops them in build_sales.js), a single-payment order cancelled on the site (Bagisto status 'canceled', e.g. a
+# Keepz card payment that never went through) or a line the logistics module marks returned / cancelled (90 / 99);
+# otherwise the cancelled quantity of the line itself (order_items.qty_canceled).
+RET_QTY="CASE WHEN o.crm_order_status=18 OR (o.crm_order_status=99 AND o.status='canceled') OR lf.status IN (90,99) THEN oi.qty_ordered ELSE LEAST(COALESCE(oi.qty_canceled,0),oi.qty_ordered) END"
 Q "SELECT DATE_FORMAT(COALESCE(o.crm_creator_date,o.created_at),'%Y-%m') period, DATE(COALESCE(o.crm_creator_date,o.created_at)) d, o.id order_id, oi.product_id, oi.qty_ordered qty, oi.base_total sales,
    CASE WHEN o.crm_order_status=99 THEN 'single' ELSE 'installment' END deal_type, COALESCE(ao.admin_name,'') brand, pf.sku, pf.name product_name, (EXISTS (SELECT 1 FROM product_attribute_values pk JOIN attribute_options aok ON aok.id=pk.integer_value AND aok.admin_name='KARCHER GEORGIA' WHERE pk.product_id=oi.product_id AND pk.attribute_id=25)) is_karcher_item, (SELECT MAX(sp.float_value) FROM product_attribute_values sp WHERE sp.product_id=oi.product_id AND sp.attribute_id=(SELECT id FROM attributes WHERE code='special_price') AND sp.float_value>0) special, REPLACE(REPLACE(oi.name,'\t',' '),'\n',' ') item_name,
    o.crm_creator_date creator_date,
    (EXISTS (SELECT 1 FROM order_items oi2 JOIN product_attribute_values pb2 ON pb2.product_id=oi2.product_id AND pb2.attribute_id=25 JOIN attribute_options ao2 ON ao2.id=pb2.integer_value AND ao2.admin_name='KARCHER GEORGIA' WHERE oi2.order_id=o.id)) is_karcher,
-   COALESCE(CASE WHEN lf.vendor_price>0 AND lf.vendor_price<>o.id AND lf.vendor_price<>oi.id THEN lf.vendor_price END, (SELECT MAX(pv.price) FROM crm_product_vendors pv WHERE pv.product_id=oi.product_id AND pv.vendor_id=lf.vendor_id AND pv.price>0), (SELECT MAX(pa.float_value) FROM product_attribute_values pa WHERE pa.product_id=oi.product_id AND pa.attribute_id=(SELECT id FROM attributes WHERE code='cost') AND pa.float_value>0)) cost
+   COALESCE(CASE WHEN lf.vendor_price>0 AND lf.vendor_price<>o.id AND lf.vendor_price<>oi.id THEN lf.vendor_price END, (SELECT MAX(pv.price) FROM crm_product_vendors pv WHERE pv.product_id=oi.product_id AND pv.vendor_id=lf.vendor_id AND pv.price>0), (SELECT MAX(pa.float_value) FROM product_attribute_values pa WHERE pa.product_id=oi.product_id AND pa.attribute_id=(SELECT id FROM attributes WHERE code='cost') AND pa.float_value>0)) cost,
+   o.crm_order_status ost, $RET_QTY ret_qty
    FROM orders o JOIN order_items oi ON oi.order_id=o.id
    LEFT JOIN product_flat pf ON pf.product_id=oi.product_id AND pf.locale='ka_GE'
    LEFT JOIN product_attribute_values pb ON pb.product_id=oi.product_id AND pb.attribute_id=25
    LEFT JOIN attribute_options ao ON ao.id=pb.integer_value
    LEFT JOIN crm_line_fulfillment lf ON lf.order_item_id=oi.id
-   WHERE o.crm_order_status IN (5,99) AND COALESCE(o.crm_creator_date,o.created_at) >= '$CUTOVER' AND DATE(COALESCE(o.crm_creator_date,o.created_at)) <= '$END'
+   WHERE o.crm_order_status IN (5,99,18) AND COALESCE(o.crm_creator_date,o.created_at) >= '$CUTOVER' AND DATE(COALESCE(o.crm_creator_date,o.created_at)) <= '$END'
    ORDER BY d, o.id;" > "$S/new_sales_lines.tsv"
 
 # category tree + product links (for the mapping-sheet classifier) — the catalog grows, so refresh these too

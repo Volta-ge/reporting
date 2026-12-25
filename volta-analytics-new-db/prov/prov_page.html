@@ -1,60 +1,102 @@
 <div class="page" data-page="provnbg" id="page-provnbg" data-i18n-skip>
 <div class="wrap">
   <style>
-    /* Portfolio > Provision Statement NBG (prov/build_prov.py). Scoped to this page; fixed spreadsheet palette, colour and background always set together. */
+    /* Portfolio > Provision Statement NBG (prov/build_prov.py). Scoped to this page; fixed spreadsheet palette, colour and background always set together.
+       One meaning per colour: blue column = the current month, yellow cell = can be edited, lilac = the months of the average, lime = the result line. */
     #page-provnbg.page .wrap, #page-provnbg .wrap{max-width:none}
-    #page-provnbg .pv-top{display:flex;gap:14px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
-    #page-provnbg .pv-h1{font-size:clamp(17px,1.4vw,22px);font-weight:700;margin:0 0 4px;color:var(--text-primary)}
-    #page-provnbg .pv-sub{color:var(--text-secondary);font-size:13.5px;margin:0;max-width:1100px}
-    #page-provnbg .pv-sw{display:flex;gap:6px}
-    #page-provnbg .pv-sw button{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:5px 13px;border-radius:18px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary);cursor:pointer}
-    #page-provnbg .pv-sw button[aria-pressed=true]{background:#1a1a34;color:#c2ff00;border-color:#1a1a34}
-    #page-provnbg .pv-ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end;margin:0 0 6px}
+    #page-provnbg .pv-h1{font-size:clamp(18px,1.5vw,24px);font-weight:700;margin:0 0 6px;color:var(--text-primary)}
+    #page-provnbg .pv-sub{color:var(--text-secondary);font-size:14px;line-height:1.55;margin:0 0 14px;max-width:1150px}
+    #page-provnbg .pv-chain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px;margin:0 0 16px}
+    #page-provnbg .pv-step{position:relative;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);border-top:4px solid #c2ff00;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+    #page-provnbg .pv-step:not(:last-child)::after{content:'→';position:absolute;right:-22px;top:50%;transform:translateY(-50%);font-size:19px;font-weight:700;color:var(--text-secondary)}
+    #page-provnbg .pv-step h4{margin:0;font-size:14.5px;font-weight:700;color:var(--text-primary)}
+    #page-provnbg .pv-step p{margin:0;font-size:12.5px;line-height:1.45;color:var(--text-secondary);flex:1}
+    #page-provnbg .pv-step dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:baseline}
+    #page-provnbg .pv-step dt{font-size:12px;white-space:nowrap;color:var(--text-secondary);margin:0}
+    #page-provnbg .pv-step dd{margin:0;text-align:right;font-size:clamp(14px,1.15vw,18px);font-weight:700;font-variant-numeric:tabular-nums;color:var(--text-primary);white-space:nowrap}
+    #page-provnbg .pv-step dd small{display:block;font-size:12px;font-weight:400;color:var(--text-secondary)}
+    #page-provnbg .tab-toc-links a{display:block;white-space:normal;margin:0;padding:3px 0;font-size:13px;line-height:1.4}
+    #page-provnbg .tab-toc-title{margin-bottom:5px;font-size:13.5px}
+    #page-provnbg .pv-tt .tab-top{float:none;white-space:nowrap}
+    #page-provnbg .pv-ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end;margin:0 0 8px}
     #page-provnbg .pv-lab{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:var(--text-secondary)}
-    #page-provnbg .pv-seg{display:inline-flex;flex-wrap:wrap;border:1px solid #1a1a34;border-radius:7px;overflow:hidden}
-    #page-provnbg .pv-seg button{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border:none;border-right:1px solid #1a1a34;background:var(--surface-1);color:var(--text-primary);cursor:pointer;min-height:40px}
+    #page-provnbg .pv-lab[hidden]{display:none}
+    #page-provnbg .pv-seg{display:inline-flex;align-self:flex-start;flex-wrap:wrap;border:1px solid #1a1a34;border-radius:7px;overflow:hidden}
+    #page-provnbg .pv-seg button{font:inherit;font-size:13.5px;font-weight:600;padding:7px 13px;border:none;border-right:1px solid #1a1a34;background:var(--surface-1);color:var(--text-primary);cursor:pointer;min-height:36px}
     #page-provnbg .pv-seg button:last-child{border-right:none}
     #page-provnbg .pv-seg button[aria-pressed=true]{background:#1a1a34;color:#c2ff00}
     #page-provnbg .pv-hint{font-size:12.5px;color:var(--text-muted);font-weight:400}
-    #page-provnbg .pv-xbtn{font:inherit;font-size:14px;font-weight:700;padding:8px 16px;border:1px solid #1a1a34;border-radius:7px;background:#1a1a34;color:#c2ff00;cursor:pointer;min-height:40px;margin-left:auto}
+    #page-provnbg .pv-xbtn{font:inherit;font-size:13.5px;font-weight:700;padding:7px 15px;border:1px solid #1a1a34;border-radius:7px;background:#1a1a34;color:#c2ff00;cursor:pointer;min-height:36px}
+    #page-provnbg #pvXls{margin-left:auto}
     #page-provnbg .pv-xbtn:disabled{opacity:.6}
-    #page-provnbg .pv-tt{font-weight:700;font-size:clamp(15px,1.1vw,18px);margin:22px 0 2px;color:var(--text-primary)}
-    #page-provnbg .pv-ti{font-size:13.5px;color:var(--text-secondary);margin:0 0 8px;max-width:1150px}
-    #page-provnbg .pv-unit{font-size:12.5px;color:var(--text-muted);font-weight:400}
+    #page-provnbg .pv-key{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;font-size:12.5px;color:var(--text-secondary)}
+    #page-provnbg .pv-key i{display:inline-block;width:14px;height:14px;border:1px solid #8d8dad;border-radius:3px;vertical-align:-2px;margin-right:6px}
+    #page-provnbg .pv-part{margin:30px 0 0;padding:10px 16px;background:#1a1a34;color:#fff;border-radius:9px;font-size:clamp(15px,1.2vw,19px);font-weight:700}
+    #page-provnbg .pv-part span{color:#c2ff00}
+    #page-provnbg .pv-part small{display:block;font-size:13px;font-weight:400;color:#dcdcea;margin-top:3px}
+    #page-provnbg .pv-th{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;align-items:center;margin:22px 0 4px;scroll-margin-top:12px}
+    #page-provnbg .pv-tt{font-weight:700;font-size:clamp(15px,1.1vw,18px);margin:0;color:var(--text-primary)}
+    #page-provnbg .pv-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    #page-provnbg .pv-ti{font-size:13.5px;line-height:1.5;color:var(--text-secondary);margin:0 0 9px;max-width:1150px}
+    #page-provnbg .pv-scroll{overflow-x:auto}
     #page-provnbg table.st{border-collapse:collapse;width:100%;table-layout:fixed;font-size:clamp(11px,.93vw,16.5px)}
-    #page-provnbg table.st col.c0{width:18.5%}
+    #page-provnbg table.st col.c0{width:21%}
     #page-provnbg table.st td{padding:6px clamp(2px,.3vw,8px);border:1px solid #d4d4de;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:#1a1a34;background:#fff;overflow:hidden}
-    #page-provnbg table.st td:first-child{text-align:left;white-space:normal;font-size:.9em;line-height:1.35}
-    #page-provnbg table.st td .code{display:inline-block;min-width:2.4em;font-weight:700;color:#5a5a75}
-    #page-provnbg table.st td .fx{display:block;font-size:.86em;color:#5a5a75;font-style:italic}
+    #page-provnbg table.st td:first-child{text-align:left;white-space:normal;font-size:.92em;line-height:1.35}
+    #page-provnbg table.st td .code{display:inline-block;min-width:2.5em;font-weight:700;color:#5a5a75}
+    #page-provnbg table.st td .fx{display:block;font-size:.88em;color:#5a5a75;font-weight:400}
+    #page-provnbg table.st td .p{display:block;font-size:.84em;color:#5a5a75;font-weight:400}
     #page-provnbg table.st tr.head td{background:#2b2b4f;color:#fff;font-weight:700;border-color:#2b2b4f;white-space:normal;line-height:1.2}
-    #page-provnbg table.st tr.head td.live{background:#6b5410;color:#fff}
+    #page-provnbg table.st tr.head td.live{background:#2f6690;color:#fff}
+    #page-provnbg table.st tr.head td.win{background:#5d5a9c;color:#fff}
     #page-provnbg table.st tr.grp td{background:#e9e9f1;color:#1a1a34;font-weight:700;text-align:left}
-    #page-provnbg table.st tr.tot td{background:#c2ff00;color:#1a1a34;font-weight:700}
-    #page-provnbg table.st tr.tot td .code,#page-provnbg table.st tr.tot td .fx{color:#1a1a34}
+    #page-provnbg table.st td.live{background:#e3f0fa;color:#1a1a34}
+    #page-provnbg table.st td.win{background:#eceafa;color:#1a1a34}
     #page-provnbg table.st tr.key td{background:#f5ffd6;color:#1a1a34;font-weight:700}
-    #page-provnbg table.st tr.pc td{background:#fff;color:#1a1a34;font-style:italic}
-    #page-provnbg table.st td.live{background:#fff6d6;color:#1a1a34}
-    #page-provnbg table.st tr.tot td.live{background:#d9f56a;color:#1a1a34}
+    #page-provnbg table.st tr.key td.live{background:#e3f0fa;color:#1a1a34}
+    #page-provnbg table.st tr.tot td{background:#c2ff00;color:#1a1a34;font-weight:700}
+    #page-provnbg table.st tr.tot td .code,#page-provnbg table.st tr.tot td .fx,#page-provnbg table.st tr.tot td .p{color:#1a1a34}
+    #page-provnbg table.st tr.cmp td{font-size:.92em}
+    #page-provnbg table.st tr.cmp td:first-child{padding-left:32px}
     #page-provnbg table.st td.ytd{border-left:3px solid #1a1a34;font-weight:700}
-    #page-provnbg .pv-legend{font-size:13px;color:var(--text-muted);margin:8px 0 0}
-    #page-provnbg .pv-method{background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:14px 18px;font-size:13.5px;color:var(--text-secondary);line-height:1.65;max-width:1300px}
+    #page-provnbg table.st td.ed{background:#fff3b0;color:#1a1a34;padding:2px}
+    #page-provnbg input[data-fck]{font:inherit;width:100%;min-width:0;box-sizing:border-box;text-align:right;border:1px solid transparent;border-radius:4px;padding:4px 2px;background:#fff3b0;color:#1a1a34;font-variant-numeric:tabular-nums}
+    #page-provnbg input[data-fck]:hover,#page-provnbg input[data-fck]:focus{border-color:#1a1a34;background:#fffbe0;color:#1a1a34}
+    #page-provnbg input[data-fck].edited{background:#ffc94d;color:#1a1a34;font-weight:700}
+    #page-provnbg table.st td.bad{background:#ffd9d4;color:#8a1c10}
+    #page-provnbg .pv-legend{font-size:13px;line-height:1.5;color:var(--text-secondary);margin:9px 0 0;max-width:1150px}
+    #page-provnbg .pv-method{font-size:13.5px;color:var(--text-secondary);line-height:1.65}
     #page-provnbg .pv-method b{color:var(--text-primary)}
-    @media(max-width:900px){#page-provnbg table.st col.c0{width:30%}}
+    #page-provnbg .pv-method ul{margin:10px 0 0;padding-left:20px;max-width:1200px}
+    #page-provnbg .pv-method li{margin:0 0 7px}
+    @media(max-width:1300px){
+      #page-provnbg .pv-step dt{white-space:normal}
+      #page-provnbg table.st{font-size:10.5px}
+      #page-provnbg table.st col.c0{width:17%}
+    }
+    @media(max-width:1080px){
+      #page-provnbg .pv-chain{grid-template-columns:1fr;gap:24px}
+      #page-provnbg .pv-step:not(:last-child)::after{content:'↓';right:auto;left:50%;top:auto;bottom:-24px;transform:translateX(-50%)}
+      #page-provnbg #pvXls{margin-left:0}
+      #page-provnbg table.st{min-width:1120px;font-size:11px}
+      #page-provnbg table.st td:first-child{position:sticky;left:0;z-index:1}
+      #page-provnbg table.st tr.grp td:first-child{position:static}
+    }
   </style>
   <p class="section-title">Provision Statement NBG</p>
-  <div class="pv-top"><div><p class="pv-h1" data-pvi="title"></p><p class="pv-sub" data-pvi="sub"></p></div>
-    <div class="pv-sw"><button type="button" data-pvlang="ka">ქართ</button><button type="button" data-pvlang="en">ENG</button></div></div>
-  <div class="banner" id="pvBanner"></div>
+  <div class="pv-sw" hidden><button type="button" data-pvlang="ka">ქართ</button><button type="button" data-pvlang="en">ENG</button></div>
+  <p class="pv-h1" data-pvi="title"></p>
+  <p class="pv-sub" id="pvSub"></p>
+  <div class="pv-chain" id="pvChain"></div>
+  <div class="tab-toc" id="tabToc-provnbg"></div>
   <div class="pv-ctl">
-    <div class="pv-lab"><span data-pvi="colL"></span><span class="pv-seg" id="pvColSeg"><button type="button" data-c="secured" data-pvi="cSecured"></button><button type="button" data-c="unsec" data-pvi="cUnsec"></button><button type="button" data-c="blank" data-pvi="cBlank"></button></span><span class="pv-hint" data-pvi="colHint"></span></div>
-    <div class="pv-lab"><span data-pvi="baseL"></span><span class="pv-seg" id="pvBaseSeg"><button type="button" data-b="1" data-pvi="baseP"></button><button type="button" data-b="0" data-pvi="baseG"></button></span><span class="pv-hint" data-pvi="baseHint"></span></div>
-    <div class="pv-lab"><span data-pvi="yearL"></span><span class="pv-seg" id="pvYearSeg"></span></div>
-    <button class="pv-xbtn" id="pvXls" type="button" data-pvi="xls"></button>
+    <div class="pv-lab"><span data-pvi="colL"></span><span class="pv-seg" id="pvColSeg"><button type="button" data-c="blank" data-pvi="cBlank"></button><button type="button" data-c="unsec" data-pvi="cUnsec"></button><button type="button" data-c="secured" data-pvi="cSecured"></button></span><span class="pv-hint" data-pvi="colHint"></span></div>
+    <div class="pv-lab" id="pvYearBox"><span data-pvi="yearL"></span><span class="pv-seg" id="pvYearSeg"></span></div>
+    <button class="pv-xbtn" id="pvXls" type="button">⇩ Excel</button>
   </div>
+  <p class="pv-key" id="pvKey"></p>
   <div id="pvTables"></div>
-  <p class="pv-legend" id="pvLegend"></p>
-  <p class="pv-tt" data-pvi="mH"></p>
-  <div class="pv-method" id="pvMethod"></div>
+  <div id="pvFc"></div>
+  <div id="pvMore"></div>
 </div>
 </div>

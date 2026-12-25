@@ -1152,6 +1152,7 @@
 "Procuring": "შესყიდვის პროცესში",
 "Product Category": "პროდუქტის კატეგორია",
 "Product Sales": "პროდუქტების გაყიდვები",
+"Signed, Not Active": "ხელმოწერილი, მაგრამ არააქტიური",
 "Product Sales — by Category › Subcategory › Product": "პროდუქტების გაყიდვები: კატეგორია › ქვეკატეგორია › პროდუქტი",
 "Product Sales — by Category › Subcategory › Product, month by month": "პროდუქტების გაყიდვები: კატეგორია › ქვეკატეგორია › პროდუქტი, თვეების მიხედვით",
 "Product Terms Approved by Customer": "მომხმარებელმა პროდუქტის პირობები დაადასტურა",
@@ -1159,6 +1160,7 @@
 "Product price of active loans (GEL)": "აქტიური სესხების პროდუქტის ფასი (ლარი)",
 "Products": "პროდუქტები",
 "Profit Margins": "მოგების მარჟები",
+"Sales/COGS Reconciliation": "გაყიდვები / COGS შეჯერება",
 "Profit Margins by Category — @ #": "მოგების მარჟები კატეგორიების მიხედვით: {m0} {0}",
 "Profit Margins — by product category, @ #": "მოგების მარჟები: პროდუქტის კატეგორიების მიხედვით, {m0} {0}",
 "Promised": "დაპირებული",
@@ -1369,7 +1371,7 @@
 "Status # (partly at warehouse?) (#)": "სტატუსი {0} (ნაწილობრივ საწყობში?) ({1})",
 "Status # (unverified)": "სტატუსი {0} (გადაუმოწმებელი)",
 "Status # (unverified) <i>(unverified)</i>": "სტატუსი {0} (გადაუმოწმებელი) <i>(გადაუმოწმებელი)</i>",
-"Status NaN (unverified)": "სტატუსი NaN (გადაუმოწმებელი)",
+"Bulk system change (the log record names no status)": "სისტემური ჯგუფური ცვლილება (ჩანაწერში სტატუსი არ წერია)",
 "Status Statistics — by Month, City and Vendor": "სტატუსების სტატისტიკა: თვეების, ქალაქებისა და მომწოდებლების მიხედვით",
 "Status changes – applications entering each status": "სტატუსის ცვლილებები: თითოეულ სტატუსში შესული განაცხადები",
 "Status codes — what was verified": "სტატუსის კოდები: რა შემოწმდა",
@@ -1673,5 +1675,10 @@
 "Search case number, name, phone, personal number, item, status, reason, sales manager": "ძებნა: საქმის ნომერი, სახელი, ტელეფონი, პირადი ნომერი, ნივთი, სტატუსი, მიზეზი, მენეჯერი",
 "Search case number, item, status, reason, sales manager": "ძებნა: საქმის ნომერი, ნივთი, სტატუსი, მიზეზი, მენეჯერი",
 "Download this list as Excel (all rows, the search applied)": "ამ სიის ჩამოტვირთვა Excel-ად (ყველა მწკრივი, ძებნის გათვალისწინებით)",
-"# of # match": "ნაპოვნია {0}, სულ {1}"
+"# of # match": "ნაპოვნია {0}, სულ {1}",
+"With returns": "დაბრუნებების ჩათვლით",
+"Without returns": "დაბრუნებების გარეშე",
+"With returns: every sale, including orders cancelled after signing and items returned or cancelled later. Without returns: these are taken off – orders cancelled after signing, single payments cancelled on the site, lines returned or cancelled in logistics, and cancelled quantities. The old database (@–@) holds only active sales, so there both views show the same figures.": "დაბრუნებების ჩათვლით: ყველა გაყიდვა, მათ შორის ხელმოწერის შემდეგ გაუქმებული შეკვეთები და მოგვიანებით დაბრუნებული ან გაუქმებული ნივთები. დაბრუნებების გარეშე: ეს ყველაფერი გამოკლებულია – ხელმოწერის შემდეგ გაუქმებული შეკვეთები, საიტზე გაუქმებული ერთჯერადი გადახდები, ლოგისტიკაში დაბრუნებული ან გაუქმებული პოზიციები და გაუქმებული რაოდენობები. ძველ ბაზაში ({m0}–{m1}) მხოლოდ აქტიური გაყიდვებია, ამიტომ იქ ორივე ხედი ერთნაირ ციფრებს აჩვენებს.",
+"# Portfolio by days-past-due bucket": "{0} პორტფელი ბაქეთების მიხედვით",
+"The loan book by days-past-due bucket, in amounts and numbers of loans, at each month-end and today.": "სესხების პორტფელი ვადაგადაცილების ბაქეთებად, თანხობრივად და რაოდენობრივად, ყოველი თვის ბოლოს და დღეს."
 }

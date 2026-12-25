@@ -90,13 +90,16 @@ if (newLinesRaw.some(r => r.d < CUTOVER)) throw new Error('new-DB line before cu
 // NULL/empty where the line hasn't been picked up/priced yet — falls into cogsUnknownSales exactly like an
 // old-DB line with a missing Start_Price always has, so the existing "garbage"/coverage reporting already
 // handles it with no further change needed.
-const newGrouped = newLinesRaw.map(r => {
+const newAll = newLinesRaw.map(r => {
   const sales = +r.sales;
   const qty = +r.qty || 1;
   const unitCost = r.cost !== undefined && r.cost !== '' && r.cost !== 'NULL' ? +r.cost : null;
   const hasCost = unitCost !== null && unitCost > 0;
   const cogs = hasCost ? unitCost * qty : 0;
-  const markupEligible = r.deal_type === 'installment' && r.creator_date && r.creator_date >= MARKUP_CUTOVER;
+  // creator_date is NULL on some orders cancelled after signing (status 18, pulled for Sales Monthly's returns switch): the
+  // order's own date then (the string 'NULL' used to pass the >= test by accident)
+  const saleDate = r.creator_date && r.creator_date !== 'NULL' ? r.creator_date : r.d;
+  const markupEligible = r.deal_type === 'installment' && saleDate >= MARKUP_CUTOVER;
   const rate = r.is_karcher === '1' ? MARKUP_RATE_KAR : MARKUP_RATE_STD;
   // Sales = installment total price (user, 2026-10-22) — the CRM's own "განვადების ჯამური ფასი" per line: the unit price
   // (the catalog's special_price when it is set and below the site price, else the site price) x the markup, rounded UP
@@ -114,9 +117,18 @@ const newGrouped = newLinesRaw.map(r => {
     sales: instTotal, siteSales: sales, cogs, qty: +r.qty, cogsUnknownSales: hasCost ? 0 : instTotal,
     markupGel: markupEligible ? sales * (rate - 1) : 0,
     markupEligibleSales: markupEligible ? sales : 0,
-    source: 'new',
+    source: 'new', ost: r.ost, ret: Math.min(+r.ret_qty || 0, +r.qty || 0),
+    itemName: (r.item_name && r.item_name !== 'NULL') ? r.item_name : r.product_name, orderId: +r.order_id,
   };
 });
+// Returns (2026-12-18, user): ONLY Sales Monthly (+ its drill-down) has the "with returns" (default) / "without returns"
+// switch. Every other tab keeps its definition, the orders in status 5 / 99 (newGrouped): the orders cancelled after
+// signing (status 18), pulled for Sales Monthly, are dropped here.
+const newGrouped = newAll.filter(g => g.ost !== '18');
+// "without returns": the returned / cancelled units (ret, see pull_new.sh) come off each line pro rata
+const keepPart = g => { const q = g.qty || 0, k = q > 0 ? (q - g.ret) / q : 0;
+  return { ...g, sales: g.sales * k, siteSales: g.siteSales * k, cogs: g.cogs * k, qty: q - g.ret, cogsUnknownSales: g.cogsUnknownSales * k, markupGel: g.markupGel * k, markupEligibleSales: g.markupEligibleSales * k }; };
+const newNoRet = newAll.filter(g => g.ret < (g.qty || 0)).map(g => g.ret ? keepPart(g) : g);
 const rawRows = oldGrouped.concat(newGrouped);
 
 // coverage diagnostics for the new-DB classification
@@ -186,42 +198,50 @@ const garbage = { all: garbageFor(oldLines), installment: garbageFor(oldLines.fi
 // cogsUnknown (2026-10-15 fix): used to blindly treat EVERY new-DB row as unknown-cost regardless of
 // r.cogsUnknownSales, left over from before crm_line_fulfillment.vendor_price existed - now filters to the
 // rows that are actually still unpriced, same as every other cogsUnknownSales consumer in this file.
-const cogsUnknown = {};
-for (const dt of ['all', 'installment', 'single']) {
-  const rows = newGrouped.filter(r => (dt === 'all' || r.deal_type === dt) && r.cogsUnknownSales > 0);
-  cogsUnknown[dt] = { count: rows.reduce((s, r) => s + r.qty, 0), sales: r2(rows.reduce((s, r) => s + r.sales, 0)) };
-}
+const cogsUnknownOf = news => {
+  const out = {};
+  for (const dt of ['all', 'installment', 'single']) {
+    const rows = news.filter(r => (dt === 'all' || r.deal_type === dt) && r.cogsUnknownSales > 0);
+    out[dt] = { count: rows.reduce((s, r) => s + r.qty, 0), sales: r2(rows.reduce((s, r) => s + r.cogsUnknownSales, 0)) };
+  }
+  return out;
+};
+const cogsUnknown = cogsUnknownOf(newGrouped);
 
-function threeWay(classify, fallback) {
+function threeWay(classify, fallback, rowsAll = rawRows, cu = cogsUnknown) {
   const result = {};
   for (const dt of ['all', 'installment', 'single']) {
-    const rows = dt === 'all' ? rawRows : rawRows.filter(r => r.deal_type === dt);
+    const rows = dt === 'all' ? rowsAll : rowsAll.filter(r => r.deal_type === dt);
     const rep = buildBucketedReport(rows, classify, fallback);
-    rep.garbage = garbage[dt]; rep.cogsUnknown = cogsUnknown[dt];
+    rep.garbage = garbage[dt]; rep.cogsUnknown = cu[dt];
     result[dt] = rep;
   }
   return result;
 }
-const salesMonthlyStats = threeWay(r => classifyProduct(r.category), 'Uncategorized');
+// Sales Monthly: with returns (default) = every order sold, incl. the ones cancelled after signing; without returns =
+// the returned / cancelled units taken off (salesMonthlyStatsNR)
+const salesMonthlyStats = threeWay(r => classifyProduct(r.category), 'Uncategorized', oldGrouped.concat(newAll), cogsUnknownOf(newAll));
+const salesMonthlyStatsNR = threeWay(r => classifyProduct(r.category), 'Uncategorized', oldGrouped.concat(newNoRet), cogsUnknownOf(newNoRet));
 
 // ---------- Sales Monthly drill-down: Product Category -> Product -> Case ID (user, 2026-10-22) ----------
 // One entry per order line, classified with the very same classifyProduct(raw category) as the table, so every drill
 // level adds up to its category row. Case = the new CRM application number (orders.id); old-DB lines (Jan 1..Aug 30,
 // old_sales_cases.tsv — the line-level twin of old_sales_grouped.tsv, same query, frozen 2026-10-22) carry their
 // migrated orders.id plus the old Instalment_ID. Line = [periodIdx, bucketIdx, productIdx, caseId, oldCaseId,
-// single?1:0, sales, cogs, qty, cogsUnknownSales].
+// single?1:0, sales, cogs, qty, cogsUnknownSales, returned units (2026-12-18: the page takes them off pro rata for "without
+// returns")].
 const drill = (() => {
   const periods = salesMonthlyStats.all.periods, pIdx = Object.fromEntries(periods.map((p, i) => [p, i]));
   const buckets = [], bIdx = {}, products = [], prIdx = {}, lines = [];
   const idx = (arr, map, v) => (map[v] ??= arr.push(v) - 1);
-  const add = (period, raw, product, caseId, oldId, dt, sales, cogs, qty, unknown) => {
+  const add = (period, raw, product, caseId, oldId, dt, sales, cogs, qty, unknown, ret = 0) => {
     if (pIdx[period] === undefined) throw new Error('drill: period ' + period + ' not in the table');
     lines.push([pIdx[period], idx(buckets, bIdx, classifyProduct(raw) || 'Uncategorized'), idx(products, prIdx, String(product || '(no name)').trim()),
-                caseId, oldId, dt === 'single' ? 1 : 0, r2(sales), r2(cogs), qty, r2(unknown)]);
+                caseId, oldId, dt === 'single' ? 1 : 0, r2(sales), r2(cogs), qty, r2(unknown), ret]);
   };
   if (fs.existsSync(path.join(__dirname, 'old_sales_cases.tsv')))
     for (const r of parseTsv('old_sales_cases.tsv')) add(r.period, r.category, r.product_name, +r.new_case_id || 0, +r.case_id, r.deal_type, +r.sales, +r.cogs, 1, 0);
-  newLinesRaw.forEach((r, i) => { const g = newGrouped[i]; add(g.period, g.category, (r.item_name && r.item_name !== 'NULL') ? r.item_name : r.product_name, +r.order_id, 0, g.deal_type, g.sales, g.cogs, g.qty, g.cogsUnknownSales); });
+  newAll.forEach(g => add(g.period, g.category, g.itemName, g.orderId, 0, g.deal_type, g.sales, g.cogs, g.qty, g.cogsUnknownSales, g.ret));
   // the drill must add up to the table, cell by cell
   const sums = {};
   for (const l of lines) for (const dt of ['all', l[5] ? 'single' : 'installment']) {
@@ -231,6 +251,14 @@ const drill = (() => {
     const s = sums[dt + '|' + bIdx[row.bucket] + '|' + pIdx[p]] || [0, 0, 0];
     const c = row.byPeriod[p];
     if (Math.abs(s[0] - c.sales) > 0.05 || Math.abs(s[1] - c.cogs) > 0.05 || s[2] !== c.qty) throw new Error(`drill mismatch ${dt} ${row.bucket} ${p}: ${s} vs ${c.sales}/${c.cogs}/${c.qty}`);
+  }
+  // "without returns" made from the drill lines the way the page does it must add up to salesMonthlyStatsNR too
+  const nr = {};
+  for (const l of lines) { const k = l[8] > 0 ? (l[8] - l[10]) / l[8] : 0; if (k <= 0) continue;
+    for (const dt of ['all', l[5] ? 'single' : 'installment']) { const s = (nr[dt + '|' + l[1] + '|' + l[0]] ||= [0, 0, 0]); s[0] += l[6] * k; s[1] += l[7] * k; s[2] += l[8] - l[10]; } }
+  for (const dt of ['all', 'installment', 'single']) for (const row of salesMonthlyStatsNR[dt].rows) for (const p of salesMonthlyStatsNR[dt].periods) {
+    const s = nr[dt + '|' + bIdx[row.bucket] + '|' + pIdx[p]] || [0, 0, 0], c = row.byPeriod[p];
+    if (pIdx[p] === undefined || Math.abs(s[0] - c.sales) > 0.5 || Math.abs(s[1] - c.cogs) > 0.5 || s[2] !== c.qty) throw new Error(`drill (without returns) mismatch ${dt} ${row.bucket} ${p}: ${s} vs ${c.sales}/${c.cogs}/${c.qty}`);
   }
   return { periods, buckets, products, lines };
 })();
@@ -311,7 +339,7 @@ if (fs.existsSync(path.join(__dirname, 'new_product_costs.tsv'))) {
   for (const r of parseTsv('new_product_costs.tsv')) productCostById[r.product_id] = +r.cost;
 }
 const sepInstallmentLines = fs.existsSync(path.join(__dirname, 'new_sales_lines.tsv'))
-  ? parseTsv('new_sales_lines.tsv').filter(r => r.deal_type === 'installment') : [];
+  ? parseTsv('new_sales_lines.tsv').filter(r => r.deal_type === 'installment' && r.ost !== '18') : [];
 
 // Site vs Purchase -- line-level, only lines whose product has a cost value (both sides scoped to the same
 // subset, so the margin is apples-to-apples rather than comparing a full Site Price against a partial Cost).
@@ -364,17 +392,20 @@ const marginCoverage = {
 };
 console.log('Profit Margins (September, VoltaStoreDB only): Site-vs-Purchase', margin1LinesMatched + '/' + margin1LinesTotal, 'lines have a cost value | Installment-vs-Site', margin2OrdersMatched + '/' + margin2OrdersTotal, 'orders have posted schedule data');
 
-const payload = { salesMonthlyStats, drill, brandStats, subcategoryStats, categoryBrandBreakdown, productStats, margin1, margin2, marginCoverage, cutover: CUTOVER, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC' };
+const payload = { salesMonthlyStats, salesMonthlyStatsNR, drill, brandStats, subcategoryStats, categoryBrandBreakdown, productStats, margin1, margin2, marginCoverage, cutover: CUTOVER, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC' };
 fs.writeFileSync(path.join(__dirname, 'sales_data.json'), JSON.stringify(payload));
 
 // ---------- checks ----------
-const g = salesMonthlyStats.all.grandTotal;
+// the other tabs add up to Sales Monthly as it was before the returns switch: status 5 / 99 orders only (rawRows)
+const g = buildBucketedReport(rawRows, r => classifyProduct(r.category), 'Uncategorized').grandTotal;
+const gr = (x, k) => r2(x.all.rows.reduce((s, r) => s + r.total[k], 0));
+console.log('Sales Monthly with / without returns: sales', gr(salesMonthlyStats, 'sales'), '/', gr(salesMonthlyStatsNR, 'sales'), '| qty', gr(salesMonthlyStats, 'qty'), '/', gr(salesMonthlyStatsNR, 'qty'));
 console.log('periods:', salesMonthlyStats.all.periods.join(','), '| rows product/subcat/brand:', salesMonthlyStats.all.rows.length, subcategoryStats.all.rows.length, brandStats.all.rows.length);
 console.log('grandTotal all: sales', g.sales, 'cogs', g.cogs, 'qty', g.qty, '| cogs-unknown sales', g.cogsUnknownSales);
-console.log('inst+single == all ?', r2(salesMonthlyStats.installment.grandTotal.sales + salesMonthlyStats.single.grandTotal.sales) === g.sales, '| brand/subcat grand == ?', brandStats.all.grandTotal.sales === g.sales, subcategoryStats.all.grandTotal.sales === g.sales);
+console.log('inst+single == all ?', [salesMonthlyStats, salesMonthlyStatsNR].every(x => r2(x.installment.grandTotal.sales + x.single.grandTotal.sales) === x.all.grandTotal.sales), '| brand/subcat grand == ?', brandStats.all.grandTotal.sales === g.sales, subcategoryStats.all.grandTotal.sales === g.sales);
 const cbTotal = r2(categoryBrandBreakdown.all.categories.reduce((s, c) => s + c.total.sales, 0));
 console.log('category/brand total == ?', cbTotal === g.sales, cbTotal);
-const smart = salesMonthlyStats.all.rows.find(r => r.bucket === 'Smartphones');
+const smart = salesMonthlyStatsNR.all.rows.find(r => r.bucket === 'Smartphones');
 console.log('Smartphones Jan (expect 36,450 / 18,861 / 23 for the DB-classifiable subset):', smart && JSON.stringify(smart.byPeriod['2026-01']));
 console.log('uncategorized (all):', JSON.stringify(salesMonthlyStats.all.uncategorized), '| garbage all:', JSON.stringify(garbage.all), '| cogsUnknown all:', JSON.stringify(cogsUnknown.all));
 console.log('sales_data.json bytes:', fs.statSync(path.join(__dirname, 'sales_data.json')).size);

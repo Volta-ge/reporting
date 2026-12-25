@@ -461,6 +461,36 @@ final class NewDbReport
      * with line status 50/80/90, base_price x qty, summed in tetri so totals are exact; the Total counts each order once).
      * Through yesterday. ~1.8K rows (one per month x order).
      */
+    /** Sales Analyze > Signed, Not Active (2026-12-25): the same queries and shape as volta-analytics-new-db/signed/build_signed.py */
+    public function signedNotActive(): array
+    {
+        $asOf = (string) $this->pdo->query("SELECT DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%dT%H:%i:%sZ')")->fetchColumn();
+        $iso = static fn (string $t): string => str_replace(' ', 'T', substr($t, 0, 19)) . 'Z';
+        $rows = [];
+        foreach ($this->pdo->query(<<<'SQL'
+SELECT /*+ MAX_EXECUTION_TIME(10000) */ o.id, o.crm_origin origin, o.crm_is_duplicate dup, o.base_grand_total site, o.crm_advance_amount advance,
+  COALESCE((SELECT l.created_at FROM crm_activity_log l WHERE l.action='installment.status_change' AND l.entity_id=CONVERT(CAST(o.id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci
+              AND JSON_EXTRACT(l.metadata,'$.to')=11 ORDER BY l.id DESC LIMIT 1), o.crm_status_changed_at) signed_at,
+  (SELECT l.actor_name FROM crm_activity_log l WHERE l.action='installment.status_change' AND l.entity_id=CONVERT(CAST(o.id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci
+              AND JSON_EXTRACT(l.metadata,'$.to')=11 ORDER BY l.id DESC LIMIT 1) signed_by,
+  (SELECT l.summary FROM crm_activity_log l WHERE l.action='application.prices_frozen' AND l.entity_id=CONVERT(CAST(o.id AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci ORDER BY l.id DESC LIMIT 1) frozen,
+  (SELECT GROUP_CONCAT(i.name ORDER BY i.id SEPARATOR ' | ') FROM order_items i WHERE i.order_id=o.id AND i.parent_id IS NULL) items
+  FROM orders o WHERE o.crm_order_status=11 ORDER BY signed_at, o.id
+SQL)->fetchAll() as $r) {
+            $agreed = preg_match('/goods ([0-9.]+) GEL/', (string) $r['frozen'], $m) ? (float) $m[1] : null;
+            $rows[] = ['id' => (int) $r['id'], 'at' => $iso((string) $r['signed_at']), 'by' => (string) $r['signed_by'], 'crm' => $r['origin'] === 'crm',
+                'dup' => (bool) $r['dup'], 'items' => (string) $r['items'], 'site' => (float) $r['site'], 'price' => $agreed, 'advance' => (float) $r['advance']];
+        }
+        $u = $this->pdo->query(<<<'SQL'
+SELECT /*+ MAX_EXECUTION_TIME(10000) */ COUNT(*) n, COALESCE(SUM(TIMESTAMPDIFF(MINUTE, s.t, a.t) <= 1440), 0) day1
+  FROM (SELECT entity_id, MIN(created_at) t FROM crm_activity_log WHERE action='installment.status_change'
+          AND JSON_EXTRACT(metadata,'$.to')=11 AND created_at >= '2026-09-01' GROUP BY entity_id) s
+  JOIN (SELECT entity_id, MIN(created_at) t FROM crm_activity_log WHERE action='installment.status_change'
+          AND JSON_EXTRACT(metadata,'$.to') IN (1,5) AND created_at >= '2026-09-01' GROUP BY entity_id) a ON a.entity_id = s.entity_id
+SQL)->fetch();
+        return ['asOf' => $asOf, 'rows' => $rows, 'usual' => ['n' => (int) $u['n'], 'day1' => (int) $u['day1']]];
+    }
+
     private function logisticsMonthly(): array
     {
         $through = (new \DateTimeImmutable('yesterday'))->format('Y-m-d');
@@ -1392,16 +1422,17 @@ final class NewDbReport
         // order id / order_item id (a data-entry glitch that had inflated September COGS by ~112,638 GEL).
         // COGS rule confirmed by the developer (2026-10-22): first source > 0 of vendor_price (line) → crm_product_vendors.price
         // (product + the line's vendor) → product attribute 'cost' (Bagisto); × qty_ordered; none → cost-unknown. Same SQL as pull_new.sh.
-        $stmt = $this->pdo->prepare("SELECT DATE_FORMAT(COALESCE(o.crm_creator_date,o.created_at),'%Y-%m') period, DATE(COALESCE(o.crm_creator_date,o.created_at)) d, o.id order_id, oi.name product_name, oi.product_id, oi.qty_ordered qty, oi.base_total sales,
+        $stmt = $this->pdo->prepare("SELECT DATE_FORMAT(COALESCE(o.crm_creator_date,o.created_at),'%Y-%m') period, DATE(COALESCE(o.crm_creator_date,o.created_at)) d, o.id order_id, COALESCE(NULLIF(TRIM(oi.name),''),(SELECT pf.name FROM product_flat pf WHERE pf.product_id=oi.product_id AND pf.locale='ka_GE' LIMIT 1)) product_name, oi.product_id, oi.qty_ordered qty, oi.base_total sales,
               o.crm_creator_date creator_date, (SELECT MAX(sp.float_value) FROM product_attribute_values sp WHERE sp.product_id=oi.product_id AND sp.attribute_id=(SELECT id FROM attributes WHERE code='special_price') AND sp.float_value>0) special,
               (EXISTS (SELECT 1 FROM product_attribute_values pk JOIN attribute_options aok ON aok.id=pk.integer_value AND aok.admin_name='KARCHER GEORGIA' WHERE pk.product_id=oi.product_id AND pk.attribute_id=25)) is_karcher,
               CASE WHEN o.crm_order_status=99 THEN 'single' ELSE 'installment' END deal_type, COALESCE(ao.admin_name,'') brand,
-              COALESCE(CASE WHEN lf.vendor_price>0 AND lf.vendor_price<>o.id AND lf.vendor_price<>oi.id THEN lf.vendor_price END, (SELECT MAX(pv.price) FROM crm_product_vendors pv WHERE pv.product_id=oi.product_id AND pv.vendor_id=lf.vendor_id AND pv.price>0), (SELECT MAX(pa.float_value) FROM product_attribute_values pa WHERE pa.product_id=oi.product_id AND pa.attribute_id=(SELECT id FROM attributes WHERE code='cost') AND pa.float_value>0)) cost
+              COALESCE(CASE WHEN lf.vendor_price>0 AND lf.vendor_price<>o.id AND lf.vendor_price<>oi.id THEN lf.vendor_price END, (SELECT MAX(pv.price) FROM crm_product_vendors pv WHERE pv.product_id=oi.product_id AND pv.vendor_id=lf.vendor_id AND pv.price>0), (SELECT MAX(pa.float_value) FROM product_attribute_values pa WHERE pa.product_id=oi.product_id AND pa.attribute_id=(SELECT id FROM attributes WHERE code='cost') AND pa.float_value>0)) cost,
+              o.crm_order_status ost, CASE WHEN o.crm_order_status=18 OR (o.crm_order_status=99 AND o.status='canceled') OR lf.status IN (90,99) THEN oi.qty_ordered ELSE LEAST(COALESCE(oi.qty_canceled,0),oi.qty_ordered) END ret_qty
             FROM orders o JOIN order_items oi ON oi.order_id=o.id
             LEFT JOIN product_attribute_values pb ON pb.product_id=oi.product_id AND pb.attribute_id=25
             LEFT JOIN attribute_options ao ON ao.id=pb.integer_value
             LEFT JOIN crm_line_fulfillment lf ON lf.order_item_id=oi.id
-            WHERE o.crm_order_status IN (5,99) AND COALESCE(o.crm_creator_date,o.created_at) >= :cutover AND DATE(COALESCE(o.crm_creator_date,o.created_at)) <= :end
+            WHERE o.crm_order_status IN (5,99,18) AND COALESCE(o.crm_creator_date,o.created_at) >= :cutover AND DATE(COALESCE(o.crm_creator_date,o.created_at)) <= :end
             ORDER BY d, o.id, oi.id");
         $stmt->execute(['cutover' => self::CUTOVER, 'end' => $end]);
         $newGrouped = [];
@@ -1412,7 +1443,7 @@ final class NewDbReport
             // Sales = installment total price (user, 2026-10-22), same rule as build_sales.js: unit price (special_price when
             // set and below the site price) x markup, rounded up to 10 GEL, x qty; single payment / pre-2026-09-01 = site price
             $site = (float) $r['sales'];
-            $eligible = $r['deal_type'] === 'installment' && $r['creator_date'] !== null && substr((string) $r['creator_date'], 0, 10) >= '2026-09-01';
+            $eligible = $r['deal_type'] === 'installment' && substr((string) ($r['creator_date'] ?? $r['d']), 0, 10) >= '2026-09-01'; // NULL creator_date (some status-18 orders): the order's own date
             $rate = (int) $r['is_karcher'] === 1 ? 1.15 * 1.05 * 1.20 : 1.05 * 1.20;
             $unitSite = $site / $qty;
             $special = ($r['special'] !== null && $r['special'] !== '') ? (float) $r['special'] : 0.0;
@@ -1420,7 +1451,8 @@ final class NewDbReport
             $instTotal = $eligible ? ceil(round($unitEff * $rate, 6) / 10) * 10 * $qty : $site;
             $newGrouped[] = ['period' => $r['period'], 'category' => $rawCategory((string) $r['product_id']), 'brand' => (string) $r['brand'], 'deal_type' => $r['deal_type'],
                 'sales' => $instTotal, 'cogs' => $hasCost ? $unitCost * $qty : 0.0, 'qty' => (int) $r['qty'], 'cogsUnknownSales' => $hasCost ? 0.0 : $instTotal,
-                'order_id' => (int) $r['order_id'], 'product_name' => (string) $r['product_name']];
+                'order_id' => (int) $r['order_id'], 'product_name' => (string) $r['product_name'],
+                'ost' => (string) $r['ost'], 'ret' => min((int) $r['ret_qty'], (int) $r['qty'])];
         }
         // orders already in the frozen old-DB extract are dropped from the new-DB side (2026-11-13, same as build_sales.js):
         // 11 orders sold 2026-08-30/31 are in both old_sales_cases.tsv and the new DB's cutover day and were counted twice
@@ -1429,35 +1461,58 @@ final class NewDbReport
         if (is_file($this->dir . '/old_sales_cases.tsv')) {
             foreach ($this->tsv('old_sales_cases.tsv') as $r) { if ((int) $r['new_case_id']) { $oldCaseOrderIds[(int) $r['new_case_id']] = true; } }
         }
-        $newGrouped = array_values(array_filter($newGrouped, static fn (array $r): bool => !isset($oldCaseOrderIds[$r['order_id']])));
+        $newAll = array_values(array_filter($newGrouped, static fn (array $r): bool => !isset($oldCaseOrderIds[$r['order_id']])));
+        // Returns (2026-12-18, user; same as build_sales.js): only Sales Monthly (+ its drill-down) has the "with returns"
+        // (default, every order sold incl. the ones cancelled after signing = status 18) / "without returns" switch; every
+        // other tab keeps the status 5 / 99 orders. "Without returns" takes the returned / cancelled units off pro rata.
+        $newGrouped = array_values(array_filter($newAll, static fn (array $r): bool => $r['ost'] !== '18'));
+        $newNoRet = [];
+        foreach ($newAll as $g) {
+            $q = (int) $g['qty'];
+            if ($g['ret'] >= $q) { continue; }
+            if ($g['ret'] > 0) {
+                $k = ($q - $g['ret']) / $q;
+                $g['sales'] *= $k; $g['cogs'] *= $k; $g['cogsUnknownSales'] *= $k; $g['qty'] = $q - $g['ret'];
+            }
+            $newNoRet[] = $g;
+        }
         $rawRows = array_merge($oldGrouped, $newGrouped);
 
         // COGS data-quality stats — garbage: old lines only; cogsUnknown: the new-DB lines still without a vendor price
         $oldLines = array_map(static fn ($r) => ['product_id' => $r['product_id'], 'start_price' => (float) $r['start_price'], 'final_price' => (float) $r['final_price'], 'deal_type' => $r['deal_type']], $this->tsv('old_sales_lines.tsv'));
         $garbage = [];
-        $cogsUnknown = [];
         foreach (['all', 'installment', 'single'] as $dt) {
             $garbage[$dt] = self::garbageFor($dt === 'all' ? $oldLines : array_values(array_filter($oldLines, static fn ($l) => $l['deal_type'] === $dt)));
-            $rows = array_values(array_filter($newGrouped, static fn ($r) => ($dt === 'all' || $r['deal_type'] === $dt) && $r['cogsUnknownSales'] > 0));
-            $cogsUnknown[$dt] = ['count' => array_sum(array_column($rows, 'qty')), 'sales' => self::r2(array_sum(array_column($rows, 'sales')))];
         }
+        $cogsUnknownOf = static function (array $news): array {
+            $out = [];
+            foreach (['all', 'installment', 'single'] as $dt) {
+                $rows = array_values(array_filter($news, static fn ($r) => ($dt === 'all' || $r['deal_type'] === $dt) && $r['cogsUnknownSales'] > 0));
+                $out[$dt] = ['count' => array_sum(array_column($rows, 'qty')), 'sales' => self::r2(array_sum(array_column($rows, 'cogsUnknownSales')))];
+            }
+            return $out;
+        };
+        $cogsUnknown = $cogsUnknownOf($newGrouped);
 
-        $threeWay = function (callable $classify, string $fallback) use ($rawRows, $garbage, $cogsUnknown): array {
+        $threeWay = function (callable $classify, string $fallback, ?array $rowsAll = null, ?array $cu = null) use ($rawRows, $garbage, $cogsUnknown): array {
+            $rowsAll ??= $rawRows;
+            $cu ??= $cogsUnknown;
             $result = [];
             foreach (['all', 'installment', 'single'] as $dt) {
-                $rows = $dt === 'all' ? $rawRows : array_values(array_filter($rawRows, static fn ($r) => $r['deal_type'] === $dt));
+                $rows = $dt === 'all' ? $rowsAll : array_values(array_filter($rowsAll, static fn ($r) => $r['deal_type'] === $dt));
                 $rep = $this->buildBucketedReport($rows, $classify, $fallback);
                 $rep['garbage'] = $garbage[$dt];
-                $rep['cogsUnknown'] = $cogsUnknown[$dt];
+                $rep['cogsUnknown'] = $cu[$dt];
                 $result[$dt] = $rep;
             }
             return $result;
         };
-        $salesMonthlyStats = $threeWay(fn ($r) => $this->classifyProduct($r['category']), 'Uncategorized');
+        $salesMonthlyStats = $threeWay(fn ($r) => $this->classifyProduct($r['category']), 'Uncategorized', array_merge($oldGrouped, $newAll), $cogsUnknownOf($newAll));
+        $salesMonthlyStatsNR = $threeWay(fn ($r) => $this->classifyProduct($r['category']), 'Uncategorized', array_merge($oldGrouped, $newNoRet), $cogsUnknownOf($newNoRet));
 
         // Sales Monthly drill-down (Product Category -> Product -> Case ID) — same structure and classification as
         // build_sales.js's `drill`: one entry per order line [periodIdx, bucketIdx, productIdx, caseId, oldCaseId,
-        // single?1:0, sales, cogs, qty, cogsUnknownSales]; old-DB lines from the frozen old_sales_cases.tsv.
+        // single?1:0, sales, cogs, qty, cogsUnknownSales, returned units]; old-DB lines from the frozen old_sales_cases.tsv.
         $dPeriods = $salesMonthlyStats['all']['periods'];
         $dPIdx = array_flip($dPeriods);
         $dBuckets = []; $dBIdx = []; $dProducts = []; $dPrIdx = []; $dLines = [];
@@ -1465,19 +1520,19 @@ final class NewDbReport
             if (!array_key_exists($v, $map)) { $map[$v] = count($arr); $arr[] = $v; }
             return $map[$v];
         };
-        $dAdd = function (string $period, string $raw, string $product, int $caseId, int $oldId, string $dt, float $sales, float $cogs, int $qty, float $unknown)
+        $dAdd = function (string $period, string $raw, string $product, int $caseId, int $oldId, string $dt, float $sales, float $cogs, int $qty, float $unknown, int $ret = 0)
             use (&$dBuckets, &$dBIdx, &$dProducts, &$dPrIdx, &$dLines, $dPIdx, $dIdx): void {
             if (!isset($dPIdx[$period])) { return; }
             $b = $this->classifyProduct($raw) ?? 'Uncategorized';
             $name = trim($product) !== '' ? trim($product) : '(no name)';
             $dLines[] = [$dPIdx[$period], $dIdx($dBuckets, $dBIdx, $b), $dIdx($dProducts, $dPrIdx, $name), $caseId, $oldId, $dt === 'single' ? 1 : 0,
-                self::r2($sales), self::r2($cogs), $qty, self::r2($unknown)];
+                self::r2($sales), self::r2($cogs), $qty, self::r2($unknown), $ret];
         };
         foreach ($this->tsv('old_sales_cases.tsv') as $r) {
             $dAdd($r['period'], (string) $r['category'], (string) $r['product_name'], (int) $r['new_case_id'], (int) $r['case_id'], $r['deal_type'], (float) $r['sales'], (float) $r['cogs'], 1, 0.0);
         }
-        foreach ($newGrouped as $g) {
-            $dAdd($g['period'], (string) $g['category'], $g['product_name'], $g['order_id'], 0, $g['deal_type'], $g['sales'], $g['cogs'], $g['qty'], $g['cogsUnknownSales']);
+        foreach ($newAll as $g) {
+            $dAdd($g['period'], (string) $g['category'], $g['product_name'], $g['order_id'], 0, $g['deal_type'], $g['sales'], $g['cogs'], $g['qty'], $g['cogsUnknownSales'], $g['ret']);
         }
         $drill = ['periods' => $dPeriods, 'buckets' => $dBuckets, 'products' => $dProducts, 'lines' => $dLines];
         $subcategoryStats = $threeWay(fn ($r) => $this->classifySubcategory($r['category']), 'Uncategorized');
@@ -1533,6 +1588,7 @@ final class NewDbReport
 
         return [
             'salesMonthlyStats' => $salesMonthlyStats,
+            'salesMonthlyStatsNR' => $salesMonthlyStatsNR,
             'drill' => $drill,
             'brandStats' => $brandStats,
             'subcategoryStats' => $subcategoryStats,
@@ -1879,7 +1935,7 @@ final class NewDbOps
     ];
 
     /** in the log, to=1 is the activation event (the order is then stored as crm_order_status 5 = Active) */
-    private const FLOW_LABEL = [1 => 'Active (activated; stored as status 5)'];
+    private const FLOW_LABEL = [0 => 'Bulk system change (the log record names no status)', 1 => 'Active (activated; stored as status 5)'];
 
     /** [Georgian CRM wording, English gloss] — same list as build_ops.js REASONS (exact-match keys) */
     private const REASONS = [
@@ -2094,7 +2150,7 @@ final class NewDbOps
         $extra = [];
         foreach ($by as $code => $vals) { if (!isset($known[$code])) { $extra[$code] = $vals; } }
         ksort($extra);   // Object.keys(): integer-like keys ascending
-        foreach ($extra as $code => $vals) { $out[] = ['code' => $code, 'label' => 'Status ' . $code . ' (unverified)', 'vals' => $vals]; }
+        foreach ($extra as $code => $vals) { $out[] = ['code' => $code, 'label' => $labelOverride[$code] ?? 'Status ' . $code . ' (unverified)', 'vals' => $vals]; }
         return ['keys' => $keys, 'rows' => $out, 'total' => self::sumRows($out, count($keys))];
     }
 
