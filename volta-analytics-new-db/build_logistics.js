@@ -1853,7 +1853,7 @@ ${dimBlocks}
   <div class="logi-group">
     <div class="logi-group-title">Months until the installment closed &mdash; by the month it closed (2026) and closing reason</div>
     <div class="page-nav" id="custLifeCloseMode" style="margin:4px 0 6px"><button type="button" data-v="cnt" class="active">Count</button><button type="button" data-v="amt">Amount (GEL)</button></div>
-    <div class="page-nav" id="custLifeCloseReason" style="margin:0 0 8px"><button type="button" data-v="all" class="active">All reasons</button><button type="button" data-v="0">Paid in full</button><button type="button" data-v="1">Paid in full after a restructuring</button><button type="button" data-v="2">Written off</button><button type="button" data-v="3">Cancelled</button></div>
+    <div class="page-nav" id="custLifeCloseReason" style="margin:0 0 8px;flex-wrap:wrap"><button type="button" data-v="all" class="active">All reasons</button><button type="button" data-v="0">Paid in full</button><button type="button" data-v="1">Paid in full after a restructuring</button><button type="button" data-v="2">Written off</button><button type="button" data-v="3">Cancelled</button></div>
     <div class="report-card">
       <div class="report-scroll-top" id="custLifeCloseTop"><div></div></div>
       <div class="report-scroll" id="custLifeCloseBody"><table class="logi-table" id="custLifeCloseTable"><tbody></tbody></table></div>
@@ -2546,7 +2546,7 @@ ${CSS_MARK}
 #collToc .coll-toc-card { background: var(--page); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
 #collToc .coll-toc-title { color: var(--text-primary); font-weight: 700; font-size: 12.5px; }
 #collToc .coll-toc-desc { color: var(--text-secondary); font-size: 11.5px; line-height: 1.45; margin: 3px 0 7px; }
-#collToc .coll-toc-links a { color: var(--text-primary); background: transparent; font-size: 12px; font-weight: 600; margin-right: 12px; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+#collToc .coll-toc-links a { display: inline-block; color: var(--text-primary); background: transparent; font-size: 12px; font-weight: 600; margin-right: 12px; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer;  }
 #page-collections .coll-top { float: right; color: var(--text-muted); background: transparent; font-size: 11px; font-weight: 600; text-decoration: none; cursor: pointer; }
 #page-collections .coll-sub-title[id^="collSec"] { scroll-margin-top: 12px; }
 #collrMainTable td.collr-dc, #collOdNewDayTable td.colln-dc, #collOdNewMonthTable td.colln-dc { cursor: pointer; }
@@ -3976,7 +3976,9 @@ ${JS_MARK}
   const GEO = /[ა-ჿ]/;
   // a Georgian word is searched by its stem (რეზერვი, რეზერვის, რეზერვები -> რეზერვ)
   const stem = w => { const s = w.replace(/(ების|ებით|ებზე|ებში|ები|ის|ით|ზე|ში|ს|ი|ა|ე|ო)$/, ''); return s.length >= 3 ? s : w; };
-  const toTerms = q => q.toLowerCase().split(/\\s+/).filter(w => /[a-z0-9ა-ჿ]/.test(w)).map(w => GEO.test(w) ? [stem(w)].concat(w.length < 3 ? [] : KA.filter(([k]) => w.indexOf(k) === 0 || k.indexOf(w) === 0).map(x => x[1])) : [w].concat(w.length < 3 ? [] : KA.filter(x => w.indexOf(x[1]) === 0 || x[1].indexOf(w) === 0).map(x => x[0])));
+  // English endings: penalty / penalties, order / orders
+  const enStem = w => w.length > 4 && /^[a-z]+$/.test(w) ? w.replace(/(ies|y|s)$/, '') : w;
+  const toTerms = q => q.toLowerCase().split(/\\s+/).filter(w => /[a-z0-9ა-ჿ]/.test(w)).map(w => GEO.test(w) ? [stem(w)].concat(w.length < 3 ? [] : KA.filter(([k]) => w.indexOf(k) === 0 || k.indexOf(w) === 0).map(x => x[1])) : [enStem(w)].concat(w.length < 3 ? [] : KA.filter(x => w.indexOf(x[1]) === 0 || x[1].indexOf(w) === 0).map(x => x[0])));
   const KIND = { Tab: 0, 'Sub-tab': 1, Report: 2, Link: 3 };
   const KIND_KA = { Tab: 'ტაბი', 'Sub-tab': 'ქვეტაბი', Report: 'რეპორტი', Link: 'ბმული' };
   const wordStart = t => new RegExp('(^|[^a-z0-9ა-ჿ])' + t.replace(/[^a-z0-9ა-ჿ ]/g, ch => '\\\\' + ch));
@@ -4036,6 +4038,7 @@ ${JS_MARK}
       setTimeout(() => { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); t.classList.remove('dash-flash'); void t.offsetWidth; t.classList.add('dash-flash'); }, 120);
     } else window.scrollTo({ top: Math.max(0, nav.getBoundingClientRect().top + window.scrollY - 10), behavior: 'smooth' });
   };
+  window.addEventListener('voltalang', () => setTimeout(() => { builtAt = 0; if (!list.hidden) paint(); }, 60));   // after the page's own text has changed language
   input.addEventListener('input', paint);
   input.addEventListener('focus', () => { if (input.value.trim()) paint(); });
   input.addEventListener('keydown', e => {

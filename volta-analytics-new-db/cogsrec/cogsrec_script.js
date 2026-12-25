@@ -30,6 +30,7 @@
       gCheck: 'გადასამოწმებელია', gExpl: 'ახსნილი სხვაობა', gAll: 'სულ სხვაობა', gTxt: { check: 'ამ ჩანაწერებს ხელით გადამოწმება სჭირდება.', expl: 'მიზეზი ცნობილია, შესწორება არ სჭირდება.', all: '' },
       monthsLead: 'სხვაობის სტრიქონზე დაჭერით გაიშლება მიზეზები თვეების მიხედვით. „+“ ნიშნავს, რომ CRM-ზე მეტია, „−“ — ნაკლები.',
       listLead: 'აქ ნახავთ კონკრეტულ განაცხადებს: CRM, Oris და RS.ge გვერდიგვერდ. აირჩიეთ მიზეზი ან მოძებნეთ ნომრით.',
+      timingNote: 'აქ სიის ჯამი თვის უჯრას არ ემთხვევა და ეს შეცდომა არ არის. უჯრა ითვლის მხოლოდ იმ თანხას, რომელიც ამ თვიდან სხვა თვეში გადავიდა ან სხვა თვიდან აქ შემოვიდა. სიაში კი ყოველი განაცხადი მთლიანი თანხით წერია.',
       reasonL: 'მიზეზი', rAll: 'ყველაფერი', rCheck: 'ყველა გადასამოწმებელი', rNoCogs: 'გაყიდვა CRM-ში თვითღირებულების გარეშე', rOther: 'სხვა ჭრილი',
       viewL: 'დაჯგუფება', views: [['tree', 'კატეგორია და მოდელი'], ['flat', 'განაცხადები']], searchL: 'ძებნა', search: 'განაცხადი, მოდელი, დოკუმენტი', excel: '⬇ Excel',
       h: { name: 'კატეგორია / მოდელი / განაცხადი', app: 'განაცხადი', date: 'თარიღი', model: 'მოდელი', cat: 'კატეგორია', n: 'რაოდენობა', exc: 'გადასამოწმებელი', status: 'მიზეზი', doc: 'Oris / ზედნადების №', note: 'შენიშვნა' },
@@ -51,7 +52,7 @@
         timing: ['სხვა თვეში გატარდა', 'სხვა თვეში გატარდა', c => `გაყიდვა ერთ თვეშია, გატარება ან ზედნადები მეორეში (Oris: ${c.n.o}, RS.ge: ${c.n.r} განაცხადი). წლის ჯამში რჩება მხოლოდ 2025 წლის გაყიდვები, რომლებიც 2026-ში გატარდა.`]
       },
       only: ['CRM-ში შეკვეთა სხვა სტატუსითაა', 'მყიდველი CRM-შია, თანხა ან თარიღი სხვაა', 'მყიდველი იურიდიული პირია', 'მყიდველის გაყიდვა CRM-ში არ არის', 'გაყიდვის გატარების გარეშე', 'მყიდველი მითითებული არ არის', ''],
-      weak: 'მიახლოებითი კავშირი', noVat: 'მომწოდებელი დღგ-ს გარეშე', tRet: 'CRM-ში დაბრუნებულია', tNoCogs: 'CRM-ში თვითღირებულება არ არის',
+      weak: 'მიახლოებითი კავშირი', noVat: 'მომწოდებელი დღგ-ს გარეშე', tRet: 'CRM-ში დაბრუნებულია', tNoCogs: 'CRM-ში თვითღირებულება არ არის', tNoRs: 'RS.ge-ში თვითღირებულება ვერ მოიძებნა: სხვაობა CRM-ის მთელი თვითღირებულებაა',
       rows: 'ჩანაწერი', prev: '← წინა', next: 'შემდეგი →', none: 'ამ ფილტრით ჩანაწერი არ არის.',
       howT: 'როგორ არის დათვლილი',
       how: ledger => ['CRM-ის ციფრები იგივეა, რაც ტაბში „გაყიდვები თვეების მიხედვით“. თვე გაყიდვის თვეა; Oris-ისა და RS.ge-ის სტრიქონებში — გატარების ან ზედნადების თვე.',
@@ -82,6 +83,7 @@
       gCheck: 'To check', gExpl: 'Explained', gAll: 'Total difference', gTxt: { check: 'These records need a manual check.', expl: 'The cause is known, nothing to correct.', all: '' },
       monthsLead: 'Click a difference line to open the reasons by month. "+" means more than in CRM, "−" less.',
       listLead: 'Individual applications, with CRM, Oris and RS.ge side by side. Choose a reason or search by number.',
+      timingNote: 'Here the list total does not equal the month cell, and that is not an error. The cell counts only the amounts that moved from this month to another or came in from another month. The list shows each application with its full amount.',
       reasonL: 'Reason', rAll: 'Everything', rCheck: 'All to check', rNoCogs: 'CRM sales without cost of goods', rOther: 'Other view',
       viewL: 'Group by', views: [['tree', 'Category and model'], ['flat', 'Applications']], searchL: 'Search', search: 'Application, model, document', excel: '⬇ Excel',
       h: { name: 'Category / model / application', app: 'Application', date: 'Date', model: 'Model', cat: 'Category', n: 'Count', exc: 'To check', status: 'Reason', doc: 'Oris / waybill no.', note: 'Note' },
@@ -102,7 +104,7 @@
         timing: ['Booked in another month', 'booked in another month', c => `Sold in one month, booked or waybilled in another (Oris: ${c.n.o}, RS.ge: ${c.n.r} applications). Over the year only 2025 sales booked in 2026 remain.`]
       },
       only: ['CRM order has another status', 'Buyer is in CRM, amount or date differs', 'Buyer is a company', 'Buyer has no such sale in CRM', 'No sale posting', 'No buyer recorded', ''],
-      weak: 'approximate link', noVat: 'supplier without VAT', tRet: 'returned in CRM', tNoCogs: 'no cost in CRM',
+      weak: 'approximate link', noVat: 'supplier without VAT', tRet: 'returned in CRM', tNoCogs: 'no cost in CRM', tNoRs: 'no cost found on RS.ge: the difference is the whole CRM cost',
       rows: 'records', prev: '← Previous', next: 'Next →', none: 'Nothing matches this filter.',
       howT: 'How it is calculated',
       how: ledger => ['CRM figures are the same as in "Sales by month". The month is the sale month; on the Oris and RS.ge lines it is the booking or waybill month.',
@@ -364,7 +366,7 @@
   }
   function renderBar() {
     const t = L(), sd = F.side, m = listMonth(), opt = (v, l) => `<option value="${v}"${F.reason === v ? ' selected' : ''}>${l} (${int(count(sd, v, m))})</option>`;
-    $('crListLead').textContent = t.listLead;
+    $('crListLead').innerHTML = F.reason === 'timing' ? `<b>${t.timingNote}</b>` : t.listLead;
     $('crBar').innerHTML = `<label class="cr-lab">${t.reasonL}<select data-s="reason">${opt('all', t.rAll)}${opt('check', t.rCheck)}<optgroup label="${t.gCheck}">${CHECK.map(k => opt(k, rName(k))).join('')}</optgroup>` +
       `<optgroup label="${t.gExpl}">${EXPLAINED.map(k => opt(k, rName(k))).join('')}</optgroup><optgroup label="${t.rOther}">${opt('match', rName('match'))}${opt('nocrmcogs', t.rNoCogs)}</optgroup></select></label>` +
       `<div class="cr-lab">${t.viewL}${seg('view', t.views)}</div>` +
@@ -480,8 +482,8 @@
       });
       const cols = k => ['CRM', 'Oris', 'RS.ge', 'Oris − CRM', 'RS.ge − CRM'].map(c => `${k}: ${c}`);
       const plain = (a, sd) => a.only && !a[sd].has ? '' : rShort(a[sd].reason);
-      const figs = (a, k) => { const q = k === 'cogs' && a.r.noCogs; return [r2(a[k]), r2(a.o[k]), q ? '?' : r2(a.r[k]), r2(a.o[k] - a[k]), q ? '?' : r2(a.r[k] - a[k])]; };
-      const notes = a => a.only ? [t.only[a.why] + (a.oid ? ` (#${a.oid})` : ''), alsoIn(a)].filter(Boolean).join('; ') : [a.flags & 4 && t.weak, a.returned && t.tRet, a.crmMissing && t.tNoCogs, a.flags & 2 && t.noVat].filter(Boolean).join('; ');
+      const figs = (a, k) => { const q = k === 'cogs' && a.r.noCogs; return [r2(a[k]), r2(a.o[k]), q ? '?' : r2(a.r[k]), r2(a.o[k] - a[k]), r2(a.r[k] - a[k])]; };   // no RS.ge cost: the whole CRM cost is the difference, as in the page's totals
+      const notes = a => a.only ? [t.only[a.why] + (a.oid ? ` (#${a.oid})` : ''), alsoIn(a)].filter(Boolean).join('; ') : [a.flags & 4 && t.weak, a.returned && t.tRet, a.crmMissing && t.tNoCogs, a.r.noCogs && t.tNoRs, a.flags & 2 && t.noVat].filter(Boolean).join('; ');
       sheet(t.h4, [[t.h.app, t.h.date, `${t.h.status} (Oris)`, `${t.h.status} (RS.ge)`, t.h.note, t.h.cat, t.h.model, t.h.doc, ...cols(t.sale), ...cols(t.cogs)],
         ...listed().map(a => [a.only ? '' : a.key, a.only ? a.date : a.cdate, plain(a, 'o'), plain(a, 'r'), notes(a), a.only ? '' : [...new Set(a.lines.map(l => catName(l[1])))].join(', '), a.only ? D.items[a.item] : a.lines.map(l => D.items[l[2]]).join('; '), a.doc, ...figs(a, 'sale'), ...figs(a, 'cogs')])],
         [12, 12, 34, 34, 34, 24, 56, 16, ...new Array(10).fill(16)]);
