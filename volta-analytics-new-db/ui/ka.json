@@ -1371,7 +1371,7 @@
 "Status # (partly at warehouse?) (#)": "სტატუსი {0} (ნაწილობრივ საწყობში?) ({1})",
 "Status # (unverified)": "სტატუსი {0} (გადაუმოწმებელი)",
 "Status # (unverified) <i>(unverified)</i>": "სტატუსი {0} (გადაუმოწმებელი) <i>(გადაუმოწმებელი)</i>",
-"Status NaN (unverified)": "სტატუსი NaN (გადაუმოწმებელი)",
+"Bulk system change (the log record names no status)": "სისტემური ჯგუფური ცვლილება (ჩანაწერში სტატუსი არ წერია)",
 "Status Statistics — by Month, City and Vendor": "სტატუსების სტატისტიკა: თვეების, ქალაქებისა და მომწოდებლების მიხედვით",
 "Status changes – applications entering each status": "სტატუსის ცვლილებები: თითოეულ სტატუსში შესული განაცხადები",
 "Status codes — what was verified": "სტატუსის კოდები: რა შემოწმდა",

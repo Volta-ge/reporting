@@ -20,7 +20,7 @@
 .wrap, .app-header, #page-fullfunnel .wrap, #page-provnbg .wrap { max-width: none; }
 .wrap { padding: 20px clamp(12px, 1.8vw, 36px) 60px; }
 .app-header { padding: 20px clamp(12px, 1.8vw, 36px) 0; }
-.app-stamp { right: clamp(110px, 9vw, 160px); }
+.app-stamp { right: 154px; }   /* clear of the language switch and the theme button (fixed, top right) */
 body { font-size: var(--fs-ui); }
 .app-title { font-size: clamp(19px, 1.35vw, 24px); }
 .section-title { font-size: clamp(15px, 1.05vw, 19px); }
@@ -72,4 +72,5 @@ table.logi-mini, table.logi-open { font-size: var(--fs-tbl); }
 .lang-sw button[aria-pressed="true"] { background: #1a1a34; color: #c2ff00; }
 .live-load-banner { right: 160px; }
 #page-provnbg .pv-sw { display: none; }
-@media (max-width: 700px) { .lang-sw { top: 10px; right: 48px; height: 30px; } .app-stamp { right: auto; } }
+@media (max-width: 700px) { .lang-sw { top: 10px; right: 48px; height: 30px; } }
+@media (max-width: 1000px) { .app-stamp { position: static; margin: -10px 0 12px; text-align: left; padding-right: 150px; } }

@@ -1935,7 +1935,7 @@ final class NewDbOps
     ];
 
     /** in the log, to=1 is the activation event (the order is then stored as crm_order_status 5 = Active) */
-    private const FLOW_LABEL = [1 => 'Active (activated; stored as status 5)'];
+    private const FLOW_LABEL = [0 => 'Bulk system change (the log record names no status)', 1 => 'Active (activated; stored as status 5)'];
 
     /** [Georgian CRM wording, English gloss] — same list as build_ops.js REASONS (exact-match keys) */
     private const REASONS = [
@@ -2150,7 +2150,7 @@ final class NewDbOps
         $extra = [];
         foreach ($by as $code => $vals) { if (!isset($known[$code])) { $extra[$code] = $vals; } }
         ksort($extra);   // Object.keys(): integer-like keys ascending
-        foreach ($extra as $code => $vals) { $out[] = ['code' => $code, 'label' => 'Status ' . $code . ' (unverified)', 'vals' => $vals]; }
+        foreach ($extra as $code => $vals) { $out[] = ['code' => $code, 'label' => $labelOverride[$code] ?? 'Status ' . $code . ' (unverified)', 'vals' => $vals]; }
         return ['keys' => $keys, 'rows' => $out, 'total' => self::sumRows($out, count($keys))];
     }
 

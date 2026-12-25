@@ -34,7 +34,7 @@
       viewL: 'დაჯგუფება', views: [['tree', 'კატეგორია და მოდელი'], ['flat', 'განაცხადები']], searchL: 'ძებნა', search: 'განაცხადი, მოდელი, დოკუმენტი', excel: '⬇ Excel',
       h: { name: 'კატეგორია / მოდელი / განაცხადი', app: 'განაცხადი', date: 'თარიღი', model: 'მოდელი', cat: 'კატეგორია', n: 'რაოდენობა', exc: 'გადასამოწმებელი', status: 'მიზეზი', doc: 'Oris / ზედნადების №', note: 'შენიშვნა' },
       moreCats: n => `ყველა კატეგორიის ჩვენება (${n})`, lessCats: 'მხოლოდ პირველი 15', opened: 'გახსნილია', fold: 'ჩაკეცვა', openCats: 'კატეგორიები და მოდელები',
-      onlyCat: 'CRM-ს არ დაემთხვა', noRec: 'ჩანაწერი არ არის',
+      onlyCat: 'CRM-ს არ დაემთხვა', noRec: 'ჩანაწერი არ არის', alsoIn: 'სხვა თვეშიც არის გატარებული',
       // reason: [name in the reasons table, short name after "Oris:" / "RS.ge:" in the list, what it means]
       rs: {
         match: ['ემთხვევა', 'ემთხვევა', c => c.tol ? 'გაყიდვაც და თვითღირებულებაც ემთხვევა, სხვაობა 1%-ს არ აღემატება.' : 'გაყიდვაც და თვითღირებულებაც CRM-ის ტოლია.'],
@@ -86,7 +86,7 @@
       viewL: 'Group by', views: [['tree', 'Category and model'], ['flat', 'Applications']], searchL: 'Search', search: 'Application, model, document', excel: '⬇ Excel',
       h: { name: 'Category / model / application', app: 'Application', date: 'Date', model: 'Model', cat: 'Category', n: 'Count', exc: 'To check', status: 'Reason', doc: 'Oris / waybill no.', note: 'Note' },
       moreCats: n => `Show all categories (${n})`, lessCats: 'Only the first 15', opened: 'Open', fold: 'Collapse', openCats: 'categories and models',
-      onlyCat: 'No match in CRM', noRec: 'no record',
+      onlyCat: 'No match in CRM', noRec: 'no record', alsoIn: 'also posted in',
       rs: {
         match: ['Matches', 'matches', c => c.tol ? 'Sales and cost agree within 1%.' : 'Sales and cost equal CRM.'],
         noX: ['In CRM, no match in Oris / RS.ge', 'no match', () => 'CRM has the sale; the other system has none with the same buyer, amount and date. It may not be booked, or booked with another amount.'],
@@ -221,6 +221,14 @@
   const count = (sd, reason, m = F.month) => apps.concat(extra).filter(a => hasAny(a, sd, reason, m)).length;
   const toCheck = a => SIDES.some(sd => CHECK.includes(a[sd].reason) && (!a.only || a[sd].has));
   const listMonth = () => F.listMonth >= 0 ? F.listMonth : F.month;
+  // a book / RS.ge document without a CRM sale can post in several months (a sale and its later reversal): with one month
+  // chosen the list shows only that month's part, so its total equals the month cell; the other months are named beside it
+  function monthPart(a, m) {
+    if (!a.only || m < 0) return a;
+    const cut = x => { const s = x.sByM.filter(p => p[0] === m), c = x.cByM.filter(p => p[0] === m); return { ...x, sByM: s, cByM: c, sale: sum1(s), cogs: sum1(c) }; };
+    const also = [...new Set(SIDES.flatMap(sd => postings(a[sd]).map(p => p[0])))].filter(k => k !== m).sort((x, y) => x - y);
+    return { ...a, o: cut(a.o), r: cut(a.r), also };
+  }
   function listed() {
     const m = listMonth();
     return apps.concat(extra).filter(a => {
@@ -228,7 +236,7 @@
       if (!F.q) return true;
       const t = a.only ? [a.doc, D.items[a.item], a.oid || ''] : [a.key, a.doc, ...a.lines.map(l => D.items[l[2]])];
       return t.join(' ').toLowerCase().includes(F.q);
-    });
+    }).map(a => monthPart(a, m));
   }
   const catName = i => D.buckets[i] === 'Uncategorized' ? (lang() === 'en' ? 'Uncategorized' : 'კატეგორიის გარეშე') : D.buckets[i];
   const rName = k => L().rs[k][0], rShort = k => L().rs[k][1];
@@ -283,9 +291,10 @@
   const gaps = x => [x.o - x.sale, x.r - x.sale, x.oc - x.cogs, x.noPrice ? 0 : x.rc - x.cogs], big = x => Math.max(...gaps(x).map(Math.abs));
   const tag = a => { const t = L(), g = l => `<span class="cr-tag">${l}</span>`, is = k => SIDES.some(sd => a[sd].reason === k);
     return (a.flags & 4 ? g(t.weak) : '') + (a.returned && !is('ret') ? g(t.tRet) : '') + (a.crmMissing && !is('crmMissing') ? g(t.tNoCogs) : '') + (a.flags & 2 ? g(t.noVat) : ''); };
+  const alsoIn = a => a.also && a.also.length ? `${L().alsoIn}: ${a.also.map(k => D.periods[k]).join(', ')}` : '';
   const label = (a, sd) => a.only && !a[sd].has ? L().noRec : rShort(a[sd].reason);
   const status = a => { const o = label(a, 'o'), r = label(a, 'r');
-    return (o === r ? `Oris, RS.ge: ${o}` : `Oris: ${o}<br>RS.ge: ${r}`) + (a.only ? (L().only[a.why] ? `<br>${L().only[a.why]}` : '') + (a.oid ? ` (#${a.oid})` : '') : tag(a)); };
+    return (o === r ? `Oris, RS.ge: ${o}` : `Oris: ${o}<br>RS.ge: ${r}`) + (a.only ? (L().only[a.why] ? `<br>${L().only[a.why]}` : '') + (a.oid ? ` (#${a.oid})` : '') + (alsoIn(a) ? `<br>${alsoIn(a)}` : '') : tag(a)); };
   const rowClass = a => SIDES.every(sd => a[sd].reason === 'match') ? 'rpt-green' : 'rpt-plain';
   // a list row: sales in CRM, Oris, RS.ge and the two gaps; then cost of goods the same way
   const figures = (x, fmt) => `<td class="cr-sep">${n0(x.sale)}</td><td>${n0(x.o)}</td><td>${n0(x.r)}</td><td>${fmt(x.o - x.sale)}</td><td>${fmt(x.r - x.sale)}</td>` +
@@ -472,7 +481,7 @@
       const cols = k => ['CRM', 'Oris', 'RS.ge', 'Oris − CRM', 'RS.ge − CRM'].map(c => `${k}: ${c}`);
       const plain = (a, sd) => a.only && !a[sd].has ? '' : rShort(a[sd].reason);
       const figs = (a, k) => { const q = k === 'cogs' && a.r.noCogs; return [r2(a[k]), r2(a.o[k]), q ? '?' : r2(a.r[k]), r2(a.o[k] - a[k]), q ? '?' : r2(a.r[k] - a[k])]; };
-      const notes = a => a.only ? t.only[a.why] + (a.oid ? ` (#${a.oid})` : '') : [a.flags & 4 && t.weak, a.returned && t.tRet, a.crmMissing && t.tNoCogs, a.flags & 2 && t.noVat].filter(Boolean).join('; ');
+      const notes = a => a.only ? [t.only[a.why] + (a.oid ? ` (#${a.oid})` : ''), alsoIn(a)].filter(Boolean).join('; ') : [a.flags & 4 && t.weak, a.returned && t.tRet, a.crmMissing && t.tNoCogs, a.flags & 2 && t.noVat].filter(Boolean).join('; ');
       sheet(t.h4, [[t.h.app, t.h.date, `${t.h.status} (Oris)`, `${t.h.status} (RS.ge)`, t.h.note, t.h.cat, t.h.model, t.h.doc, ...cols(t.sale), ...cols(t.cogs)],
         ...listed().map(a => [a.only ? '' : a.key, a.only ? a.date : a.cdate, plain(a, 'o'), plain(a, 'r'), notes(a), a.only ? '' : [...new Set(a.lines.map(l => catName(l[1])))].join(', '), a.only ? D.items[a.item] : a.lines.map(l => D.items[l[2]]).join('; '), a.doc, ...figs(a, 'sale'), ...figs(a, 'cogs')])],
         [12, 12, 34, 34, 34, 24, 56, 16, ...new Array(10).fill(16)]);
