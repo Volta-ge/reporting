@@ -1797,6 +1797,7 @@ table.ps-table tr.ps-hidden { display: none; }
   <div class="cr-sys" id="crSys"></div>
   <div class="cr-ctl" id="crCtl"></div>
   <p class="pf-title" id="crMainTitle">მთავარი შედეგი</p>
+  <p class="cr-lead" id="crMainLead"></p>
   <div class="report-card"><div class="report-scroll"><table class="rpt" id="crMain"><tbody></tbody></table></div></div>
   <p class="pf-title" id="crWhyTitle">რატომ არ ემთხვევა</p>
   <p class="cr-lead" id="crWhyLead"></p>
@@ -6554,7 +6555,7 @@ const COGSREC_JSON = {"generatedAt":"2026-12-25","orisAsOf":"2026-12-23","period
       tol: 'დასაშვები სხვაობა', month: 'თვე', cat: 'კატეგორია', all: 'ყველა', total: 'სულ',
       sale: 'გაყიდვა', cogs: 'თვითღირებულება (COGS)', saleL: 'გაყიდვა, ₾', cogsL: 'თვითღირებულება (COGS), ₾', gap: 'სხვაობა',
       mainRows: { sale: 'გაყიდვა, ₾', cogs: 'თვითღირებულება (COGS), ₾', apps: 'განაცხადი, რომელიც სრულად ემთხვევა' }, of: 'სულ',
-      h1: 'მთავარი შედეგი', h2: 'რატომ არ ემთხვევა', h3: 'თვეების მიხედვით', h4: 'განაცხადების სია',
+      mainLead: 'ფრჩხილებში წერია, რამდენი პროცენტია სხვაობა. პირველ ორ სხვაობაში პროცენტი CRM-ის თანხიდან ითვლება, ბოლოში (Oris − RS.ge) კი RS.ge-ის თანხიდან.', h1: 'მთავარი შედეგი', h2: 'რატომ არ ემთხვევა', h3: 'თვეების მიხედვით', h4: 'განაცხადების სია',
       whyLead: (o, r) => `გაყიდვებში სხვაობა CRM-თან Oris-ში ${o} ₾-ია, RS.ge-ზე ${r} ₾. ცხრილში ჩანს, რისგან შედგება ეს სხვაობები. მიზეზზე ან რაოდენობაზე დაჭერით შესაბამისი განაცხადები გაიხსნება.`,
       why: { r: 'მიზეზი', txt: 'რას ნიშნავს', n: 'რაოდენობა', sale: 'გაყიდვის სხვაობა, ₾', cogs: 'თვითღირებულების სხვაობა, ₾' },
       gCheck: 'გადასამოწმებელია', gExpl: 'ახსნილი სხვაობა', gAll: 'სულ სხვაობა', gTxt: { check: 'ამ ჩანაწერებს ხელით გადამოწმება სჭირდება.', expl: 'მიზეზი ცნობილია, შესწორება არ სჭირდება.', all: '' },
@@ -6609,7 +6610,7 @@ const COGSREC_JSON = {"generatedAt":"2026-12-25","orisAsOf":"2026-12-23","period
       tol: 'Allowed difference', month: 'Month', cat: 'Category', all: 'All', total: 'Total',
       sale: 'Sales', cogs: 'Cost of goods (COGS)', saleL: 'Sales, ₾', cogsL: 'Cost of goods (COGS), ₾', gap: 'Difference',
       mainRows: { sale: 'Sales, ₾', cogs: 'Cost of goods (COGS), ₾', apps: 'Applications that match fully' }, of: 'Total',
-      h1: 'Main result', h2: 'Why it does not match', h3: 'By month', h4: 'Application list',
+      mainLead: 'The percentage in brackets shows how big the difference is. In the first two differences it is a share of the CRM amount, in the last one (Oris − RS.ge) a share of the RS.ge amount.', h1: 'Main result', h2: 'Why it does not match', h3: 'By month', h4: 'Application list',
       whyLead: (o, r) => `The sales difference from CRM is ${o} ₾ in Oris and ${r} ₾ in RS.ge. The table shows what these differences are made of. Click a reason or a count to open its applications.`,
       why: { r: 'Reason', txt: 'What it means', n: 'Count', sale: 'Sales difference, ₾', cogs: 'COGS difference, ₾' },
       gCheck: 'To check', gExpl: 'Explained', gAll: 'Total difference', gTxt: { check: 'These records need a manual check.', expl: 'The cause is known, nothing to correct.', all: '' },
@@ -6788,7 +6789,7 @@ const COGSREC_JSON = {"generatedAt":"2026-12-25","orisAsOf":"2026-12-23","period
   function renderMain(B) {
     const t = L(), row = kind => {
       const crm = sumM(B.o[kind].crm), v = SIDES.map(sd => sumM(B[sd][kind].total));
-      const gap = (x, base) => { const d = x - base; return `<td>${signed(d)}${base && Math.round(d) ? ` <small>(${d < 0 ? '−' : '+'}${(p => p.toFixed(p < 0.05 ? 2 : 1))(Math.abs(d / base * 100))}%)</small>` : ''}</td>`; };   // % of the second system named in the header
+      const gap = (x, base) => { const d = x - base; return `<td>${signed(d)}${base && Math.round(d) ? ` <small>(${(p => p < 0.005 ? '<0.01' : (d < 0 ? '−' : '+') + p.toFixed(p < 0.05 ? 2 : 1))(Math.abs(d / base * 100)).replace('<', '&lt;')}%)</small>` : ''}</td>`; };   // % of the second system named in the header
       return `<tr class="rpt-plain"><td><b>${t.mainRows[kind]}</b></td><td>${n0(crm)}</td>${v.map(x => `<td>${n0(x)}</td>`).join('')}${v.map(x => gap(x, crm)).join('')}${gap(v[0], v[1])}</tr>`; };
     const all = apps.filter(a => inMonth(a, 'o', F.month)), ok = sd => { const n = all.filter(a => a[sd].reason === 'match').length; return `<td>${int(n)}${all.length ? ` <small>(${(n / all.length * 100).toFixed(1)}%)</small>` : ''}</td>`; };
     $('crMain').tBodies[0].innerHTML = `<tr class="rpt-colhead"><td></td><td>CRM</td><td>Oris</td><td>RS.ge</td><td>${t.gap}: Oris − CRM</td><td>${t.gap}: RS.ge − CRM</td><td>${t.gap}: Oris − RS.ge</td></tr>` +
@@ -6796,7 +6797,7 @@ const COGSREC_JSON = {"generatedAt":"2026-12-25","orisAsOf":"2026-12-23","period
   }
   function renderWhy(B) {
     const t = L(), gapOf = sd => signed(sumM(B[sd].sale.total) - sumM(B[sd].sale.crm));
-    $('crWhyLead').textContent = t.whyLead(gapOf('o'), gapOf('r'));
+    $('crMainLead').textContent = t.mainLead; $('crWhyLead').textContent = t.whyLead(gapOf('o'), gapOf('r'));
     const per = fn => ({ o: int(fn('o')), r: int(fn('r')) }), hits = (sd, k) => apps.filter(a => has(a, sd, k, F.month));
     const info = { tol: F.tol, weak: per(sd => hits(sd, 'saleDiff').filter(a => a.flags & 4).length), small: per(sd => hits(sd, 'cogsDiff').filter(a => Math.abs(a[sd].cogs - a.cogs) < 5).length), n: per(sd => count(sd, 'timing')) };
     const cells = (ks, key) => SIDES.map(sd => {
