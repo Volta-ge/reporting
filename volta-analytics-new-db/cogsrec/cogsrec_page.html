@@ -27,6 +27,8 @@
     #page-cogsrec #crMain{font-size:clamp(11px,1vw,15px)}
     #page-cogsrec #crMain td{padding:9px clamp(4px,0.7vw,12px)}
     #page-cogsrec #crMain small{font-size:0.82em;font-weight:600}
+    /* phones: every row in two lines (the three systems, then the three differences) instead of seven narrow columns */
+    @media (max-width:640px){#page-cogsrec #crMain,#page-cogsrec #crMain tbody{display:block}#page-cogsrec #crMain tr{display:grid;grid-template-columns:repeat(3,1fr)}#page-cogsrec #crMain td{border-left:0;border-right:0;border-bottom:0;font-size:12px}#page-cogsrec #crMain td:first-child{grid-column:1/-1;text-align:left}#page-cogsrec #crMain td:nth-child(n+3):empty,#page-cogsrec #crMain td:first-child:empty{display:none}}
     #page-cogsrec #crWhy{font-size:clamp(11px,0.9vw,13.5px)}
     #page-cogsrec #crWhy td{padding:7px clamp(4px,0.6vw,10px)}
     #page-cogsrec #crWhy td:first-child{width:19%;white-space:normal}

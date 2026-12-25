@@ -66,7 +66,7 @@
         'დასაშვები სხვაობა 0% ნიშნავს, რომ მხოლოდ თეთრების დამრგვალებაა დაშვებული.',
         'რამდენიმე ნივთიან განაცხადში Oris-ისა და RS.ge-ის თანხა მოდელებზე პროპორციულად ნაწილდება.',
         'სიაში არ ჩანს 2025 წლის დეკემბრის გაყიდვები, რომლებიც 2026-ში გატარდა, ამიტომ სიის ჯამი მთავარ შედეგზე ამ თანხით ნაკლებია.'],
-      toc: [['მთავარი შედეგი', 'CRM, Oris და RS.ge ერთ ცხრილში.'], ['რატომ არ ემთხვევა', 'სხვაობა მიზეზებად დაშლილი.'], ['თვეების მიხედვით', 'იგივე ციფრები თვეების ჭრილში.'], ['განაცხადების სია', 'კონკრეტული განაცხადები და მოდელები.']],
+      toc: [['მთავარი შედეგი', 'CRM, Oris და RS.ge ერთ ცხრილში და სხვაობა თითოეულ წყვილს შორის.'], ['რატომ არ ემთხვევა', 'სხვაობა მიზეზებად დაშლილი.'], ['თვეების მიხედვით', 'იგივე ციფრები თვეების ჭრილში.'], ['განაცხადების სია', 'კონკრეტული განაცხადები და მოდელები.']],
       tocHead: 'რა არის ამ ტაბზე', go: 'გადასვლა', top: '↑ სარჩევი'
     },
     en: {
@@ -120,7 +120,7 @@
         'An allowed difference of 0% means only tetri rounding is accepted.',
         'In an application with several items the Oris and RS.ge amounts are split over the models proportionally.',
         'The list leaves out December 2025 sales booked in 2026, so its total is lower than the main result by that amount.'],
-      toc: [['Main result', 'CRM, Oris and RS.ge in one table.'], ['Why it does not match', 'The difference split into reasons.'], ['By month', 'The same figures month by month.'], ['Application list', 'Individual applications and models.']],
+      toc: [['Main result', 'CRM, Oris and RS.ge in one table, with the difference between each pair.'], ['Why it does not match', 'The difference split into reasons.'], ['By month', 'The same figures month by month.'], ['Application list', 'Individual applications and models.']],
       tocHead: "What's on this tab", go: 'Go', top: '↑ Contents'
     }
   };
@@ -258,11 +258,11 @@
   function renderMain(B) {
     const t = L(), row = kind => {
       const crm = sumM(B.o[kind].crm), v = SIDES.map(sd => sumM(B[sd][kind].total));
-      const gap = x => { const d = x - crm; return `<td>${signed(d)}${crm && Math.round(d) ? ` <small>(${d < 0 ? '−' : '+'}${Math.abs(d / crm * 100).toFixed(1)}%)</small>` : ''}</td>`; };
-      return `<tr class="rpt-plain"><td><b>${t.mainRows[kind]}</b></td><td>${n0(crm)}</td>${v.map(x => `<td>${n0(x)}</td>`).join('')}${v.map(gap).join('')}</tr>`; };
+      const gap = (x, base) => { const d = x - base; return `<td>${signed(d)}${base && Math.round(d) ? ` <small>(${d < 0 ? '−' : '+'}${(p => p.toFixed(p < 0.05 ? 2 : 1))(Math.abs(d / base * 100))}%)</small>` : ''}</td>`; };   // % of the second system named in the header
+      return `<tr class="rpt-plain"><td><b>${t.mainRows[kind]}</b></td><td>${n0(crm)}</td>${v.map(x => `<td>${n0(x)}</td>`).join('')}${v.map(x => gap(x, crm)).join('')}${gap(v[0], v[1])}</tr>`; };
     const all = apps.filter(a => inMonth(a, 'o', F.month)), ok = sd => { const n = all.filter(a => a[sd].reason === 'match').length; return `<td>${int(n)}${all.length ? ` <small>(${(n / all.length * 100).toFixed(1)}%)</small>` : ''}</td>`; };
-    $('crMain').tBodies[0].innerHTML = `<tr class="rpt-colhead"><td></td><td>CRM</td><td>Oris</td><td>RS.ge</td><td>${t.gap}: Oris − CRM</td><td>${t.gap}: RS.ge − CRM</td></tr>` +
-      row('sale') + row('cogs') + `<tr class="rpt-section"><td>${t.mainRows.apps}</td><td>${t.of} ${int(all.length)}</td>${ok('o')}${ok('r')}<td></td><td></td></tr>`;
+    $('crMain').tBodies[0].innerHTML = `<tr class="rpt-colhead"><td></td><td>CRM</td><td>Oris</td><td>RS.ge</td><td>${t.gap}: Oris − CRM</td><td>${t.gap}: RS.ge − CRM</td><td>${t.gap}: Oris − RS.ge</td></tr>` +
+      row('sale') + row('cogs') + `<tr class="rpt-section"><td>${t.mainRows.apps}</td><td>${t.of} ${int(all.length)}</td>${ok('o')}${ok('r')}<td></td><td></td><td></td></tr>`;
   }
   function renderWhy(B) {
     const t = L(), gapOf = sd => signed(sumM(B[sd].sale.total) - sumM(B[sd].sale.crm));
@@ -482,7 +482,7 @@
         ws.eachRow(r => r.eachCell(c => { if (typeof c.value === 'number' && c.value % 1 !== 0) c.numFmt = '#,##0.00'; }));
       };
       const r2 = v => Math.round(v * 100) / 100, kinds = [['sale', t.saleL], ['cogs', t.cogsL]];
-      sheet(t.h1, [['', 'CRM', 'Oris', 'RS.ge', 'Oris − CRM', 'RS.ge − CRM'], ...kinds.map(([k, l]) => { const c = sumM(B.o[k].crm), o = sumM(B.o[k].total), r = sumM(B.r[k].total); return [l, r2(c), r2(o), r2(r), r2(o - c), r2(r - c)]; })], [32, 16, 16, 16, 16, 16]);
+      sheet(t.h1, [['', 'CRM', 'Oris', 'RS.ge', 'Oris − CRM', 'RS.ge − CRM', 'Oris − RS.ge'], ...kinds.map(([k, l]) => { const c = sumM(B.o[k].crm), o = sumM(B.o[k].total), r = sumM(B.r[k].total); return [l, r2(c), r2(o), r2(r), r2(o - c), r2(r - c), r2(o - r)]; })], [32, 16, 16, 16, 16, 16, 16]);
       ['o', 'r'].forEach(sd => {
         const x = NAME[sd], ms = shownMonths(), rows = [['', ...ms.map(m => D.periods[m]), t.total]];
         kinds.forEach(([k, l]) => { const X = B[sd][k], put = (n, arr) => rows.push([n, ...ms.map(m => r2(arr[m])), r2(sumM(arr))]);
