@@ -1,5 +1,6 @@
 /* Finance > Sales/COGS Reconciliation: CRM sales and cost of goods (the Sales Monthly lines) against the Oris accounting copy and RS.ge (the revenue service).
-   Four blocks: main result, why it does not match, by month, application list. Every application has ONE reason per comparison (reasonOf),
+   Three views (F.task): 'all' = everything; 'exc' = the 2026 exceptions (sales without COGS, COGS without a sale); 'cogs' = the COGS reconciliation alone.
+   Blocks: main result, why it does not match, by month, application list ('exc': exceptions, by month, list). Every application has ONE reason per comparison (reasonOf),
    and the same reason names are used in all blocks. CRM, Oris and RS.ge always stand side by side (no switch between systems). */
 (function () {
   const D = COGSREC_JSON, page = document.getElementById('page-cogsrec');
@@ -7,10 +8,14 @@
   const VAT = 1.18, PAGE = 100, TOP = 15, RECENT = 10;       // RECENT: 90% of sales are in Oris within 9 days
   const S_NO_ORIS = 3, S_ORIS_NOCOST = 2, S_REVERSED = 4, S_PENDING = 5, R_ADJ = 6;
   const $ = id => document.getElementById(id);
-  const F = { pay: 'all', ret: 'with', vat: 'inc', tol: 0, month: -1, cat: -1, side: 'any', reason: 'all', listMonth: -1, q: '', view: 'tree', sort: 'big', pageNo: 0, open: new Set(), months: new Set(), allCats: false, src: '', back: 'tree' };
+  const F = { task: 'all', pay: 'all', ret: 'with', vat: 'inc', tol: 0, month: -1, cat: -1, side: 'any', reason: 'all', listMonth: -1, q: '', view: 'tree', sort: 'big', pageNo: 0, open: new Set(), months: new Set(), allCats: false, src: '', back: 'tree' };
   // reasons in display order; the two groups under which they are shown
   const CHECK = ['noX', 'only', 'saleDiff', 'cogsDiff', 'noCogs', 'crmMissing', 'reversed', 'adj'], EXPLAINED = ['ret', 'pending', 'timing'];
   const REASONS = [...CHECK, ...EXPLAINED, 'match'];
+  // exceptions, per system: a1 sale with no COGS in the same system, a2 CRM sale the other system does not have (so no COGS there),
+  // b1 COGS with no sale in the same system, b2 COGS of a sale that CRM does not have. Filter keys: 'x' (all), 'xa', 'xa1' ...
+  const EXC = { a: ['a1', 'a2'], b: ['b1', 'b2'] }, ALL3 = ['c', 'o', 'r'], isX = k => k[0] === 'x';
+  const base = () => F.task === 'exc' ? 'x' : 'all', KINDS = () => F.task === 'cogs' ? ['cogs'] : ['sale', 'cogs'];
   const lang = () => (window.__voltaLang || localStorage.getItem('voltaLang') || 'ka') === 'en' ? 'en' : 'ka';
   const L = () => T[lang()];
   const T = {
@@ -67,6 +72,26 @@
         'რამდენიმე ნივთიან განაცხადში Oris-ისა და RS.ge-ის თანხა მოდელებზე პროპორციულად ნაწილდება.',
         'სიაში არ ჩანს 2025 წლის დეკემბრის გაყიდვები, რომლებიც 2026-ში გატარდა, ამიტომ სიის ჯამი მთავარ შედეგზე ამ თანხით ნაკლებია.'],
       toc: [['მთავარი შედეგი', 'CRM, Oris და RS.ge ერთ ცხრილში და სხვაობა თითოეულ წყვილს შორის.'], ['რატომ არ ემთხვევა', 'სხვაობა მიზეზებად დაშლილი.'], ['თვეების მიხედვით', 'იგივე ციფრები თვეების ჭრილში.'], ['განაცხადების სია', 'კონკრეტული განაცხადები და მოდელები.']],
+      tasksL: 'რისი ნახვა გსურთ?', tasks: { all: ['სრული შეჯერება', 'გაყიდვაც და თვითღირებულებაც სამ სისტემაში.'], exc: ['გამონაკლისები', 'გაყიდვა თვითღირებულების გარეშე და თვითღირებულება გაყიდვის გარეშე.'], cogs: ['თვითღირებულების (COGS) შეჯერება', 'მხოლოდ თვითღირებულება: სად არ ემთხვევა, რამდენით და რატომ.'] },
+      taskFig: { all: n => `სრულად ემთხვევა: Oris ${n.o}, RS.ge ${n.r}`, exc: n => `გაყიდვა თვითღირებულების გარეშე: ${n.a}<br>თვითღირებულება გაყიდვის გარეშე: ${n.b}`, cogs: n => `Oris − CRM: ${n.o} ₾<br>RS.ge − CRM: ${n.r} ₾` },
+      noteT: { exc: 'აქ ჩანს 2026 წლის ჩანაწერები, სადაც წყვილის ერთი ნახევარი აკლია: გაყიდვა არის და მისი თვითღირებულება არ წერია, ან თვითღირებულება არის და გაყიდვა არ ჩანს.', cogs: 'აქ მხოლოდ თვითღირებულება დარდება: რა წერია CRM-ში, რა გაატარა ბუღალტერიამ Oris-ში და რა გამოდის RS.ge-ის შესყიდვის ფასებით.' },
+      x: { h1: 'გამონაკლისები', h2: 'გამონაკლისები თვეების მიხედვით', h3: 'გამონაკლისების სია',
+        lead: 'რაოდენობაზე დაჭერით შესაბამისი ჩანაწერები გაიხსნება. ერთი და იგივე გაყიდვა შეიძლება რამდენიმე სისტემაში იყოს გამონაკლისი.', cut: ' არჩეულია გადახდის ტიპი ან კატეგორია, ამიტომ ჩანაწერები, რომლებსაც CRM-ში გაყიდვა არ აქვთ, აქ არ ჩანს.',
+        months: 'ზედა რიცხვი თანხაა, ქვედა კი ჩანაწერების რაოდენობა. უჯრაზე დაჭერით ამ თვის სია გაიხსნება.', list: 'კონკრეტული ჩანაწერები. აირჩიეთ გამონაკლისის ტიპი, სისტემა ან მოძებნეთ ნომრით.',
+        zero: 'გაყიდვის ფასი 0-ია, თვითღირებულება წერია', left: 'გაყიდვა გაუქმდა, თვითღირებულება დარჩა',
+        typeL: 'გამონაკლისი', sysL: 'სისტემა', any: 'ყველა', all: 'ყველა გამონაკლისი', n: 'რაოდენობა', amtA: 'გაყიდვა, ₾', amtB: 'თვითღირებულება, ₾', what: 'გამონაკლისი',
+        a: ['გაყიდვა თვითღირებულების გარეშე', 'გაყიდვა ჩაწერილია, მისი თვითღირებულება კი არა.'], b: ['თვითღირებულება გაყიდვის გარეშე', 'თვითღირებულება ჩაწერილია, შესაბამისი გაყიდვა კი არა.'],
+        a1: ['იმავე სისტემაში თვითღირებულება არ წერია', c => `CRM: ველი ცარიელია ან აშკარად არასწორი თანხა წერია (მაგალითად, 1 ₾). Oris: გაყიდვა გატარებულია თვითღირებულების გარეშე${c ? ` (აქედან ${c} იურიდიულ პირზეა და შეიძლება საქონლის გაყიდვა არ იყოს)` : ''}. RS.ge: შესყიდვის ფასი ვერ მოიძებნა.`, 'თვითღირებულება არ არის'],
+        a2: ['გაყიდვა მხოლოდ CRM-შია', () => `Oris-ში ან RS.ge-ზე ეს გაყიდვა ვერ მოიძებნა, ამიტომ იქ თვითღირებულებაც არ ჩანს. ბოლო ${RECENT} დღის გაყიდვები აქ არ ითვლება.`, 'გაყიდვა ვერ მოიძებნა'],
+        b1: ['იმავე სისტემაში გაყიდვა არ წერია', () => 'CRM: გაყიდვის ფასი 0-ია, თვითღირებულება კი მითითებულია. Oris: ჩამოიწერა მხოლოდ თვითღირებულება (მაგალითად, მარკეტინგისთვის), ან გაყიდვა გაუქმდა და თვითღირებულება დარჩა.', 'თვითღირებულება გაყიდვის გარეშე'],
+        b2: ['CRM-ში გაყიდვა ვერ მოიძებნა', () => 'Oris-ში ან RS.ge-ზე გაყიდვაც არის და თვითღირებულებაც, CRM-ში კი შესაბამისი გაყიდვა ვერ მოიძებნა. ხშირად მყიდველი CRM-შიც არის, თანხა ან თარიღი კი სხვა.', 'გაყიდვა CRM-ში ვერ მოიძებნა'],
+        toc: ['რამდენი გაყიდვაა თვითღირებულების გარეშე და პირიქით, სამივე სისტემაში.', 'იგივე გამონაკლისები თვეების ჭრილში.', 'კონკრეტული განაცხადები და დოკუმენტები.'],
+        how: ['თვე გაყიდვის თვეა, ხოლო თუ CRM-ში გაყიდვა არ არის, დოკუმენტის თვე.', '1 ₾-ზე ნაკლები თვითღირებულება გამონაკლისად არ ითვლება.', 'თუ თვითღირებულება სხვა დოკუმენტით ზუსტად იმავე თანხით გაუქმდა, ის გამონაკლისი აღარ არის.', 'RS.ge თვითღირებულებას არ ინახავს, ის ზედნადების საქონლით გამოითვლება. ამიტომ იქ „იმავე სისტემაში გაყიდვა არ წერია“ ვერ იარსებებს.'] },
+      c: { h1: 'თვითღირებულება: მთავარი შედეგი', h2: 'რატომ არ ემთხვევა თვითღირებულება', h3: 'თვითღირებულება თვეების მიხედვით', h4: 'თვითღირებულება განაცხადების მიხედვით', apps: 'განაცხადი, რომლის თვითღირებულება ემთხვევა',
+        whyLead: (o, r) => `თვითღირებულებაში სხვაობა CRM-თან Oris-ში ${o} ₾-ია, RS.ge-ზე ${r} ₾. ცხრილში ჩანს, რისგან შედგება ეს სხვაობები. მიზეზზე ან რაოდენობაზე დაჭერით შესაბამისი განაცხადები გაიხსნება.`,
+        match: c => c.tol ? 'თვითღირებულება ემთხვევა, სხვაობა 1%-ს არ აღემატება.' : 'თვითღირებულება CRM-ის ტოლია.', cogsDiff: c => `გაყიდვა ორივეგანაა, თვითღირებულება კი განსხვავდება. აქედან 5 ₾-ზე ნაკლები სხვაობაა Oris-ში ${c.small.o}, RS.ge-ზე ${c.small.r} შემთხვევაში.`,
+        old: (m, o, r) => `${m} მოიცავს 2025 წლის დეკემბრის გაყიდვების თვითღირებულებასაც, რომელიც 2026 წელს გატარდა (Oris ${o} ₾, RS.ge ${r} ₾). ეს გაყიდვები სიაში არ ჩანს.`,
+        toc: ['თვითღირებულება სამივე სისტემაში და სხვაობა თითოეულ წყვილს შორის.', 'თვითღირებულების სხვაობა მიზეზებად დაშლილი.', 'თვითღირებულება და სხვაობა თვეების ჭრილში.', 'კონკრეტული განაცხადები და მოდელები.'] },
       tocHead: 'რა არის ამ ტაბზე', go: 'გადასვლა', top: '↑ სარჩევი'
     },
     en: {
@@ -121,6 +146,26 @@
         'In an application with several items the Oris and RS.ge amounts are split over the models proportionally.',
         'The list leaves out December 2025 sales booked in 2026, so its total is lower than the main result by that amount.'],
       toc: [['Main result', 'CRM, Oris and RS.ge in one table, with the difference between each pair.'], ['Why it does not match', 'The difference split into reasons.'], ['By month', 'The same figures month by month.'], ['Application list', 'Individual applications and models.']],
+      tasksL: 'What would you like to see?', tasks: { all: ['Full reconciliation', 'Sales and cost of goods in the three systems.'], exc: ['Exceptions', 'Sales without cost of goods, and cost of goods without a sale.'], cogs: ['COGS reconciliation', 'Cost of goods only: where it differs, by how much and why.'] },
+      taskFig: { all: n => `Match fully: Oris ${n.o}, RS.ge ${n.r}`, exc: n => `Sales without COGS: ${n.a}<br>COGS without a sale: ${n.b}`, cogs: n => `Oris − CRM: ${n.o} ₾<br>RS.ge − CRM: ${n.r} ₾` },
+      noteT: { exc: 'The 2026 records where one half of the pair is missing: there is a sale but no cost of goods for it, or a cost of goods but no sale.', cogs: 'Only the cost of goods is compared here: what CRM holds, what accounting booked in Oris, and what the RS.ge purchase prices give.' },
+      x: { h1: 'Exceptions', h2: 'Exceptions by month', h3: 'Exception list',
+        lead: 'Click a count to open its records. The same sale can be an exception in more than one system.', cut: ' A payment type or category is chosen, so records with no sale in CRM are left out.',
+        months: 'The upper figure is the amount, the lower one the number of records. Click a cell to open that month\'s list.', list: 'Individual records. Choose the type of exception or the system, or search by number.',
+        zero: 'the sale price is 0, the cost is entered', left: 'the sale was cancelled, its cost stayed',
+        typeL: 'Exception', sysL: 'System', any: 'All', all: 'All exceptions', n: 'Count', amtA: 'Sales, ₾', amtB: 'COGS, ₾', what: 'Exception',
+        a: ['Sales without cost of goods', 'The sale is recorded, its cost of goods is not.'], b: ['Cost of goods without a sale', 'The cost of goods is recorded, the sale is not.'],
+        a1: ['No cost of goods in the same system', c => `CRM: the field is empty or holds an obviously wrong amount (for example 1 ₾). Oris: the sale is booked without its cost${c ? ` (${c} of them to companies, possibly not a sale of goods)` : ''}. RS.ge: no purchase price was found.`, 'no cost of goods'],
+        a2: ['The sale is only in CRM', () => `The sale was not found in Oris or on RS.ge, so there is no cost of goods there either. Sales of the last ${RECENT} days are not counted here.`, 'sale not found'],
+        b1: ['No sale in the same system', () => 'CRM: the sale price is 0 but a cost is entered. Oris: only the cost was written off (for example for marketing), or the sale was cancelled and its cost stayed.', 'cost of goods without a sale'],
+        b2: ['No matching sale in CRM', () => 'Oris or RS.ge has both the sale and its cost, but no matching sale was found in CRM. Often the buyer is in CRM too and the amount or date differs.', 'no matching sale in CRM'],
+        toc: ['How many sales have no cost of goods and the other way round, in all three systems.', 'The same exceptions month by month.', 'Individual applications and documents.'],
+        how: ['The month is the sale month or, when CRM has no sale, the month of the document.', 'A cost of goods under 1 ₾ is not counted as an exception.', 'A cost that another document cancelled with exactly the same amount is no longer an exception.', 'RS.ge holds no cost of goods; it is calculated from the goods on the waybill, so "no sale in the same system" cannot occur there.'] },
+      c: { h1: 'Cost of goods: main result', h2: 'Why the cost of goods does not match', h3: 'Cost of goods by month', h4: 'Cost of goods by application', apps: 'Applications whose cost of goods matches',
+        whyLead: (o, r) => `The cost of goods difference from CRM is ${o} ₾ in Oris and ${r} ₾ in RS.ge. The table shows what these differences are made of. Click a reason or a count to open its applications.`,
+        match: c => c.tol ? 'The cost agrees within 1%.' : 'The cost equals CRM.', cogsDiff: c => `The sale is in both, the cost differs. The difference is under 5 ₾ in ${c.small.o} cases for Oris and ${c.small.r} for RS.ge.`,
+        old: (m, o, r) => `${m} also includes the cost of December 2025 sales booked in 2026 (Oris ${o} GEL, RS.ge ${r} GEL). Those sales are not in the list.`,
+        toc: ['Cost of goods in the three systems, with the difference between each pair.', 'The cost of goods difference split into reasons.', 'Cost of goods and its difference month by month.', 'Individual applications and models.'] },
       tocHead: "What's on this tab", go: 'Go', top: '↑ Contents'
     }
   };
@@ -131,7 +176,7 @@
   const signed = v => { const r = round(v); return r === 0 ? '–' : (r > 0 ? '+' : '−') + Math.abs(r).toLocaleString('en-US'); };
   const gapText = v => Math.abs(v) >= 0.05 && Math.abs(v) < 10 ? (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2) : signed(v);
   const sum1 = a => a.reduce((s, x) => s + x[1], 0);
-  const NAME = { o: 'Oris', r: 'RS.ge' };
+  const NAME = { c: 'CRM', o: 'Oris', r: 'RS.ge' };
   const linesOf = D.rows.map(() => []);
   D.lines.forEach(l => linesOf[l[0]].push(l));
   // sales: CRM amounts include VAT; Oris keeps revenue (6 1) and VAT (3 3 30) apart, so "without VAT" is its own figure
@@ -166,22 +211,36 @@
     const near = (x, y) => Math.abs(x - y) <= Math.max(0.05, 0.01 * qty, F.tol * Math.max(x, y));
     for (const x of [a.o, a.r]) {
       const crmGone = F.ret === 'without' && a.returned;          // returned, and returns are left out
+      const nearSale = near(sale, x.sale), nearCogs = near(cogs, x.cogs);
       x.reason = x.none || x.back
         ? (crmGone ? 'match' : a.returned ? 'ret' : x.back ? 'reversed' : isRecent(cdate, x.asOf) ? 'pending' : 'noX')
-        : crmGone ? 'saleDiff' : x.noCogs ? 'noCogs' : a.crmMissing ? 'crmMissing' : !near(sale, x.sale) ? 'saleDiff' : !near(cogs, x.cogs) ? 'cogsDiff' : 'match';
+        : crmGone ? (F.task === 'cogs' ? 'cogsDiff' : 'saleDiff') : x.noCogs ? 'noCogs' : a.crmMissing ? 'crmMissing' : F.task !== 'cogs' && !nearSale ? 'saleDiff' : !nearCogs ? 'cogsDiff' : 'match';
+      x.full = x.reason === 'match' && (nearSale || crmGone) ? 'match' : '';     // sales agree too (the 'all' card while only COGS is compared)
     }
+    const half = x => x.reason === 'noX' ? 'a2' : x.reason === 'noCogs' ? 'a1' : '';
+    a.exc = { c: F.ret === 'without' && a.returned ? '' : a.crmMissing ? 'a1' : sale < 0.5 && cogs >= 1 ? 'b1' : '',
+      o: a.o.back && Math.abs(a.o.sale) < 0.5 && a.o.cogs >= 1 ? 'b1' : half(a.o), r: half(a.r) };
     return a;
   }
+  // cost corrections that another document cancels with exactly the same amount
+  const cancelled = new Set();
+  { const total = o => o[8].reduce((s, p) => s + p[1], 0).toFixed(2), neg = new Map();
+    D.only.forEach(o => { if (o[6] === R_ADJ && +total(o) < 0) { const k = total(o).slice(1); neg.set(k, (neg.get(k) || 0) + 1); } });
+    D.only.forEach((o, i) => { const k = total(o); if (o[6] === R_ADJ && neg.get(k)) { neg.set(k, neg.get(k) - 1); cancelled.add(i); } }); }
   // a record of the books / of RS.ge with no CRM sale behind it
   function evalOnly(o, i) {
     const [mi, date, doc, , , item, why, oid, cost, rev, wb, rsc] = o;
     if (F.pay !== 'all' || F.cat >= 0) return null;
     const f = F.vat === 'inc' ? VAT : 1, reason = why === R_ADJ ? 'adj' : 'only';
-    const in26 = x => x.filter(p => p[0] >= 0), side = (s, c) => { s = in26(s); c = in26(c); return { sByM: s, cByM: c, sale: sum1(s), cogs: sum1(c), reason, has: s.length + c.length > 0 }; };
+    const in26 = x => x.filter(p => p[0] >= 0), side = (s, c) => { s = in26(s); c = in26(c); return { sByM: s, cByM: c, sale: sum1(s), cogs: sum1(c), reason, has: (F.task === 'cogs' ? 0 : s.length) + c.length > 0 }; };
     const a = { i, only: true, per: mi, date, doc, item, why, oid, sale: 0, cogs: 0, flags: 0,
       o: side(revOf(rev, 1), cost.map(([m, v]) => [m, v * f])),
       r: side(wb.map(([m, v]) => [m, v * salesK()]), (rsc || []).map(([m, v]) => [m, v / (F.vat === 'inc' ? 1 : VAT)])) };
     a.r.noCogs = wb.length > 0 && rsc === null;
+    if (F.task === 'cogs' && a.r.noCogs) a.r.has = true;
+    const kind = (x, none) => reason === 'adj' ? '' : x.cogs >= 1 ? (none ? 'b1' : 'b2') : x.sale >= 1 && (x.noCogs || Math.abs(x.cogs) < 1) ? 'a1' : '';
+    a.exc = { c: '', o: cancelled.has(i) ? '' : Math.abs(a.o.sale) < 0.5 && a.o.cogs >= 1 ? 'b1' : kind(a.o), r: kind(a.r) };
+    if (F.task === 'exc' && a.per < 0) a.per = Math.min(...postings(a.o).concat(postings(a.r)).map(p => p[0]).filter(m => m >= 0));
     return a;
   }
   let apps = [], extra = [], others = [];
@@ -213,24 +272,25 @@
   }
   const shownMonths = () => D.periods.map((_, i) => i).filter(i => F.month < 0 || i === F.month);
   const sumM = arr => shownMonths().reduce((s, m) => s + arr[m], 0);
-  const postings = x => x.sByM.concat(x.cByM);
+  const postings = x => F.task === 'cogs' ? x.cByM : x.sByM.concat(x.cByM);
   const elsewhere = (a, sd, m) => !a.only && postings(a[sd]).some(p => p[0] >= 0 && p[0] !== a.per && (m < 0 || p[0] === m || a.per === m));
   const inMonth = (a, sd, m) => m < 0 || (a.only ? postings(a[sd]).some(p => p[0] === m) : a.per === m);
   // reason filter: one reason, 'all', 'check' (everything to check), 'timing' and 'nocrmcogs' cut across the reasons
   function has(a, sd, reason, m) {
+    if (isX(reason)) return !!a.exc[sd] && a.exc[sd].startsWith(reason.slice(1)) && (m < 0 || a.per === m);
     if (a.only && !a[sd].has) return false;
     if (reason === 'timing') return elsewhere(a, sd, m);
     if (!inMonth(a, sd, m)) return false;
     return reason === 'all' ? true : reason === 'check' ? CHECK.includes(a[sd].reason) : reason === 'nocrmcogs' ? !!a.crmMissing : a[sd].reason === reason;
   }
-  const SIDES = ['o', 'r'], hasAny = (a, sd, reason, m) => sd === 'any' ? has(a, 'o', reason, m) || has(a, 'r', reason, m) : has(a, sd, reason, m);
+  const SIDES = ['o', 'r'], hasAny = (a, sd, reason, m) => sd === 'any' ? isX(reason) ? ALL3.some(x => has(a, x, reason, m)) : has(a, 'o', reason, m) || has(a, 'r', reason, m) : has(a, sd, reason, m);
   const count = (sd, reason, m = F.month) => apps.concat(extra).filter(a => hasAny(a, sd, reason, m)).length;
   const toCheck = a => SIDES.some(sd => CHECK.includes(a[sd].reason) && (!a.only || a[sd].has));
   const listMonth = () => F.listMonth >= 0 ? F.listMonth : F.month;
   // a book / RS.ge document without a CRM sale can post in several months (a sale and its later reversal): with one month
   // chosen the list shows only that month's part, so its total equals the month cell; the other months are named beside it
   function monthPart(a, m) {
-    if (!a.only || m < 0) return a;
+    if (!a.only || m < 0 || F.task === 'exc') return a;
     const cut = x => { const s = x.sByM.filter(p => p[0] === m), c = x.cByM.filter(p => p[0] === m); return { ...x, sByM: s, cByM: c, sale: sum1(s), cogs: sum1(c) }; };
     const also = [...new Set(SIDES.flatMap(sd => postings(a[sd]).map(p => p[0])))].filter(k => k !== m).sort((x, y) => x - y);
     return { ...a, o: cut(a.o), r: cut(a.r), also };
@@ -253,7 +313,14 @@
     $('crCtl').innerHTML =
       `<label class="cr-lab">${t.month}<select data-s="month"><option value="-1">${t.all}</option>${D.periods.map((p, i) => `<option value="${i}"${F.month === i ? ' selected' : ''}>${p}</option>`).join('')}</select></label>` +
       `<label class="cr-lab">${t.cat}<select data-s="cat"><option value="-1">${t.all}</option>${cats.map(([i, l]) => `<option value="${i}"${F.cat === i ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` +
-      [['pay', t.pay, t.payO], ['ret', t.ret, t.retO], ['vat', t.vat, t.vatO], ['tol', t.tol, [[0, '0%'], [0.01, '1%']]]].map(([k, l, o]) => `<div class="cr-lab">${l}${seg(k, o)}</div>`).join('');
+      [['pay', t.pay, t.payO], ['ret', t.ret, t.retO], ['vat', t.vat, t.vatO], ['tol', t.tol, [[0, '0%'], [0.01, '1%']]]].filter(([k]) => k !== 'tol' || F.task !== 'exc').map(([k, l, o]) => `<div class="cr-lab">${l}${seg(k, o)}</div>`).join('');
+  }
+  // the three views, each with its headline figure under the chosen filters
+  function renderTasks(B) {
+    const t = L(), all = apps.filter(a => inMonth(a, 'o', F.month)), gap = sd => signed(sumM(B[sd].cogs.total) - sumM(B[sd].cogs.crm)), x = k => int(count('any', k));
+    const ok = sd => all.length ? (all.filter(a => (F.task === 'cogs' ? a[sd].full : a[sd].reason) === 'match').length / all.length * 100).toFixed(1) + '%' : '–';
+    const fig = { all: { o: ok('o'), r: ok('r') }, exc: { a: x('xa'), b: x('xb') }, cogs: { o: gap('o'), r: gap('r') } };
+    $('crTasks').innerHTML = `<div class="cr-tasks-l">${t.tasksL}</div>` + Object.keys(t.tasks).map(k => `<button type="button" class="cr-task" data-task="${k}" aria-pressed="${F.task === k}"><b>${t.tasks[k][0]}</b><span>${t.tasks[k][1]}</span><em>${t.taskFig[k](fig[k])}</em></button>`).join('');
   }
   function renderMain(B) {
     const t = L(), row = kind => {
@@ -262,28 +329,51 @@
       return `<tr class="rpt-plain"><td><b>${t.mainRows[kind]}</b></td><td>${n0(crm)}</td>${v.map(x => `<td>${n0(x)}</td>`).join('')}${v.map(x => gap(x, crm)).join('')}${gap(v[0], v[1])}</tr>`; };
     const all = apps.filter(a => inMonth(a, 'o', F.month)), ok = sd => { const n = all.filter(a => a[sd].reason === 'match').length; return `<td>${int(n)}${all.length ? ` <small>(${(n / all.length * 100).toFixed(1)}%)</small>` : ''}</td>`; };
     $('crMain').tBodies[0].innerHTML = `<tr class="rpt-colhead"><td></td><td>CRM</td><td>Oris</td><td>RS.ge</td><td>${t.gap}: Oris − CRM</td><td>${t.gap}: RS.ge − CRM</td><td>${t.gap}: Oris − RS.ge</td></tr>` +
-      row('sale') + row('cogs') + `<tr class="rpt-section"><td>${t.mainRows.apps}</td><td>${t.of} ${int(all.length)}</td>${ok('o')}${ok('r')}<td></td><td></td><td></td></tr>`;
+      KINDS().map(row).join('') + `<tr class="rpt-section"><td>${F.task === 'cogs' ? t.c.apps : t.mainRows.apps}</td><td>${t.of} ${int(all.length)}</td>${ok('o')}${ok('r')}<td></td><td></td><td></td></tr>`;
   }
   function renderWhy(B) {
-    const t = L(), gapOf = sd => signed(sumM(B[sd].sale.total) - sumM(B[sd].sale.crm));
-    $('crMainLead').textContent = t.mainLead; $('crWhyLead').textContent = t.whyLead(gapOf('o'), gapOf('r'));
+    const t = L(), ks = KINDS(), cg = F.task === 'cogs', gapOf = sd => signed(sumM(B[sd][ks[0]].total) - sumM(B[sd][ks[0]].crm));
+    $('crMainLead').textContent = t.mainLead; $('crWhyLead').textContent = (cg ? t.c : t).whyLead(gapOf('o'), gapOf('r'));
     const per = fn => ({ o: int(fn('o')), r: int(fn('r')) }), hits = (sd, k) => apps.filter(a => has(a, sd, k, F.month));
     const info = { tol: F.tol, weak: per(sd => hits(sd, 'saleDiff').filter(a => a.flags & 4).length), small: per(sd => hits(sd, 'cogsDiff').filter(a => Math.abs(a[sd].cogs - a.cogs) < 5).length), n: per(sd => count(sd, 'timing')) };
     const cells = (ks, key) => SIDES.map(sd => {
       const n = ks.filter(k => k !== 'timing').reduce((x, k) => x + count(sd, k), 0), add = kind => ks.reduce((x, k) => x + sumM(B[sd][kind][k]), 0);
-      return `<td class="cr-sep">${n ? (key ? `<button type="button" class="cr-link" data-reason="${key}" data-sd="${sd}">${int(n)}</button>` : int(n)) : '–'}</td><td>${signed(add('sale'))}</td><td>${signed(add('cogs'))}</td>`; }).join('');
-    const line = k => SIDES.every(sd => !count(sd, k) && Math.abs(sumM(B[sd].sale[k])) < 0.5 && Math.abs(sumM(B[sd].cogs[k])) < 0.5) ? '' :
-      `<tr class="${k === 'match' ? 'rpt-green' : 'rpt-plain'}"><td><button type="button" class="cr-link" data-reason="${k}" data-sd="any">${rName(k)}</button></td><td class="cr-txt">${t.rs[k][2](info)}</td>${cells([k], k)}</tr>`;
+      return `<td class="cr-sep">${n ? (key ? `<button type="button" class="cr-link" data-reason="${key}" data-sd="${sd}">${int(n)}</button>` : int(n)) : '–'}</td>${KINDS().map(kind => `<td>${signed(add(kind))}</td>`).join('')}`; }).join('');
+    const line = k => SIDES.every(sd => !count(sd, k) && ks.every(kind => Math.abs(sumM(B[sd][kind][k])) < 0.5)) ? '' :
+      `<tr class="${k === 'match' ? 'rpt-green' : 'rpt-plain'}"><td><button type="button" class="cr-link" data-reason="${k}" data-sd="any">${rName(k)}</button></td><td class="cr-txt">${(cg && t.c[k] || t.rs[k][2])(info)}</td>${cells([k], k)}</tr>`;
     const group = (label, ks, key) => `<tr class="${key === 'check' ? 'rpt-peach' : 'rpt-section'}"><td><b>${key === 'check' ? `<button type="button" class="cr-link" data-reason="check" data-sd="any">${label}</button>` : label}</b></td><td class="cr-txt">${t.gTxt[key]}</td>${cells(ks, key === 'check' ? 'check' : '')}</tr>`;
-    const sub = `<td class="cr-sep">${t.why.n}</td><td>${t.why.sale}</td><td>${t.why.cogs}</td>`;
-    $('crWhy').tBodies[0].innerHTML = `<tr class="rpt-colhead"><td rowspan="2">${t.why.r}</td><td class="cr-txt" rowspan="2">${t.why.txt}</td><td class="cr-grp cr-sep" colspan="3">Oris − CRM</td><td class="cr-grp cr-sep" colspan="3">RS.ge − CRM</td></tr><tr class="rpt-colhead">${sub}${sub}</tr>` +
+    const sub = `<td class="cr-sep">${t.why.n}</td>${ks.map(k => `<td>${t.why[k]}</td>`).join('')}`, span = 1 + ks.length;
+    $('crWhy').tBodies[0].innerHTML = `<tr class="rpt-colhead"><td rowspan="2">${t.why.r}</td><td class="cr-txt" rowspan="2">${t.why.txt}</td><td class="cr-grp cr-sep" colspan="${span}">Oris − CRM</td><td class="cr-grp cr-sep" colspan="${span}">RS.ge − CRM</td></tr><tr class="rpt-colhead">${sub}${sub}</tr>` +
       group(t.gCheck, CHECK, 'check') + CHECK.map(line).join('') + group(t.gExpl, EXPLAINED, 'expl') + EXPLAINED.map(line).join('') + line('match') + group(t.gAll, REASONS, 'all');
   }
+  // exceptions: what is missing, in each of the three systems. Amount: the sale for 'a', the cost of goods for 'b'
+  const excAmt = (a, sd) => { const k = a.exc[sd]; return k[0] === 'b' ? (sd === 'c' ? a.cogs : a[sd].cogs) : k === 'a2' || sd === 'c' ? a.sale : a[sd].sale; };
+  const excOf = (sd, key, m = F.month) => { const l = apps.concat(extra).filter(a => has(a, sd, key, m)); return [l.length, l.reduce((s, a) => s + excAmt(a, sd), 0)]; };
+  const excNa = (sd, k) => sd === 'c' && (k === 'a2' || k === 'b2') || sd === 'r' && k === 'b1';      // cannot occur in that system
+  function renderExc() {
+    const t = L(), x = t.x, legal = extra.filter(a => a.exc.o === 'a1' && a.why === 2 && (F.month < 0 || a.per === F.month)).length;
+    const cells = key => ALL3.map(sd => { const [n, v] = excOf(sd, 'x' + key);
+      return `<td class="cr-sep">${n ? `<button type="button" class="cr-link" data-reason="x${key}" data-sd="${sd}">${int(n)}</button>` : '–'}</td><td>${n ? n0(v) : excNa(sd, key) ? '' : '–'}</td>`; }).join('');
+    const link = (key, name) => `<button type="button" class="cr-link" data-reason="x${key}" data-sd="any">${name}</button>`;
+    const block = g => `<tr class="rpt-colhead cr-xh"><td>${x.what}</td><td class="cr-txt">${t.why.txt}</td>${ALL3.map(() => `<td class="cr-sep">${x.n}</td><td>${g === 'a' ? x.amtA : x.amtB}</td>`).join('')}</tr>` +
+      `<tr class="rpt-peach"><td><b>${link(g, x[g][0])}</b></td><td class="cr-txt">${x[g][1]}</td>${cells(g)}</tr>` +
+      EXC[g].map(k => `<tr class="rpt-plain"><td>${link(k, x[k][0])}</td><td class="cr-txt">${x[k][1](legal)}</td>${cells(k)}</tr>`).join('');
+    $('crWhyLead').textContent = x.lead + (F.pay !== 'all' || F.cat >= 0 ? x.cut : '');
+    $('crWhy').tBodies[0].innerHTML = `<tr class="rpt-colhead"><td></td><td class="cr-txt"></td>${ALL3.map(sd => `<td class="cr-grp cr-sep" colspan="2">${NAME[sd]}</td>`).join('')}</tr>` + block('a') + block('b');
+  }
+  function renderExcMonths() {
+    const t = L(), x = t.x, months = shownMonths();
+    const cell = (sd, g, m) => { const [n, v] = excOf(sd, 'x' + g, m); return n ? `<td data-cell="${sd}|x${g}|${m}">${n0(v)}<br><small>${int(n)}</small></td>` : '<td>–</td>'; };
+    $('crMonths').tBodies[0].innerHTML = `<tr class="rpt-colhead"><td></td>${months.map(m => `<td>${D.periods[m]}</td>`).join('')}<td>${t.total}</td></tr>` + ['a', 'b'].map(g =>
+      `<tr class="rpt-section"><td colspan="${months.length + 2}"><b>${x[g][0]}</b> · ${g === 'a' ? x.amtA : x.amtB}</td></tr>` +
+      ALL3.map(sd => `<tr class="rpt-plain cr-sub"><td>${NAME[sd]}</td>${months.map(m => cell(sd, g, m)).join('')}${months.length > 1 ? cell(sd, g, -1) : cell(sd, g, months[0])}</tr>`).join('')).join('');
+  }
   function renderMonths(B) {
+    if (F.task === 'exc') { renderExcMonths(); return; }
     const t = L(), months = shownMonths(), cols = months.length + 2;
     let h = `<tr class="rpt-colhead"><td></td>${months.map(m => `<td>${D.periods[m]}</td>`).join('')}<td>${t.total}</td></tr>`;
     const tr = (cls, name, arr, fmt, cell) => `<tr class="${cls}"><td${cell ? ` data-cell="${cell}|-1"` : ''}>${name}</td>${months.map(m => `<td${cell ? ` data-cell="${cell}|${m}"` : ''}>${fmt(arr[m])}</td>`).join('')}<td${cell ? ` data-cell="${cell}|-1"` : ''}>${fmt(sumM(arr))}</td></tr>`;
-    ['sale', 'cogs'].forEach(kind => {
+    KINDS().forEach(kind => {
       h += `<tr class="rpt-section"><td colspan="${cols}"><b>${kind === 'sale' ? t.saleL : t.cogsL}</b></td></tr>` + tr('rpt-plain', 'CRM', B.o[kind].crm, n0) + SIDES.map(sd => tr('rpt-plain', NAME[sd], B[sd][kind].total, n0)).join('');
       SIDES.forEach(sd => {
         const X = B[sd][kind], key = sd + kind, open = F.months.has(key);
@@ -294,22 +384,25 @@
     $('crMonths').tBodies[0].innerHTML = h;
   }
 
-  const gaps = x => [x.o - x.sale, x.r - x.sale, x.oc - x.cogs, x.noPrice && x.a.only ? 0 : x.rc - x.cogs], big = x => Math.max(...gaps(x).map(Math.abs));
+  const gaps = x => [...(F.task === 'cogs' ? [0, 0] : [x.o - x.sale, x.r - x.sale]), x.oc - x.cogs, x.noPrice && x.a.only ? 0 : x.rc - x.cogs], big = x => Math.max(...gaps(x).map(Math.abs));
   const tag = a => { const t = L(), g = l => `<span class="cr-tag">${l}</span>`, is = k => SIDES.some(sd => a[sd].reason === k);
     return (a.flags & 4 ? g(t.weak) : '') + (a.returned && !is('ret') ? g(t.tRet) : '') + (a.crmMissing && !is('crmMissing') ? g(t.tNoCogs) : '') + (a.flags & 2 ? g(t.noVat) : ''); };
   const alsoIn = a => a.also && a.also.length ? `${L().alsoIn}: ${a.also.map(k => D.periods[k]).join(', ')}` : '';
   const label = (a, sd) => a.only && !a[sd].has ? L().noRec : rShort(a[sd].reason);
-  const status = a => { const o = label(a, 'o'), r = label(a, 'r');
+  const status = a => F.task === 'exc' ? excStatus(a) : reasonStatus(a);
+  const excText = (a, sep) => ALL3.filter(sd => a.exc[sd]).map(sd => `${NAME[sd]}: ${a.exc[sd] === 'b1' && !a.only ? L().x[sd === 'c' ? 'zero' : 'left'] : L().x[a.exc[sd]][2]}`).join(sep);
+  const excStatus = a => excText(a, '<br>') + (a.only ? (L().only[a.why] ? `<br>${L().only[a.why]}` : '') + (a.oid ? ` (#${a.oid})` : '') : (a.flags & 4 ? `<span class="cr-tag">${L().weak}</span>` : '') + (a.returned ? `<span class="cr-tag">${L().tRet}</span>` : ''));
+  const reasonStatus = a => { const o = label(a, 'o'), r = label(a, 'r');
     return (o === r ? `Oris, RS.ge: ${o}` : `Oris: ${o}<br>RS.ge: ${r}`) + (a.only ? (L().only[a.why] ? `<br>${L().only[a.why]}` : '') + (a.oid ? ` (#${a.oid})` : '') + (alsoIn(a) ? `<br>${alsoIn(a)}` : '') : tag(a)) + (a.r.noCogs ? `<br><small>${a.only ? L().tNoRsU : L().tNoRs}</small>` : ''); };
-  const rowClass = a => SIDES.every(sd => a[sd].reason === 'match') ? 'rpt-green' : 'rpt-plain';
+  const rowClass = a => F.task !== 'exc' && SIDES.every(sd => a[sd].reason === 'match') ? 'rpt-green' : 'rpt-plain';
   // a list row: sales in CRM, Oris, RS.ge and the two gaps; then cost of goods the same way
-  const figures = (x, fmt) => `<td class="cr-sep">${n0(x.sale)}</td><td>${n0(x.o)}</td><td>${n0(x.r)}</td><td>${fmt(x.o - x.sale)}</td><td>${fmt(x.r - x.sale)}</td>` +
+  const figures = (x, fmt) => (F.task === 'cogs' ? '' : `<td class="cr-sep">${n0(x.sale)}</td><td>${n0(x.o)}</td><td>${n0(x.r)}</td><td>${fmt(x.o - x.sale)}</td><td>${fmt(x.r - x.sale)}</td>`) +
     `<td class="cr-sep">${n0(x.cogs)}</td><td>${n0(x.oc)}</td><td>${x.noPrice ? '?' : n0(x.rc)}</td><td>${fmt(x.oc - x.cogs)}</td><td>${x.noPrice && x.a.only ? '?' : fmt(x.rc - x.cogs)}</td>`;
   const flat = a => ({ a, sale: a.sale, cogs: a.cogs, o: a.o.sale, r: a.r.sale, oc: a.o.cogs, rc: a.r.cogs, noPrice: a.r.noCogs });
   const FIG = ['sale', 'o', 'r', 'cogs', 'oc', 'rc'];
   function head(lead, tail) {
     const t = L(), s = k => F.view === 'flat' ? ` data-sort="${k}"` : '', sub = k => `<td class="cr-sep">CRM</td><td>Oris</td><td>RS.ge</td><td${s(k)}>Oris − CRM</td><td${s(k + 1)}>RS.ge − CRM</td>`;
-    return `<tr class="rpt-colhead">${lead}<td class="cr-grp cr-sep" colspan="5">${t.saleL}</td><td class="cr-grp cr-sep" colspan="5">${t.cogsL}</td>${tail}</tr><tr class="rpt-colhead">${sub(0)}${sub(2)}</tr>`;
+    return `<tr class="rpt-colhead">${lead}${F.task === 'cogs' ? '' : `<td class="cr-grp cr-sep" colspan="5">${t.saleL}</td>`}<td class="cr-grp cr-sep" colspan="5">${t.cogsL}</td>${tail}</tr><tr class="rpt-colhead">${F.task === 'cogs' ? '' : sub(0)}${sub(2)}</tr>`;
   }
   // Category -> model -> application: every line of a listed application (the Oris / RS.ge amounts split by the line's share)
   function tree(list) {
@@ -330,13 +423,13 @@
     return cats;
   }
   function renderList() {
-    const t = L(), list = listed(), rows = list.map(flat), total = {}, exc = list.filter(toCheck).length;
+    const t = L(), X = F.task === 'exc', list = listed(), rows = list.map(flat), total = {}, exc = list.filter(toCheck).length;
     FIG.forEach(k => { total[k] = rows.reduce((s, x) => s + x[k], 0); });
     let h = '';
     if (F.view === 'tree') {
       const cats = [...tree(list)].sort((a, b) => big(b[1]) - big(a[1])), cut = !F.allCats && !F.q && cats.length > TOP + 1;
-      h = head(`<td class="cr-left" rowspan="2">${t.h.name}</td><td rowspan="2">${t.h.n}</td><td rowspan="2">${t.h.exc}</td>`, '');
-      const group = (cls, key, name, g) => `<tr class="${cls}" data-tree="${key}">${name}<td>${int(g.apps.size)}</td><td>${g.exc.size ? int(g.exc.size) : '–'}</td>${figures(g, signed)}</tr>`;
+      h = head(`<td class="cr-left" rowspan="2">${t.h.name}</td><td rowspan="2">${t.h.n}</td>${X ? '' : `<td rowspan="2">${t.h.exc}</td>`}`, '');
+      const group = (cls, key, name, g) => `<tr class="${cls}" data-tree="${key}">${name}<td>${int(g.apps.size)}</td>${X ? '' : `<td>${g.exc.size ? int(g.exc.size) : '–'}</td>`}${figures(g, signed)}</tr>`;
       (cut ? cats.slice(0, TOP) : cats).forEach(([ci, c]) => {
         const ck = 'c' + ci, co = F.open.has(ck) !== !!F.q;
         h += group('rpt-section', ck, `<td class="cr-left">${co ? '▾' : '▸'} ${esc(ci === -2 ? t.onlyCat : catName(ci))}</td>`, c);
@@ -347,11 +440,11 @@
           if (!mo) return;
           m.leaves.sort((a, b) => big(b) - big(a)).forEach(x => {
             const a = x.a, name = a.only ? `${a.date} · № ${esc(a.doc)}` : `#${a.key} · ${a.cdate}${a.doc ? ' · № ' + esc(a.doc) : ''}`;
-            h += `<tr class="${rowClass(a)}"><td class="cr-left cr-l3" colspan="3"><b>${name}</b><br>${status(a)}</td>${figures(x, gapText)}</tr>`;
+            h += `<tr class="${rowClass(a)}"><td class="cr-left cr-l3" colspan="${X ? 2 : 3}"><b>${name}</b><br>${status(a)}</td>${figures(x, gapText)}</tr>`;
           });
         });
       });
-      if (list.length) h += `<tr class="rpt-section"><td class="cr-left"><b>${t.total}</b></td><td>${int(list.length)}</td><td>${exc ? int(exc) : '–'}</td>${figures(total, signed)}</tr>`;
+      if (list.length) h += `<tr class="rpt-section"><td class="cr-left"><b>${t.total}</b></td><td>${int(list.length)}</td>${X ? '' : `<td>${exc ? int(exc) : '–'}</td>`}${figures(total, signed)}</tr>`;
       $('crPager').innerHTML = !list.length ? t.none : cats.length > TOP + 1 && !F.q ? `<button type="button" class="cr-btn" id="crCats">${cut ? t.moreCats(cats.length) : t.lessCats}</button>` : '';
     } else {
       const day = x => String(x.a.only ? x.a.date : x.a.cdate), key = F.sort === 'big' ? (F.side === 'any' ? big : x => Math.max(...gaps(x).filter((_, i) => i % 2 === (F.side === 'r' ? 1 : 0)).map(Math.abs))) : x => Math.abs(gaps(x)[+F.sort]);
@@ -370,45 +463,51 @@
   }
   // why the "booked in another month" list does not add up to the table above, for the month (or the year) chosen
   function timingNote() {
-    const t = L(), m = listMonth(), old = sd => others.reduce((s, a) => s + a[sd].sByM.reduce((x, [k, v]) => x + (k >= 0 && (m < 0 || k === m) ? v : 0), 0), 0), o = old('o'), r = old('r');
-    return (m < 0 ? t.timingYear : t.timingNote) + (Math.abs(o) + Math.abs(r) >= 1 ? ' ' + t.timingOld(m < 0 ? t.timingTotal : t.timingCell(D.periods[m]), int(Math.round(o)), int(Math.round(r))) : '');
+    const t = L(), m = listMonth(), old = sd => others.reduce((s, a) => s + a[sd][F.task === 'cogs' ? 'cByM' : 'sByM'].reduce((x, [k, v]) => x + (k >= 0 && (m < 0 || k === m) ? v : 0), 0), 0), o = old('o'), r = old('r');
+    return (m < 0 ? t.timingYear : t.timingNote) + (Math.abs(o) + Math.abs(r) >= 1 ? ' ' + (F.task === 'cogs' ? t.c.old : t.timingOld)(m < 0 ? t.timingTotal : t.timingCell(D.periods[m]), int(Math.round(o)), int(Math.round(r))) : '');
   }
   function renderBar() {
-    const t = L(), sd = F.side, m = listMonth(), opt = (v, l) => `<option value="${v}"${F.reason === v ? ' selected' : ''}>${l} (${int(count(sd, v, m))})</option>`;
-    $('crListLead').innerHTML = F.reason === 'timing' ? `<b>${timingNote()}</b>` : t.listLead;
-    $('crBar').innerHTML = `<label class="cr-lab">${t.reasonL}<select data-s="reason">${opt('all', t.rAll)}${opt('check', t.rCheck)}<optgroup label="${t.gCheck}">${CHECK.map(k => opt(k, rName(k))).join('')}</optgroup>` +
-      `<optgroup label="${t.gExpl}">${EXPLAINED.map(k => opt(k, rName(k))).join('')}</optgroup><optgroup label="${t.rOther}">${opt('match', rName('match'))}${opt('nocrmcogs', t.rNoCogs)}</optgroup></select></label>` +
+    const t = L(), X = F.task === 'exc', sd = F.side, m = listMonth(), opt = (v, l) => `<option value="${v}"${F.reason === v ? ' selected' : ''}>${l} (${int(count(sd, v, m))})</option>`;
+    $('crListLead').innerHTML = F.reason === 'timing' ? `<b>${timingNote()}</b>` : X ? t.x.list : t.listLead;
+    $('crBar').innerHTML = (X ? `<label class="cr-lab">${t.x.typeL}<select data-s="reason">${opt('x', t.x.all)}${['a', 'b'].map(g => `<optgroup label="${t.x[g][0]}">${opt('x' + g, t.x[g][0])}${EXC[g].map(k => opt('x' + k, t.x[k][0])).join('')}</optgroup>`).join('')}</select></label>` +
+      `<div class="cr-lab">${t.x.sysL}${seg('side', [['any', t.x.any], ...ALL3.map(x => [x, NAME[x]])])}</div>` : `<label class="cr-lab">${t.reasonL}<select data-s="reason">${opt('all', t.rAll)}${opt('check', t.rCheck)}<optgroup label="${t.gCheck}">${CHECK.map(k => opt(k, rName(k))).join('')}</optgroup>` +
+      `<optgroup label="${t.gExpl}">${EXPLAINED.map(k => opt(k, rName(k))).join('')}</optgroup><optgroup label="${t.rOther}">${opt('match', rName('match'))}${opt('nocrmcogs', t.rNoCogs)}</optgroup></select></label>`) +
       `<div class="cr-lab">${t.viewL}${seg('view', t.views)}</div>` +
       `<label class="cr-lab">${t.searchL}<input type="search" id="crQ" placeholder="${t.search}" value="${esc(F.q)}"></label>` +
-      (sd !== 'any' ? `<button type="button" class="cr-btn" id="crSideOff">${NAME[sd]} ✕</button>` : '') +
+      (sd !== 'any' && !X ? `<button type="button" class="cr-btn" id="crSideOff">${NAME[sd]} ✕</button>` : '') +
       (F.listMonth >= 0 ? `<button type="button" class="cr-btn" id="crMonthOff">${t.month}: ${D.periods[F.listMonth]} ✕</button>` : '') +
       `<button type="button" class="cr-btn" id="crXlsx">${t.excel}</button>`;
   }
   function renderTexts() {
-    const t = L(), d = { asof: D.orisAsOf, rs: D.rsAsOf, gen: D.generatedAt }, ids = ['crMainTitle', 'crWhyTitle', 'crMonthsTitle', 'crListTitle'];
+    const t = L(), d = { asof: D.orisAsOf, rs: D.rsAsOf, gen: D.generatedAt }, X = F.task === 'exc', cg = F.task === 'cogs';
+    const ids = ['crMainTitle', 'crWhyTitle', 'crMonthsTitle', 'crListTitle'].slice(X ? 1 : 0), heads = X ? [t.x.h1, t.x.h2, t.x.h3] : cg ? [t.c.h1, t.c.h2, t.c.h3, t.c.h4] : [t.h1, t.h2, t.h3, t.h4];
+    const toc = X || cg ? heads.map((h, k) => [h, (X ? t.x : t.c).toc[k]]) : t.toc;
+    [$('crMainTitle'), $('crMainLead'), $('crMain').closest('.report-card')].forEach(el => { el.style.display = X ? 'none' : ''; });
     $('crTitle').textContent = t.title;
-    $('crNote').textContent = t.note;
+    $('crNote').textContent = t.noteT[F.task] || t.note;
     $('crSys').innerHTML = t.sys(d).map(([n, s, w]) => `<div><b>${n}</b>${s}<small>${w}</small></div>`).join('');
-    $('crMonthsLead').textContent = t.monthsLead;
+    $('crMonthsLead').textContent = X ? t.x.months : t.monthsLead;
     $('crHowTitle').textContent = t.howT;
-    $('crHow').innerHTML = t.how(F.pay === 'all' && F.cat < 0).map(s => `<li>${s}</li>`).join('');
+    const how = t.how(F.pay === 'all' && F.cat < 0);
+    $('crHow').innerHTML = (X ? [...t.x.how, how[1], how[4]] : how).map(s => `<li>${s}</li>`).join('');
     let box = $('tabToc-cogsrec');
     if (!box) { box = document.createElement('div'); box.className = 'tab-toc'; box.id = 'tabToc-cogsrec'; $('crSys').insertAdjacentElement('afterend', box); }
-    box.innerHTML = `<div class="tab-toc-head">${t.tocHead}</div><div class="tab-toc-grid">${t.toc.map(([title, desc], k) => `<div class="tab-toc-card"><div class="tab-toc-title">${k + 1}. ${title}</div><div class="tab-toc-desc">${desc}</div><div class="tab-toc-links"><a href="#" data-tgo="${ids[k]}">${t.go}</a></div></div>`).join('')}</div>`;
-    [t.h1, t.h2, t.h3, t.h4].forEach((title, k) => { const el = $(ids[k]); el.innerHTML = `${k + 1}. ${title} <a href="#" class="tab-top" data-tgo="tabToc-cogsrec">${t.top}</a>`; el.classList.add('tab-toc-target'); });
+    box.innerHTML = `<div class="tab-toc-head">${t.tocHead}</div><div class="tab-toc-grid">${toc.map(([title, desc], k) => `<div class="tab-toc-card"><div class="tab-toc-title">${k + 1}. ${title}</div><div class="tab-toc-desc">${desc}</div><div class="tab-toc-links"><a href="#" data-tgo="${ids[k]}">${t.go}</a></div></div>`).join('')}</div>`;
+    heads.forEach((title, k) => { const el = $(ids[k]); el.innerHTML = `${k + 1}. ${title} <a href="#" class="tab-top" data-tgo="tabToc-cogsrec">${t.top}</a>`; el.classList.add('tab-toc-target'); });
   }
   const bridges = () => { const B = {}; ['o', 'r'].forEach(sd => { B[sd] = { sale: bridge(sd, 'sale'), cogs: bridge(sd, 'cogs') }; }); return B; };
   let B = null;
   function render() {
     compute(); B = bridges();
-    renderTexts(); renderControls(); renderMain(B); renderWhy(B); renderMonths(B); renderBar(); renderList();
+    renderTexts(); renderTasks(B); renderControls(); if (F.task === 'exc') renderExc(); else { renderMain(B); renderWhy(B); }
+    $('crWhy').classList.toggle('cr-x', F.task === 'exc'); renderMonths(B); renderBar(); renderList();
   }
   // What is open in the list, and folding it back: the strip's button, or a second click on the same reason, count or month
-  const filtered = () => F.reason !== 'all' || F.side !== 'any' || F.listMonth >= 0;
+  const filtered = () => F.reason !== base() || F.side !== 'any' || F.listMonth >= 0;
   const srcOf = (reason, month, sd) => month >= 0 ? `td[data-cell="${sd}|${reason}|${month}"]` : `button[data-reason="${reason}"][data-sd="${sd}"]`;
   function renderOpen(n) {
     const t = L(), tree = F.view === 'tree' && F.open.size && !F.q, on = filtered();
-    const name = { all: t.rAll, check: t.rCheck, nocrmcogs: t.rNoCogs }[F.reason] || rName(F.reason);
+    const name = { all: t.rAll, check: t.rCheck, nocrmcogs: t.rNoCogs, x: t.x.all }[F.reason] || (isX(F.reason) ? t.x[F.reason.slice(1)][0] : rName(F.reason));
     const what = on ? [name, F.side !== 'any' && NAME[F.side], F.listMonth >= 0 && D.periods[F.listMonth]].filter(Boolean).join(' · ') + ` (${int(n)})` : t.openCats;
     $('crOpen').hidden = !on && !tree;
     $('crOpen').innerHTML = `<span>${t.opened}: <b>${what}</b></span><button type="button" class="cr-btn" id="crFold">▴ ${t.fold}</button>`;
@@ -419,7 +518,7 @@
   function foldList() {
     const src = F.src;
     if (filtered()) F.view = F.back;
-    Object.assign(F, { reason: 'all', side: 'any', listMonth: -1, sort: 'big', pageNo: 0, q: '', src: '' });
+    Object.assign(F, { reason: base(), side: 'any', listMonth: -1, sort: 'big', pageNo: 0, q: '', src: '' });
     F.open.clear(); renderBar(); renderList();
     const el = (src && page.querySelector(src)) || $('crListTitle'), y = el.getBoundingClientRect();
     if (y.top < 0 || y.bottom > window.innerHeight) el.scrollIntoView({ block: 'center' });
@@ -435,9 +534,13 @@
     const b = e.target.closest('button, td[data-cell], td[data-sort], tr[data-tree]');
     if (!b) return;
     const d = b.dataset;
-    if (d.f) {
+    if (d.task) {
+      if (d.task === F.task) return;
+      F.task = d.task; Object.assign(F, { reason: base(), side: 'any', listMonth: -1, sort: 'big', view: 'tree', back: 'tree', pageNo: 0, q: '', src: '' }); F.open.clear(); F.months.clear(); render();
+      const el = page.querySelector(`[data-task="${F.task}"]`); if (el) el.focus({ preventScroll: true });
+    } else if (d.f) {
       F[d.f] = d.f === 'tol' ? +d.v : d.v; F.pageNo = 0;
-      if (d.f === 'view') { renderBar(); renderList(); }
+      if (d.f === 'view' || d.f === 'side') { if (d.f === 'side') F.src = ''; renderBar(); renderList(); }
       else render();
     } else if (d.reason) showList(d.reason, -1, d.sd);
     else if (d.open) { F.months.has(d.open) ? F.months.delete(d.open) : F.months.add(d.open); renderMonths(B); }
@@ -455,7 +558,7 @@
     const s = e.target.dataset && e.target.dataset.s;
     if (!s) return;
     F.pageNo = 0;
-    if (s === 'reason') { if (!filtered()) { F.back = F.view; F.src = ''; } F.reason = e.target.value; F.side = 'any'; renderBar(); renderList(); return; }
+    if (s === 'reason') { if (!filtered()) { F.back = F.view; F.src = ''; } F.reason = e.target.value; if (F.task !== 'exc') F.side = 'any'; renderBar(); renderList(); return; }
     F[s] = +e.target.value; F.listMonth = -1; render();
   });
   let timer;
@@ -465,6 +568,11 @@
     timer = setTimeout(() => { const q = e.target.value.trim().toLowerCase(); if (!q !== !F.q) F.open.clear(); F.q = q; F.pageNo = 0; renderList(); }, 250);
   });
 
+  function excelExc(sheet, r2) {
+    const t = L(), x = t.x, ms = shownMonths(), pair = (sd, k, m) => { const [n, v] = excOf(sd, 'x' + k, m); return [n, r2(v)]; };
+    sheet(x.h1, [[x.what, ...ALL3.flatMap(sd => [`${NAME[sd]}: ${x.n}`, `${NAME[sd]}: ₾`])], ...['a', 'b'].flatMap(g => [g, ...EXC[g]].map(k => [(k === g ? '' : '   ') + `${x[k][0]} (${g === 'a' ? x.amtA : x.amtB})`, ...ALL3.flatMap(sd => pair(sd, k))]))], [66, ...new Array(6).fill(16)]);
+    sheet(x.h2, [['', '', ...ms.map(m => D.periods[m]), t.total], ...['a', 'b'].flatMap(g => ALL3.flatMap(sd => [0, 1].map(j => [`${x[g][0]} · ${NAME[sd]}`, j ? (g === 'a' ? x.amtA : x.amtB) : x.n, ...ms.map(m => pair(sd, g, m)[j]), pair(sd, g, ms.length > 1 ? -1 : ms[0])[j]])))], [52, 24, ...ms.map(() => 13), 15]);
+  }
   // Excel: main result, reasons and months for both systems, and every row of the current list with all three systems side by side
   function excel(btn) {
     const t = L();
@@ -481,9 +589,10 @@
         ws.getRow(1).eachCell(c => { c.font = { bold: true, color: { argb: 'FFC2FF00' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1A1A34' } }; c.alignment = { wrapText: true, vertical: 'middle' }; });
         ws.eachRow(r => r.eachCell(c => { if (typeof c.value === 'number' && c.value % 1 !== 0) c.numFmt = '#,##0.00'; }));
       };
-      const r2 = v => Math.round(v * 100) / 100, kinds = [['sale', t.saleL], ['cogs', t.cogsL]];
-      sheet(t.h1, [['', 'CRM', 'Oris', 'RS.ge', 'Oris − CRM', 'RS.ge − CRM', 'Oris − RS.ge'], ...kinds.map(([k, l]) => { const c = sumM(B.o[k].crm), o = sumM(B.o[k].total), r = sumM(B.r[k].total); return [l, r2(c), r2(o), r2(r), r2(o - c), r2(r - c), r2(o - r)]; })], [32, 16, 16, 16, 16, 16, 16]);
-      ['o', 'r'].forEach(sd => {
+      const r2 = v => Math.round(v * 100) / 100, X = F.task === 'exc', cg = F.task === 'cogs', kinds = [['sale', t.saleL], ['cogs', t.cogsL]].filter(k => KINDS().includes(k[0]));
+      if (X) excelExc(sheet, r2);
+      else sheet(cg ? t.c.h1.replace(':', '') : t.h1, [['', 'CRM', 'Oris', 'RS.ge', 'Oris − CRM', 'RS.ge − CRM', 'Oris − RS.ge'], ...kinds.map(([k, l]) => { const c = sumM(B.o[k].crm), o = sumM(B.o[k].total), r = sumM(B.r[k].total); return [l, r2(c), r2(o), r2(r), r2(o - c), r2(r - c), r2(o - r)]; })], [32, 16, 16, 16, 16, 16, 16]);
+      if (!X) ['o', 'r'].forEach(sd => {
         const x = NAME[sd], ms = shownMonths(), rows = [['', ...ms.map(m => D.periods[m]), t.total]];
         kinds.forEach(([k, l]) => { const X = B[sd][k], put = (n, arr) => rows.push([n, ...ms.map(m => r2(arr[m])), r2(sumM(arr))]);
           put(`${l} · CRM`, X.crm); REASONS.forEach(c => put('   ' + rName(c), X[c])); put(`${l} · ${x}`, X.total); });
@@ -493,13 +602,14 @@
       const plain = (a, sd) => a.only && !a[sd].has ? '' : rShort(a[sd].reason);
       const figs = (a, k) => { const q = k === 'cogs' && a.r.noCogs; return [r2(a[k]), r2(a.o[k]), q ? '?' : r2(a.r[k]), r2(a.o[k] - a[k]), q && a.only ? '?' : r2(a.r[k] - a[k])]; };   // no RS.ge cost: the whole CRM cost is the difference, as in the page's totals
       const notes = a => a.only ? [t.only[a.why] + (a.oid ? ` (#${a.oid})` : ''), alsoIn(a), a.r.noCogs && t.tNoRsU].filter(Boolean).join('; ') : [a.flags & 4 && t.weak, a.returned && t.tRet, a.crmMissing && t.tNoCogs, a.r.noCogs && t.tNoRs, a.flags & 2 && t.noVat].filter(Boolean).join('; ');
-      sheet(t.h4, [[t.h.app, t.h.date, `${t.h.status} (Oris)`, `${t.h.status} (RS.ge)`, t.h.note, t.h.cat, t.h.model, t.h.doc, ...cols(t.sale), ...cols(t.cogs)],
-        ...listed().map(a => [a.only ? '' : a.key, a.only ? a.date : a.cdate, plain(a, 'o'), plain(a, 'r'), notes(a), a.only ? '' : [...new Set(a.lines.map(l => catName(l[1])))].join(', '), a.only ? D.items[a.item] : a.lines.map(l => D.items[l[2]]).join('; '), a.doc, ...figs(a, 'sale'), ...figs(a, 'cogs')])],
-        [12, 12, 34, 34, 34, 24, 56, 16, ...new Array(10).fill(16)]);
+      const why = X ? [t.x.what] : [`${t.h.status} (Oris)`, `${t.h.status} (RS.ge)`];
+      sheet(X ? t.x.h3 : t.h4, [[t.h.app, t.h.date, ...why, t.h.note, t.h.cat, t.h.model, t.h.doc, ...(cg ? [] : cols(t.sale)), ...cols(t.cogs)],
+        ...listed().map(a => [a.only ? '' : a.key, a.only ? a.date : a.cdate, ...(X ? [excText(a, '; ')] : [plain(a, 'o'), plain(a, 'r')]), notes(a), a.only ? '' : [...new Set(a.lines.map(l => catName(l[1])))].join(', '), a.only ? D.items[a.item] : a.lines.map(l => D.items[l[2]]).join('; '), a.doc, ...(cg ? [] : figs(a, 'sale')), ...figs(a, 'cogs')])],
+        [12, 12, ...(X ? [60] : [34, 34]), 34, 24, 56, 16, ...new Array(10).fill(16)]);
       return wb.xlsx.writeBuffer();
     }).then(buf => {
       const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      const filename = 'Volta - Sales COGS reconciliation - ' + D.generatedAt + '.xlsx';
+      const filename = 'Volta - ' + { all: 'Sales COGS reconciliation', exc: 'Sales COGS exceptions', cogs: 'COGS reconciliation' }[F.task] + ' - ' + D.generatedAt + '.xlsx';
       const plain = () => { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
       if (window.claude && window.claude.use) return window.claude.use('downloads').then(d => d ? d.save({ filename, data: blob }) : plain()).catch(plain);
       plain();

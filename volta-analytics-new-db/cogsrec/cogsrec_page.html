@@ -9,7 +9,17 @@
     #page-cogsrec .cr-sys div{background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45}
     #page-cogsrec .cr-sys b{display:block;font-size:14px}
     #page-cogsrec .cr-sys small{display:block;font-size:12px;color:var(--text-secondary)}
-    @media (max-width:760px){#page-cogsrec .cr-sys{grid-template-columns:1fr} #page-cogsrec .cr-lab{min-width:0;max-width:100%} #page-cogsrec .cr-lab select{max-width:100%}}
+    #page-cogsrec .cr-tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin:0 0 14px}
+    #page-cogsrec .cr-tasks-l{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--text-primary)}
+    #page-cogsrec .cr-task{font:inherit;text-align:left;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:2px solid var(--border);border-radius:12px;background:var(--surface-1);color:var(--text-primary);cursor:pointer}
+    #page-cogsrec .cr-task b{font-size:15px}
+    #page-cogsrec .cr-task span{font-size:12.5px;line-height:1.4;color:var(--text-secondary)}
+    #page-cogsrec .cr-task em{font-style:normal;font-size:13px;font-weight:700;line-height:1.5;margin-top:auto;padding-top:4px}
+    #page-cogsrec .cr-task:hover{border-color:#8d8dad}
+    #page-cogsrec .cr-task[aria-pressed=true]{background:#1a1a34;color:#fff;border-color:#c2ff00}
+    #page-cogsrec .cr-task[aria-pressed=true] b,#page-cogsrec .cr-task[aria-pressed=true] em{color:#c2ff00}
+    #page-cogsrec .cr-task[aria-pressed=true] span{color:#d9d9e6}
+    @media (max-width:760px){#page-cogsrec .cr-tasks{grid-template-columns:1fr} #page-cogsrec .cr-sys{grid-template-columns:1fr} #page-cogsrec .cr-lab{min-width:0;max-width:100%} #page-cogsrec .cr-lab select{max-width:100%}}
     #page-cogsrec .cr-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin:0 0 14px}
     #page-cogsrec .cr-lab{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--text-secondary)}
     #page-cogsrec .cr-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:7px;overflow:hidden}
@@ -37,6 +47,10 @@
     #page-cogsrec #crWhy tr.rpt-colhead:nth-child(2) td{width:auto;text-align:right}
     #page-cogsrec #crWhy tr.rpt-colhead td.cr-grp{text-align:center;border-bottom:1px solid #c2ff00}
     #page-cogsrec #crWhy td.cr-sep{border-left:2px solid #8d8dad}
+    #page-cogsrec #crWhy tr.rpt-colhead.cr-xh td.cr-txt,#page-cogsrec #crWhy tr.rpt-colhead.cr-xh td:first-child{text-align:left}
+    #page-cogsrec #crMonths small{color:inherit;opacity:.75}
+    /* phones: an exception row = its name and meaning, then count and amount for the three systems */
+    @media (max-width:640px){#page-cogsrec #crWhy.cr-x,#page-cogsrec #crWhy.cr-x tbody{display:block}#page-cogsrec #crWhy.cr-x tr{display:grid;grid-template-columns:repeat(3,minmax(0,4fr) minmax(0,5fr))}#page-cogsrec #crWhy.cr-x td{width:auto;border-left:0;border-right:0;border-bottom:0;font-size:11px;padding:6px 4px}#page-cogsrec #crWhy.cr-x td.cr-sep{border-left:1px solid #8d8dad}#page-cogsrec #crWhy.cr-x td:first-child,#page-cogsrec #crWhy.cr-x td.cr-txt{grid-column:1/-1;font-size:12.5px;width:auto}#page-cogsrec #crWhy.cr-x td.cr-grp{grid-column:span 2}#page-cogsrec #crWhy.cr-x tr.cr-xh td{font-size:7.5px;padding:6px 2px}#page-cogsrec #crWhy.cr-x tr.cr-xh td:first-child,#page-cogsrec #crWhy.cr-x tr.cr-xh td.cr-txt,#page-cogsrec #crWhy.cr-x tr:first-child td:not(.cr-grp){display:none}}
     #page-cogsrec #crMonths{font-size:clamp(9px,0.8vw,12.5px)}
     #page-cogsrec #crMonths td{padding:5px clamp(2px,0.35vw,7px);white-space:nowrap}
     #page-cogsrec #crMonths td:first-child{white-space:normal;min-width:120px}
@@ -65,6 +79,7 @@
   </style>
   <p class="section-title" id="crTitle">გაყიდვებისა და თვითღირებულების შეჯერება</p>
   <p class="cr-intro" id="crNote"></p>
+  <div class="cr-tasks" id="crTasks"></div>
   <div class="cr-sys" id="crSys"></div>
   <div class="cr-ctl" id="crCtl"></div>
   <p class="pf-title" id="crMainTitle">მთავარი შედეგი</p>
