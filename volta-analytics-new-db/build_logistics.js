@@ -216,10 +216,11 @@ const monthly = (() => {
   return { through: (meta[0] && meta[0].through) || null, moduleMonth: LOGI_MODULE_MONTH, months, total: { orders: all.size, sales: totalTetri / 100 } };
 })();
 // Logistics > Purchases (2026-11-18): purchases by model (product) and purchase month, most purchased first (logi_purchases.tsv, see
-// pull_new.sh). One part per product x vendor, summed in the page (the vendor filter picks parts). Per month: q = units ordered from
+// pull_new.sh, one row per order line). One part per product x vendor, summed in the page (the vendor filter picks parts). Per month: q = units ordered from
 // vendors; cq = units whose purchase price is known; c = purchase price x qty (GEL); s = sale price (base_price) x qty over all units;
 // sc = the same over the cq units only (margin = sc - c, so unpriced units never count as pure margin). Products sorted by total units,
 // then purchase amount, then id; parts by units, then vendor name. Identical to logisticsPurchases() (PHP).
+const linePrices = require('./line_prices.js');
 const purchases = (() => {
   if (!fs.existsSync(path.join(__dirname, 'logi_purchases.tsv'))) return null;
   const rows = parseTsv('logi_purchases.tsv');
@@ -241,7 +242,8 @@ const purchases = (() => {
     const vn = str(r.vendor) || '(no vendor)';
     let pt = p.parts.get(vn);
     if (!pt) p.parts.set(vn, pt = { v: vn, q: z(), cq: z(), c: z(), s: z(), sc: z() });
-    const q = +r.qty, cq = +r.qty_cost, c = Math.round(+r.tetri), s = Math.round(+r.sale_tetri), sc = Math.round(+r.sale_cost_tetri);
+    const cost = linePrices.settle(r).cost;   // the line's fixed purchase price (line_prices.js), as in Sales Analyze
+    const q = +r.qty, cq = cost ? q : 0, c = Math.round(cost * q * 100), s = Math.round(+r.sale_tetri), sc = cost ? s : 0;
     pt.q[i] += q; pt.cq[i] += cq; pt.c[i] += c; pt.s[i] += s; pt.sc[i] += sc;
     tq[i] += q; tt[i] += c; noCost += q - cq; vq.set(vn, (vq.get(vn) || 0) + q);
   }
@@ -252,6 +254,7 @@ const purchases = (() => {
       parts: parts.map(x => ({ v: x.v, q: x.q, cq: x.cq, c: gel(x.c), s: gel(x.s), sc: gel(x.sc) })) };
   });
   out.sort((a, b) => b.tq - a.tq || b.ta - a.ta || a.id - b.id);
+  linePrices.save();
   const vendors = [...vq.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map(e => e[0]);
   return { through, months, vendors, rows: out, total: { qty: tq, amt: gel(tt) }, noCost };
 })();
@@ -967,7 +970,7 @@ window.__registerPage(['logisticspurchases'], function () {
   }
   const totQ = sum(P.total.qty), totA = sum(P.total.amt);
   document.getElementById('logiPurchBanner').innerHTML = '<b>' + fmt(P.rows.length) + '</b> models from <b>' + fmt(P.vendors.length) + '</b> vendors purchased from ' + mLabel(P.months[0]).replace(' (MTD)', '') + ' to ' + (P.through ? longDate(P.through) : mLabel(P.months[n - 1])) + ' &middot; <b>' + fmt(totQ) + '</b> units &middot; &#8382;<b>' + fmt(Math.round(totA)) + '</b> at purchase price &middot; source: VoltaStoreDB, CRM logistics module';
-  document.getElementById('logiPurchNote').innerHTML = '<b>What is counted.</b> Every order line that was <b>ordered from a vendor</b> (any logistics status except &ldquo;not yet ordered&rdquo;, &ldquo;vendor out of stock&rdquo; and &ldquo;cancelled&rdquo;; lines served from Volta&rsquo;s own stock are left out), in the month of its purchase date (<code>crm_line_fulfillment.created_at</code> &mdash; the CRM&rsquo;s own purchase date), by product; <b>vendor</b> = the vendor the line was ordered from (a model bought from several vendors lists them all, most units first; the vendor filter keeps only that vendor&rsquo;s purchases). <b>Units</b> = quantity ordered; <b>purchase amount</b> = the purchase price &times; quantity, the price taken in this order: the price typed on the line in Logistics, the vendor&rsquo;s price list, the product&rsquo;s cost in the catalogue (the same rule as the COGS in Sales Analyze)' + (P.noCost ? '; <b>' + fmt(P.noCost) + '</b> units have no price in any of the three yet and are counted in units only' : '') + '. <b>Unit prices &amp; margin</b>: average purchase price = purchase amount &divide; units; average sale price = what the customers paid for the same units (the order line&rsquo;s price, on-site discount included) &divide; units; margin &#8382; = sale price &minus; purchase price per unit; margin % = margin &divide; sale price. Units without a purchase price are left out of all three (only their sale price is shown when no unit of the month has a price); the total row shows the overall margin %, as unit prices of different models are not comparable. Negative margins are in red. The logistics module started on September 2, 2026, so the report starts in September. Through yesterday. Default order: most units first.';
+  document.getElementById('logiPurchNote').innerHTML = '<b>What is counted.</b> Every order line that was <b>ordered from a vendor</b> (any logistics status except &ldquo;not yet ordered&rdquo;, &ldquo;vendor out of stock&rdquo; and &ldquo;cancelled&rdquo;; lines served from Volta&rsquo;s own stock are left out), in the month of its purchase date (<code>crm_line_fulfillment.created_at</code> &mdash; the CRM&rsquo;s own purchase date), by product; <b>vendor</b> = the vendor the line was ordered from (a model bought from several vendors lists them all, most units first; the vendor filter keeps only that vendor&rsquo;s purchases). <b>Units</b> = quantity ordered; <b>purchase amount</b> = the purchase price &times; quantity, the price taken in this order: the price typed on the line in Logistics, the vendor&rsquo;s price list, the product&rsquo;s cost in the catalogue (the same rule as the COGS in Sales Analyze). The price is fixed for each purchase, so a later price change does not touch past months' + (P.noCost ? '; <b>' + fmt(P.noCost) + '</b> units have no price in any of the three yet and are counted in units only' : '') + '. <b>Unit prices &amp; margin</b>: average purchase price = purchase amount &divide; units; average sale price = what the customers paid for the same units (the order line&rsquo;s price, on-site discount included) &divide; units; margin &#8382; = sale price &minus; purchase price per unit; margin % = margin &divide; sale price. Units without a purchase price are left out of all three (only their sale price is shown when no unit of the month has a price); the total row shows the overall margin %, as unit prices of different models are not comparable. Negative margins are in red. The logistics module started on September 2, 2026, so the report starts in September. Through yesterday. Default order: most units first.';
   window.logiPurchScrollUpdaters = [setupTopScrollSync('logiPurchScrollTop', 'logiPurchScrollBody')];
   paint();
 });

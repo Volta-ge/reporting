@@ -8,6 +8,7 @@
 // Output: sales_data.json with the exact shapes the original artifact's render functions expect.
 const fs = require('fs');
 const path = require('path');
+const linePrices = require('./line_prices.js');
 const CUTOVER = '2026-08-31';
 // Financing-markup rule for Finance/Profit Margins (added 2026-09-16) -- same as the Daily Mail Amount Sold
 // formula's estimate branch: site price * 1.05*1.20 (standard) or *1.15*1.05*1.20 (Karcher), for installment
@@ -93,25 +94,22 @@ if (newLinesRaw.some(r => r.d < CUTOVER)) throw new Error('new-DB line before cu
 const newAll = newLinesRaw.map(r => {
   const sales = +r.sales;
   const qty = +r.qty || 1;
-  const unitCost = r.cost !== undefined && r.cost !== '' && r.cost !== 'NULL' ? +r.cost : null;
-  const hasCost = unitCost !== null && unitCost > 0;
+  const fixed = linePrices.settle(r);   // sale price and cost per unit, fixed per line (line_prices.js)
+  const unitCost = fixed.cost;
+  const hasCost = unitCost > 0;
   const cogs = hasCost ? unitCost * qty : 0;
   // creator_date is NULL on some orders cancelled after signing (status 18, pulled for Sales Monthly's returns switch): the
   // order's own date then (the string 'NULL' used to pass the >= test by accident)
   const saleDate = r.creator_date && r.creator_date !== 'NULL' ? r.creator_date : r.d;
   const markupEligible = r.deal_type === 'installment' && saleDate >= MARKUP_CUTOVER;
   const rate = r.is_karcher === '1' ? MARKUP_RATE_KAR : MARKUP_RATE_STD;
-  // Sales = installment total price (user, 2026-10-22) — the CRM's own "განვადების ჯამური ფასი" per line: the unit price
-  // (the catalog's special_price when it is set and below the site price, else the site price) x the markup, rounded UP
-  // to 10 GEL, x qty; single-payment sales and pre-markup (before 2026-09-01) installments = the site price. Reproduces
-  // the CRM's September shipments export on 98.7% of lines (the rest: discounts added to the catalog after the sale).
-  // Karcher markup is per PRODUCT in the CRM's installment total (a non-Karcher line in an order that also holds a Karcher
-  // product still gets x1.26) — unlike the order-level is_karcher above, which stays as is for the Profit Margins markup.
+  // Sales = installment total price (user, 2026-10-22) — the CRM's own "განვადების ჯამური ფასი" per line. Since 2026-12-29 the
+  // amount the CRM stored on the sale itself (it equals the Oris and RS.ge document on ~97% of sales); before that it was
+  // recomputed from the catalog's current special price, so a discount added later shrank past sales. Single-payment sales and
+  // pre-markup (before 2026-09-01) installments = the site price. No stored price (a few cancelled orders): site price x the
+  // markup, rounded UP to 10 GEL (per PRODUCT for Karcher, unlike the order-level is_karcher above).
   const instRate = r.is_karcher_item === '1' ? MARKUP_RATE_KAR : MARKUP_RATE_STD;
-  const unitSite = sales / qty;
-  const special = r.special !== undefined && r.special !== '' && r.special !== 'NULL' ? +r.special : 0;
-  const unitEff = special > 0 && special < unitSite ? special : unitSite;
-  const instTotal = markupEligible ? Math.ceil(Math.round(unitEff * instRate * 1e6) / 1e6 / 10) * 10 * qty : sales;
+  const instTotal = markupEligible ? (fixed.sale || Math.ceil(Math.round(sales / qty * instRate * 1e6) / 1e6 / 10) * 10) * qty : sales;
   return {
     period: r.period, category: newProductRawCategory(r.product_id), brand: r.brand, deal_type: r.deal_type,
     sales: instTotal, siteSales: sales, cogs, qty: +r.qty, cogsUnknownSales: hasCost ? 0 : instTotal,
@@ -121,6 +119,7 @@ const newAll = newLinesRaw.map(r => {
     itemName: (r.item_name && r.item_name !== 'NULL') ? r.item_name : r.product_name, orderId: +r.order_id,
   };
 });
+linePrices.save();
 // Returns (2026-12-18, user): ONLY Sales Monthly (+ its drill-down) has the "with returns" (default) / "without returns"
 // switch. Every other tab keeps its definition, the orders in status 5 / 99 (newGrouped): the orders cancelled after
 // signing (status 18), pulled for Sales Monthly, are dropped here.
@@ -329,17 +328,10 @@ for (const dt of ['all', 'installment', 'single']) categoryBrandBreakdown[dt] = 
 //                       inside the schedule) allocated to each line by its share of the order's site-price
 //                       total, same technique as before -- 442/479 September installment orders (92%) have
 //                       posted schedule data; the rest are very recent orders still processing.
-//   Purchase Price    = the product's `cost` EAV attribute (id 12) -- a real field, just sparsely filled in
-//                       so far: 45 of 387 distinct September-sold products (11.6%) as of 2026-09-23. Expected
-//                       to fill in over time (re-pulled fresh on every refresh, not a one-off snapshot), so
-//                       this coverage number should rise on its own as staff backfill it -- surfaced in the
-//                       page so that's visible, not hidden behind an average.
-const productCostById = {};
-if (fs.existsSync(path.join(__dirname, 'new_product_costs.tsv'))) {
-  for (const r of parseTsv('new_product_costs.tsv')) productCostById[r.product_id] = +r.cost;
-}
+//   Purchase Price    = the line's fixed purchase cost (line_prices.js), the same as Cogs in Sales Monthly. Until 2026-12-29
+//                       it was the product's current `cost` in the catalog, so past sales moved with every catalog change.
 const sepInstallmentLines = fs.existsSync(path.join(__dirname, 'new_sales_lines.tsv'))
-  ? parseTsv('new_sales_lines.tsv').filter(r => r.deal_type === 'installment' && r.ost !== '18') : [];
+  ? parseTsv('new_sales_lines.tsv').filter(r => r.deal_type === 'installment' && r.ost !== '18' && r.period === '2026-09') : [];   // September only, as the tab says (until 2026-12-29 later months were added in)
 
 // Site vs Purchase -- line-level, only lines whose product has a cost value (both sides scoped to the same
 // subset, so the margin is apples-to-apples rather than comparing a full Site Price against a partial Cost).
@@ -347,7 +339,7 @@ const margin1ByBucket = {};
 let margin1LinesTotal = 0, margin1LinesMatched = 0;
 for (const r of sepInstallmentLines) {
   margin1LinesTotal++;
-  const cost = productCostById[r.product_id];
+  const cost = linePrices.settle(r).cost;
   if (!(cost > 0)) continue;
   margin1LinesMatched++;
   const bucket = classifyProduct(newProductRawCategory(r.product_id)) || 'Uncategorized';

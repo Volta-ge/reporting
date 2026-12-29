@@ -95,8 +95,7 @@ Q "SELECT DATE(p.payment_date) d, $SEG seg, ROUND(SUM(p.amount),2) dp
 # cost (added 2026-10-15, per the user): the new DB's real per-line cost lives in the CRM's own Logistics >
 # Deliveries page ("ასაღები ფასი" / vendor pickup price) — crm_line_fulfillment.vendor_price, one row per
 # order_item_id, filled in by staff as each line is picked up from the vendor. NOT the generic per-product
-# `product_attribute_values` cost attribute (id 12) this tab used to read (via new_product_costs.tsv, still
-# pulled below for the separate Profit-Margins tab) — that one only covered ~53% of September's sold
+# `product_attribute_values` cost attribute (id 12) this tab used to read — that one only covered ~53% of September's sold
 # products; crm_line_fulfillment.vendor_price covers ~84%, and every Sept/Oct order_item already has a
 # fulfillment row (the gap is purely "not yet picked up/priced", not a missing join). NULL where not yet
 # filled — build_sales.js's existing cogsUnknownSales mechanism already handles partial coverage correctly.
@@ -104,6 +103,8 @@ Q "SELECT DATE(p.payment_date) d, $SEG seg, ROUND(SUM(p.amount),2) dp
 #   1. crm_line_fulfillment.vendor_price (order_item_id = order_items.id) — the price typed into logistics for the line;
 #   2. crm_product_vendors.price (product_id + the line's crm_line_fulfillment.vendor_id) — the vendor's price list;
 #   3. product_attribute_values.float_value, attribute code 'cost' — the Bagisto CMS cost.
+# Since 2026-12-29 the three are pulled apart (own = 1, est = 2 or 3) and line_prices.js decides: an estimate is fixed the first time the line is
+# seen, a closed month is locked, so later price changes do not touch past sales. inst = the instalment price per unit the CRM stored on the sale.
 # Lines with none of the three stay cost-unknown (margin is computed only over sales that have a cost). Checked against
 # vendor_price on lines that have both: the 'cost' attribute agrees within ±5% on 92% of 690 lines, the price list 6/6.
 # data-entry glitch guard (found 2026-10-15): two Sept rows had vendor_price typed in as the order's own
@@ -118,10 +119,10 @@ Q "SELECT DATE(p.payment_date) d, $SEG seg, ROUND(SUM(p.amount),2) dp
 # otherwise the cancelled quantity of the line itself (order_items.qty_canceled).
 RET_QTY="CASE WHEN o.crm_order_status=18 OR (o.crm_order_status=99 AND o.status='canceled') OR lf.status IN (90,99) THEN oi.qty_ordered ELSE LEAST(COALESCE(oi.qty_canceled,0),oi.qty_ordered) END"
 Q "SELECT DATE_FORMAT(COALESCE(o.crm_creator_date,o.created_at),'%Y-%m') period, DATE(COALESCE(o.crm_creator_date,o.created_at)) d, o.id order_id, oi.product_id, oi.qty_ordered qty, oi.base_total sales,
-   CASE WHEN o.crm_order_status=99 THEN 'single' ELSE 'installment' END deal_type, COALESCE(ao.admin_name,'') brand, pf.sku, pf.name product_name, (EXISTS (SELECT 1 FROM product_attribute_values pk JOIN attribute_options aok ON aok.id=pk.integer_value AND aok.admin_name='KARCHER GEORGIA' WHERE pk.product_id=oi.product_id AND pk.attribute_id=25)) is_karcher_item, (SELECT MAX(sp.float_value) FROM product_attribute_values sp WHERE sp.product_id=oi.product_id AND sp.attribute_id=(SELECT id FROM attributes WHERE code='special_price') AND sp.float_value>0) special, REPLACE(REPLACE(oi.name,'\t',' '),'\n',' ') item_name,
+   CASE WHEN o.crm_order_status=99 THEN 'single' ELSE 'installment' END deal_type, COALESCE(ao.admin_name,'') brand, pf.sku, pf.name product_name, (EXISTS (SELECT 1 FROM product_attribute_values pk JOIN attribute_options aok ON aok.id=pk.integer_value AND aok.admin_name='KARCHER GEORGIA' WHERE pk.product_id=oi.product_id AND pk.attribute_id=25)) is_karcher_item, REPLACE(REPLACE(oi.name,'\t',' '),'\n',' ') item_name,
    o.crm_creator_date creator_date,
    (EXISTS (SELECT 1 FROM order_items oi2 JOIN product_attribute_values pb2 ON pb2.product_id=oi2.product_id AND pb2.attribute_id=25 JOIN attribute_options ao2 ON ao2.id=pb2.integer_value AND ao2.admin_name='KARCHER GEORGIA' WHERE oi2.order_id=o.id)) is_karcher,
-   COALESCE(CASE WHEN lf.vendor_price>0 AND lf.vendor_price<>o.id AND lf.vendor_price<>oi.id THEN lf.vendor_price END, (SELECT MAX(pv.price) FROM crm_product_vendors pv WHERE pv.product_id=oi.product_id AND pv.vendor_id=lf.vendor_id AND pv.price>0), (SELECT MAX(pa.float_value) FROM product_attribute_values pa WHERE pa.product_id=oi.product_id AND pa.attribute_id=(SELECT id FROM attributes WHERE code='cost') AND pa.float_value>0)) cost,
+   oi.id line_id, DATE_FORMAT(COALESCE(o.crm_creator_date,o.created_at),'%Y-%m') sale_month, oi.crm_installment_price inst, CASE WHEN lf.vendor_price>0 AND lf.vendor_price<>o.id AND lf.vendor_price<>oi.id THEN lf.vendor_price END own, COALESCE((SELECT MAX(pv.price) FROM crm_product_vendors pv WHERE pv.product_id=oi.product_id AND pv.vendor_id=lf.vendor_id AND pv.price>0), (SELECT MAX(pa.float_value) FROM product_attribute_values pa WHERE pa.product_id=oi.product_id AND pa.attribute_id=(SELECT id FROM attributes WHERE code='cost') AND pa.float_value>0)) est,
    o.crm_order_status ost, $RET_QTY ret_qty
    FROM orders o JOIN order_items oi ON oi.order_id=o.id
    LEFT JOIN product_flat pf ON pf.product_id=oi.product_id AND pf.locale='ka_GE'
@@ -227,25 +228,25 @@ printf 'through\n%s\n' "$END" > "$S/logi_monthly_meta.tsv"
 # Logistics > Purchases (user 2026-11-18: "წამოიღე ინფორმაცია შესყიდვების შესახებ მოდელების და თვეების მიხედვით. დაალაგე ყველაზე გაყიდვადი
 # მოდელები ზემოდან ქვემოთ"): order lines ordered from a vendor (every logistics status but 20 not yet ordered / 22 vendor out of stock /
 # 99 cancelled; lines served from own stock left out), by purchase month (crm_line_fulfillment.created_at — the CRM's own purchase date)
-# and product x vendor (user, same day: "დაამატე მომწოდებელი"); purchase price = the developer's 3-source cost rule (line vendor_price ->
-# the vendor's price list -> the catalogue 'cost'), here as joins on pre-grouped tables; sale price = order_items.base_price (what the
+# and product x vendor (user, same day: "დაამატე მომწოდებელი"); one row per order line since 2026-12-29:
+# the purchase price is the line's fixed one (line_prices.js: own / est, as in Sales Analyze), summed in build_logistics.js; sale price = order_items.base_price (what the
 # customer paid, on-site discount included — the CRM shipments definition), also summed over the lines with a known cost so the margin
 # compares like with like. Through END. PHP twin: NewDbReport::logisticsPurchases().
-Q "SELECT DATE_FORMAT(lf.created_at,'%Y-%m') m, oi.product_id, lf.vendor_id, COALESCE(MAX(v.name),'') vendor, COALESCE(MAX(pf.name), MAX(oi.name)) name, COALESCE(MAX(ao.admin_name),'') brand,
-     SUM(oi.qty_ordered) qty, SUM(CASE WHEN c.cost IS NOT NULL THEN oi.qty_ordered ELSE 0 END) qty_cost, ROUND(SUM(COALESCE(c.cost,0) * oi.qty_ordered) * 100) tetri,
-     ROUND(SUM(oi.base_price * oi.qty_ordered) * 100) sale_tetri, ROUND(SUM(CASE WHEN c.cost IS NOT NULL THEN oi.base_price * oi.qty_ordered ELSE 0 END) * 100) sale_cost_tetri
+Q "SELECT DATE_FORMAT(lf.created_at,'%Y-%m') m, oi.product_id, lf.vendor_id, COALESCE(v.name,'') vendor, REPLACE(REPLACE(COALESCE(pf.name, oi.name),'\t',' '),'\n',' ') name, COALESCE(ao.admin_name,'') brand,
+     oi.qty_ordered qty, ROUND(oi.base_price * oi.qty_ordered * 100) sale_tetri,
+     oi.id line_id, DATE_FORMAT(COALESCE(o.crm_creator_date,o.created_at),'%Y-%m') sale_month, oi.crm_installment_price inst,
+     CASE WHEN lf.vendor_price>0 AND lf.vendor_price<>o.id AND lf.vendor_price<>oi.id THEN lf.vendor_price END own, COALESCE(vp.p, ac.c) est
    FROM crm_line_fulfillment lf
    JOIN order_items oi ON oi.id=lf.order_item_id
-   JOIN (SELECT lf2.id, COALESCE(CASE WHEN lf2.vendor_price>0 AND lf2.vendor_price<>oi2.order_id AND lf2.vendor_price<>oi2.id THEN lf2.vendor_price END, pv.p, ac.c) cost
-         FROM crm_line_fulfillment lf2 JOIN order_items oi2 ON oi2.id=lf2.order_item_id
-         LEFT JOIN (SELECT product_id, vendor_id, MAX(price) p FROM crm_product_vendors WHERE price>0 GROUP BY product_id, vendor_id) pv ON pv.product_id=oi2.product_id AND pv.vendor_id=lf2.vendor_id
-         LEFT JOIN (SELECT product_id, MAX(float_value) c FROM product_attribute_values WHERE attribute_id=(SELECT id FROM attributes WHERE code='cost') AND float_value>0 GROUP BY product_id) ac ON ac.product_id=oi2.product_id) c ON c.id=lf.id
+   JOIN orders o ON o.id=oi.order_id
+   LEFT JOIN (SELECT product_id, vendor_id, MAX(price) p FROM crm_product_vendors WHERE price>0 GROUP BY product_id, vendor_id) vp ON vp.product_id=oi.product_id AND vp.vendor_id=lf.vendor_id
+   LEFT JOIN (SELECT product_id, MAX(float_value) c FROM product_attribute_values WHERE attribute_id=(SELECT id FROM attributes WHERE code='cost') AND float_value>0 GROUP BY product_id) ac ON ac.product_id=oi.product_id
    LEFT JOIN crm_vendors v ON v.id=lf.vendor_id
    LEFT JOIN product_flat pf ON pf.product_id=oi.product_id AND pf.locale='ka_GE'
    LEFT JOIN product_attribute_values pb ON pb.product_id=oi.product_id AND pb.attribute_id=25
    LEFT JOIN attribute_options ao ON ao.id=pb.integer_value
    WHERE lf.status NOT IN (20,22,99) AND lf.from_stock=0 AND DATE(lf.created_at) <= '$END'
-   GROUP BY m, oi.product_id, lf.vendor_id ORDER BY m, oi.product_id, lf.vendor_id;" > "$S/logi_purchases.tsv"
+   ORDER BY m, oi.product_id, lf.vendor_id, oi.id;" > "$S/logi_purchases.tsv"
 # ... and the months BEFORE the logistics module (user 2026-11-13: "მთელ 2026 წლის თვეების მიხედვით"): Jan-Aug are sold
 # orders by sale month, exactly Sales Monthly's figures — the frozen old-DB old_sales_cases.tsv (committed) up to the
 # cutover, plus this: the new DB's sold orders (5/99) from the cutover day (2026-08-31) to the module start.
@@ -749,13 +750,6 @@ Q "SELECT SUM(o.crm_close_type IN (1,2) AND (o.crm_close_date < o.crm_creator_da
 Q "SELECT o.id order_id, COALESCE((SELECT SUM(s.schedule_amount) FROM crm_installment_schedules s WHERE s.installment_id = o.id), 0) schedule_sum,
    COALESCE(o.crm_advance_amount, 0) advance, o.base_grand_total
    FROM orders o WHERE o.crm_order_status = 5 AND o.crm_creator_date >= '2026-09-01' AND DATE(o.crm_creator_date) <= '$END';" > "$S/new_sept_installment_totals.tsv"
-
-# Finance / Profit Margins, Purchase Price (Site Price vs Purchase Price, September, moved off August/old-DB
-# entirely on 2026-09-23). VoltaStoreDB's cost IS tracked, just as a per-product EAV attribute (id 12, "cost")
-# rather than a plain column, and only sparsely filled in so far -- 45 of 387 distinct September-sold
-# products (11.6%) as of 2026-09-23. This grows as staff backfill it, so re-pull it on every refresh rather
-# than treating today's coverage as final.
-Q "SELECT product_id, float_value cost FROM product_attribute_values WHERE attribute_id = 12 AND float_value > 0;" > "$S/new_product_costs.tsv"
 
 echo "END=$TODAY"
 wc -l "$S"/pf_*.tsv | sed "s#$S/##"

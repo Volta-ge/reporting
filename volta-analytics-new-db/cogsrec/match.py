@@ -121,6 +121,7 @@ def link(cases, docs, by_pid, fresh=None, waiting=()):
         pair_split(group, docs, by_pid, taken_case, taken_doc, too_early)
         pair_late(group, docs, by_pid, taken_case, taken_doc)
         _passes([c for c in group if c['key'] not in waiting], docs, by_pid, taken_case, taken_doc, (0.30,), MATCH_DAYS, too_early)      # approximate, after everything exact
+        pair_rest(group, docs, by_pid, taken_case, taken_doc, too_early)
     return taken_case, taken_doc
 
 
@@ -138,6 +139,26 @@ def pair_late(cases, docs, by_pid, taken_case, taken_doc):
         if hit:
             taken_case[c['key']] = dict(docs=list(hit), weak=False)
             for k in hit:
+                taken_doc[k] = c['key']
+
+
+def pair_rest(cases, docs, by_pid, taken_case, taken_doc, too_early):
+    """a sale booked in several documents whose sum is not exactly the CRM price: the approximate match took one of them, so
+    the buyer's other free documents join it while the sum stays within 30%, unless another sale of the buyer waits for that document"""
+    waiting = defaultdict(list)
+    for c in cases:
+        if c['key'] not in taken_case:
+            waiting[c['pid']].append(c)
+    wanted = lambda k: any(abs(dn(docs[k]['d']) - w['day']) <= MATCH_DAYS and docs[k]['pos'] <= 1.3 * max(w['amounts'], default=0) for w in waiting.get(docs[k]['pid'], ()))
+    for c in cases:
+        hit = taken_case.get(c['key'])
+        if not hit or not hit['weak'] or len(hit['docs']) != 1 or docs[hit['docs'][0]].get('reversed'):
+            continue
+        for k in sorted((k for k in by_pid.get(c['pid'], ()) if k not in taken_doc and not docs[k].get('reversed') and docs[k]['pos'] > 0 and not wanted(k)
+                         and abs(dn(docs[k]['d']) - c['day']) <= MATCH_DAYS and not too_early(c, docs[k])), key=lambda k: abs(dn(docs[k]['d']) - c['day'])):
+            total = sum(docs[i]['pos'] for i in hit['docs']) + docs[k]['pos']
+            if min(abs(total - a) / a for a in c['amounts']) <= 0.30:
+                hit['docs'].append(k)
                 taken_doc[k] = c['key']
 
 

@@ -383,27 +383,27 @@ final class NewDbReport
 
     /**
      * Logistics > Purchases (2026-11-18) — build_logistics.js purchases: units, purchase and sale amounts by product x vendor and purchase
-     * month, most units first. Same SQL as pull_new.sh's logi_purchases.tsv (non-correlated; the 3-source cost rule as joins on
-     * pre-grouped tables; sale = base_price x qty, also over the priced units only for the margin).
+     * month, most units first. Same SQL as pull_new.sh's logi_purchases.tsv (one row per order line; the purchase price
+     * is the line's fixed one, linePrice(); sale = base_price x qty, also over the priced units only for the margin).
      */
     private function logisticsPurchases(): array
     {
         $through = (new \DateTimeImmutable('yesterday'))->format('Y-m-d');
-        $stmt = $this->pdo->prepare("SELECT /*+ MAX_EXECUTION_TIME(30000) */ DATE_FORMAT(lf.created_at,'%Y-%m') m, oi.product_id, lf.vendor_id, COALESCE(MAX(v.name),'') vendor, COALESCE(MAX(pf.name), MAX(oi.name)) name, COALESCE(MAX(ao.admin_name),'') brand,
-     SUM(oi.qty_ordered) qty, SUM(CASE WHEN c.cost IS NOT NULL THEN oi.qty_ordered ELSE 0 END) qty_cost, ROUND(SUM(COALESCE(c.cost,0) * oi.qty_ordered) * 100) tetri,
-     ROUND(SUM(oi.base_price * oi.qty_ordered) * 100) sale_tetri, ROUND(SUM(CASE WHEN c.cost IS NOT NULL THEN oi.base_price * oi.qty_ordered ELSE 0 END) * 100) sale_cost_tetri
+        $stmt = $this->pdo->prepare("SELECT /*+ MAX_EXECUTION_TIME(30000) */ DATE_FORMAT(lf.created_at,'%Y-%m') m, oi.product_id, lf.vendor_id, COALESCE(v.name,'') vendor, REPLACE(REPLACE(COALESCE(pf.name, oi.name),'\\t',' '),'\\n',' ') name, COALESCE(ao.admin_name,'') brand,
+     oi.qty_ordered qty, ROUND(oi.base_price * oi.qty_ordered * 100) sale_tetri,
+     oi.id line_id, DATE_FORMAT(COALESCE(o.crm_creator_date,o.created_at),'%Y-%m') sale_month, oi.crm_installment_price inst,
+     CASE WHEN lf.vendor_price>0 AND lf.vendor_price<>o.id AND lf.vendor_price<>oi.id THEN lf.vendor_price END own, COALESCE(vp.p, ac.c) est
    FROM crm_line_fulfillment lf
    JOIN order_items oi ON oi.id=lf.order_item_id
-   JOIN (SELECT lf2.id, COALESCE(CASE WHEN lf2.vendor_price>0 AND lf2.vendor_price<>oi2.order_id AND lf2.vendor_price<>oi2.id THEN lf2.vendor_price END, pv.p, ac.c) cost
-         FROM crm_line_fulfillment lf2 JOIN order_items oi2 ON oi2.id=lf2.order_item_id
-         LEFT JOIN (SELECT product_id, vendor_id, MAX(price) p FROM crm_product_vendors WHERE price>0 GROUP BY product_id, vendor_id) pv ON pv.product_id=oi2.product_id AND pv.vendor_id=lf2.vendor_id
-         LEFT JOIN (SELECT product_id, MAX(float_value) c FROM product_attribute_values WHERE attribute_id=(SELECT id FROM attributes WHERE code='cost') AND float_value>0 GROUP BY product_id) ac ON ac.product_id=oi2.product_id) c ON c.id=lf.id
+   JOIN orders o ON o.id=oi.order_id
+   LEFT JOIN (SELECT product_id, vendor_id, MAX(price) p FROM crm_product_vendors WHERE price>0 GROUP BY product_id, vendor_id) vp ON vp.product_id=oi.product_id AND vp.vendor_id=lf.vendor_id
+   LEFT JOIN (SELECT product_id, MAX(float_value) c FROM product_attribute_values WHERE attribute_id=(SELECT id FROM attributes WHERE code='cost') AND float_value>0 GROUP BY product_id) ac ON ac.product_id=oi.product_id
    LEFT JOIN crm_vendors v ON v.id=lf.vendor_id
    LEFT JOIN product_flat pf ON pf.product_id=oi.product_id AND pf.locale='ka_GE'
    LEFT JOIN product_attribute_values pb ON pb.product_id=oi.product_id AND pb.attribute_id=25
    LEFT JOIN attribute_options ao ON ao.id=pb.integer_value
    WHERE lf.status NOT IN (20,22,99) AND lf.from_stock=0 AND DATE(lf.created_at) <= :end
-   GROUP BY m, oi.product_id, lf.vendor_id ORDER BY m, oi.product_id, lf.vendor_id");
+   ORDER BY m, oi.product_id, lf.vendor_id, oi.id");
         $stmt->execute(['end' => $through]);
         $months = [];
         for ($m = '2026-09'; strcmp($m, substr($through, 0, 7)) <= 0;) {
@@ -430,11 +430,12 @@ final class NewDbReport
             if ($vn === '') { $vn = '(no vendor)'; }
             if (!isset($by[$pid]['parts'][$vn])) { $by[$pid]['parts'][$vn] = ['v' => $vn, 'q' => $z, 'cq' => $z, 'c' => $z, 's' => $z, 'sc' => $z]; }
             $q = (int) round((float) $r['qty']);
-            $cq = (int) round((float) $r['qty_cost']);
-            $c = (int) round((float) $r['tetri']);
+            $cost = $this->linePrice($r)['cost'];   // the line's fixed purchase price, as in Sales Analyze
+            $cq = $cost > 0 ? $q : 0;
+            $c = (int) round($cost * $q * 100);
             $pt = &$by[$pid]['parts'][$vn];
             $pt['q'][$i] += $q; $pt['cq'][$i] += $cq; $pt['c'][$i] += $c;
-            $pt['s'][$i] += (int) round((float) $r['sale_tetri']); $pt['sc'][$i] += (int) round((float) $r['sale_cost_tetri']);
+            $pt['s'][$i] += (int) round((float) $r['sale_tetri']); $pt['sc'][$i] += $cost > 0 ? (int) round((float) $r['sale_tetri']) : 0;
             unset($pt);
             $tq[$i] += $q; $tt[$i] += $c; $noCost += $q - $cq;
             $vq[$vn] = ($vq[$vn] ?? 0) + $q;
@@ -956,6 +957,44 @@ SQL)->fetch();
 
     // ------------------------------------------------------------------ helpers
 
+    /** @var array<int, array{month:string, sale:float, cost:float, source:string}>|null */
+    private ?array $linePins = null;
+
+    /**
+     * Sale price and purchase cost per unit of an order line (0 = unknown), fixed so that later price changes do not touch past
+     * sales: exactly settle() of volta-analytics-new-db/line_prices.js, on the same committed line_prices.tsv. Read-only here,
+     * the daily static build writes the file.
+     *
+     * @param array<string, mixed> $r line_id, sale_month, inst, own, est
+     * @return array{sale: float, cost: float}
+     */
+    private function linePrice(array $r): array
+    {
+        if ($this->linePins === null) {
+            $this->linePins = [];
+            if (is_file($this->dir . '/line_prices.tsv')) {
+                foreach ($this->tsv('line_prices.tsv') as $p) {
+                    $this->linePins[(int) $p['line_id']] = ['month' => $p['month'], 'sale' => (float) $p['sale'], 'cost' => (float) $p['cost'], 'source' => $p['source']];
+                }
+            }
+        }
+        $p = $this->linePins[(int) $r['line_id']] ?? null;
+        $inst = max(0.0, (float) $r['inst']);
+        $own = max(0.0, (float) $r['own']);
+        $est = max(0.0, (float) $r['est']);
+        [$y, $m] = array_map('intval', explode('-', $p['month'] ?? (string) $r['sale_month']));
+        $closed = date('Y-m-d') > ($m === 12 ? ($y + 1) . '-01' : sprintf('%d-%02d', $y, $m + 1)) . '-03';   // GRACE_DAYS in line_prices.js
+        $sale = $p !== null && $p['sale'] > 0 && ($closed || $inst <= 0) ? $p['sale'] : $inst;
+        if ($p !== null && $p['source'] === 'own' && ($closed || $own <= 0)) {
+            $cost = $p['cost'];
+        } elseif ($own > 0) {
+            $cost = $own;
+        } else {
+            $cost = $p !== null && $p['cost'] > 0 ? $p['cost'] : $est;
+        }
+        return ['sale' => $sale, 'cost' => $cost];
+    }
+
     /** @return list<array<string,string>> */
     private function tsv(string $file): array
     {
@@ -1422,11 +1461,12 @@ SQL)->fetch();
         // order id / order_item id (a data-entry glitch that had inflated September COGS by ~112,638 GEL).
         // COGS rule confirmed by the developer (2026-10-22): first source > 0 of vendor_price (line) → crm_product_vendors.price
         // (product + the line's vendor) → product attribute 'cost' (Bagisto); × qty_ordered; none → cost-unknown. Same SQL as pull_new.sh.
+        // Since 2026-12-29 pulled apart (own / est) and fixed per line by linePrice(), so later price changes do not touch past sales.
         $stmt = $this->pdo->prepare("SELECT DATE_FORMAT(COALESCE(o.crm_creator_date,o.created_at),'%Y-%m') period, DATE(COALESCE(o.crm_creator_date,o.created_at)) d, o.id order_id, COALESCE(NULLIF(TRIM(oi.name),''),(SELECT pf.name FROM product_flat pf WHERE pf.product_id=oi.product_id AND pf.locale='ka_GE' LIMIT 1)) product_name, oi.product_id, oi.qty_ordered qty, oi.base_total sales,
-              o.crm_creator_date creator_date, (SELECT MAX(sp.float_value) FROM product_attribute_values sp WHERE sp.product_id=oi.product_id AND sp.attribute_id=(SELECT id FROM attributes WHERE code='special_price') AND sp.float_value>0) special,
+              o.crm_creator_date creator_date, 
               (EXISTS (SELECT 1 FROM product_attribute_values pk JOIN attribute_options aok ON aok.id=pk.integer_value AND aok.admin_name='KARCHER GEORGIA' WHERE pk.product_id=oi.product_id AND pk.attribute_id=25)) is_karcher,
               CASE WHEN o.crm_order_status=99 THEN 'single' ELSE 'installment' END deal_type, COALESCE(ao.admin_name,'') brand,
-              COALESCE(CASE WHEN lf.vendor_price>0 AND lf.vendor_price<>o.id AND lf.vendor_price<>oi.id THEN lf.vendor_price END, (SELECT MAX(pv.price) FROM crm_product_vendors pv WHERE pv.product_id=oi.product_id AND pv.vendor_id=lf.vendor_id AND pv.price>0), (SELECT MAX(pa.float_value) FROM product_attribute_values pa WHERE pa.product_id=oi.product_id AND pa.attribute_id=(SELECT id FROM attributes WHERE code='cost') AND pa.float_value>0)) cost,
+              oi.id line_id, DATE_FORMAT(COALESCE(o.crm_creator_date,o.created_at),'%Y-%m') sale_month, oi.crm_installment_price inst, CASE WHEN lf.vendor_price>0 AND lf.vendor_price<>o.id AND lf.vendor_price<>oi.id THEN lf.vendor_price END own, COALESCE((SELECT MAX(pv.price) FROM crm_product_vendors pv WHERE pv.product_id=oi.product_id AND pv.vendor_id=lf.vendor_id AND pv.price>0), (SELECT MAX(pa.float_value) FROM product_attribute_values pa WHERE pa.product_id=oi.product_id AND pa.attribute_id=(SELECT id FROM attributes WHERE code='cost') AND pa.float_value>0)) est,
               o.crm_order_status ost, CASE WHEN o.crm_order_status=18 OR (o.crm_order_status=99 AND o.status='canceled') OR lf.status IN (90,99) THEN oi.qty_ordered ELSE LEAST(COALESCE(oi.qty_canceled,0),oi.qty_ordered) END ret_qty
             FROM orders o JOIN order_items oi ON oi.order_id=o.id
             LEFT JOIN product_attribute_values pb ON pb.product_id=oi.product_id AND pb.attribute_id=25
@@ -1438,17 +1478,15 @@ SQL)->fetch();
         $newGrouped = [];
         foreach ($stmt->fetchAll() as $r) {
             $qty = (int) $r['qty'] ?: 1;
-            $unitCost = ($r['cost'] !== null && $r['cost'] !== '') ? (float) $r['cost'] : null;
-            $hasCost = $unitCost !== null && $unitCost > 0;
-            // Sales = installment total price (user, 2026-10-22), same rule as build_sales.js: unit price (special_price when
-            // set and below the site price) x markup, rounded up to 10 GEL, x qty; single payment / pre-2026-09-01 = site price
+            $fixed = $this->linePrice($r);   // sale price and cost per unit, fixed per line (line_prices.tsv)
+            $unitCost = $fixed['cost'];
+            $hasCost = $unitCost > 0;
+            // Sales = the instalment price the CRM stored on the sale itself (2026-12-29), same rule as build_sales.js; no stored price:
+            // site price x markup, rounded up to 10 GEL; single payment / pre-2026-09-01 = site price
             $site = (float) $r['sales'];
             $eligible = $r['deal_type'] === 'installment' && substr((string) ($r['creator_date'] ?? $r['d']), 0, 10) >= '2026-09-01'; // NULL creator_date (some status-18 orders): the order's own date
             $rate = (int) $r['is_karcher'] === 1 ? 1.15 * 1.05 * 1.20 : 1.05 * 1.20;
-            $unitSite = $site / $qty;
-            $special = ($r['special'] !== null && $r['special'] !== '') ? (float) $r['special'] : 0.0;
-            $unitEff = ($special > 0 && $special < $unitSite) ? $special : $unitSite;
-            $instTotal = $eligible ? ceil(round($unitEff * $rate, 6) / 10) * 10 * $qty : $site;
+            $instTotal = $eligible ? ($fixed['sale'] ?: ceil(round($site / $qty * $rate, 6) / 10) * 10) * $qty : $site;
             $newGrouped[] = ['period' => $r['period'], 'category' => $rawCategory((string) $r['product_id']), 'brand' => (string) $r['brand'], 'deal_type' => $r['deal_type'],
                 'sales' => $instTotal, 'cogs' => $hasCost ? $unitCost * $qty : 0.0, 'qty' => (int) $r['qty'], 'cogsUnknownSales' => $hasCost ? 0.0 : $instTotal,
                 'order_id' => (int) $r['order_id'], 'product_name' => (string) $r['product_name'],
