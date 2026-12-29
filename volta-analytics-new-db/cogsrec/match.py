@@ -89,15 +89,35 @@ def oris_docs(con, first):
     return list(docs.values())
 
 
-def pair(cases, docs, by_pid, taken_case, taken_doc):
-    """1:1 passes, closest first: exact amount (1%), then 30%"""
-    _passes(cases, docs, by_pid, taken_case, taken_doc, (0.01, 0.30), MATCH_DAYS)
+def returned(c):
+    """the whole application was returned (cancelled) in CRM"""
+    return c['qty'] > 0 and c['ret'] >= c['qty']
+
+
+def link(cases, docs, by_pid, fresh=None):
+    """Every document goes to at most one application. A sale that stands in CRM comes before a returned one: when a sale is
+    cancelled and entered again, the document belongs to the new application. A returned sale takes a reversed document first,
+    and otherwise only what no standing sale needs. A sale from day `fresh` on is newer than the books: a document dated before it
+    belongs to another sale (`too_early`)."""
+    def too_early(c, x):
+        return fresh is not None and c['day'] >= fresh and dn(x['d']) < c['day']
+
+    taken_case, taken_doc = {}, {}
+    back, live = [c for c in cases if returned(c)], [c for c in cases if not returned(c)]
+    undone = {p: [k for k in ks if docs[k].get('reversed')] for p, ks in by_pid.items()}
+    _passes(back, docs, undone, taken_case, taken_doc, (0.01,), MATCH_DAYS, too_early)
+    for group in (live, back):
+        _passes(group, docs, by_pid, taken_case, taken_doc, (0.01,), MATCH_DAYS, too_early)
+        pair_split(group, docs, by_pid, taken_case, taken_doc, too_early)
+        pair_late(group, docs, by_pid, taken_case, taken_doc)
+        _passes(group, docs, by_pid, taken_case, taken_doc, (0.30,), MATCH_DAYS, too_early)      # approximate, after everything exact
+    return taken_case, taken_doc
 
 
 def pair_late(cases, docs, by_pid, taken_case, taken_doc):
     """what is still free on both sides: same buyer, exact amount (0.1%), booked up to LATE_DAYS after the sale,
     as one document or in parts that add up to the sale (1 GEL)"""
-    _passes(cases, docs, by_pid, taken_case, taken_doc, (0.001,), LATE_DAYS, late=True)
+    _passes(cases, docs, by_pid, taken_case, taken_doc, (0.001,), LATE_DAYS, lambda c, x: dn(x['d']) < c['day'])
     for c in cases:
         if c['key'] in taken_case or not c['pid']:
             continue
@@ -111,7 +131,7 @@ def pair_late(cases, docs, by_pid, taken_case, taken_doc):
                 taken_doc[k] = c['key']
 
 
-def _passes(cases, docs, by_pid, taken_case, taken_doc, tols, days, late=False):
+def _passes(cases, docs, by_pid, taken_case, taken_doc, tols, days, too_early):
     for tol in tols:
         cand = []
         for c in cases:
@@ -120,24 +140,24 @@ def _passes(cases, docs, by_pid, taken_case, taken_doc, tols, days, late=False):
             for k in by_pid.get(c['pid'], ()):
                 x = docs[k]
                 gap = abs(dn(x['d']) - c['day'])
-                if k in taken_doc or gap > days or (late and dn(x['d']) < c['day']):
+                if k in taken_doc or gap > days or too_early(c, x):
                     continue
                 gross = x['pos']
                 rel = min(abs(gross - a) / a for a in c['amounts'])
                 if rel <= tol:
-                    cand.append((gap // 7, rel, gap, c['day'], str(c['key']), c, k))
-        for *_, c, k in sorted(cand, key=lambda t: t[:5]):
+                    cand.append((bool(x.get('reversed')), gap // 7, rel, gap, c['day'], str(c['key']), c, k))   # a document in force first
+        for *_, c, k in sorted(cand, key=lambda t: t[:6]):
             if c['key'] not in taken_case and k not in taken_doc:
                 taken_case[c['key']] = dict(docs=[k], weak=tol > 0.01)
                 taken_doc[k] = c['key']
 
 
-def pair_split(cases, docs, by_pid, taken_case, taken_doc):
+def pair_split(cases, docs, by_pid, taken_case, taken_doc, too_early):
     """one application booked as several Oris documents (their sum equals the sale)"""
     for c in cases:
         if c['key'] in taken_case or not c['pid']:
             continue
-        free = sorted((k for k in by_pid.get(c['pid'], ()) if k not in taken_doc and abs(dn(docs[k]['d']) - c['day']) <= MATCH_DAYS),
+        free = sorted((k for k in by_pid.get(c['pid'], ()) if k not in taken_doc and abs(dn(docs[k]['d']) - c['day']) <= MATCH_DAYS and not too_early(c, docs[k])),
                       key=lambda k: abs(dn(docs[k]['d']) - c['day']))[:8]
         for size in (2, 3, len(free)):
             if size < 2 or size > len(free):
@@ -178,15 +198,15 @@ def link_waybills(rows, only, wb, classify):
         o['wb'] = claim(o['docs'])
     # applications whose waybill number is unknown: buyer + amount + date, the same passes as for Oris
     free = {i: dict(d=w['d'][:10], pos=w['a'], pid=w['t']) for i, w in enumerate(wb) if i not in used and w['a'] > 0}
+    undo = [(w['t'], w['d'][:10], -w['a']) for i, w in enumerate(wb) if i not in used and w['a'] < 0]
+    for x in free.values():
+        x['reversed'] = any(t == x['pid'] and d >= x['d'] and close(a, x['pos']) for t, d, a in undo)
     by_pid = defaultdict(list)
     for i, x in free.items():
         if x['pid']:
             by_pid[x['pid']].append(i)
     cases = [r['c'] for r in rows if not r['wb']]
-    taken_case, taken_doc = {}, {}
-    pair(cases, free, by_pid, taken_case, taken_doc)
-    pair_split(cases, free, by_pid, taken_case, taken_doc)
-    pair_late(cases, free, by_pid, taken_case, taken_doc)
+    taken_case, taken_doc = link(cases, free, by_pid)
     for r in rows:
         hit = taken_case.get(r['c']['key']) if not r['wb'] else None
         if hit:
@@ -198,16 +218,25 @@ def link_waybills(rows, only, wb, classify):
         for i in r['wb']:
             if wb[i]['a'] > 0:
                 sold[wb[i]['t']].append((r, i))
-    returned = set()
+    undone = set()
     for i, w in sorted(enumerate(wb), key=lambda t: t[1]['d']):
         if i in used or w['a'] >= 0:
             continue
-        cand = [(r, k) for r, k in sold.get(w['t'], ()) if k not in returned and wb[k]['d'] <= w['d'] and close(wb[k]['a'], -w['a'])]
+        cand = [(r, k) for r, k in sold.get(w['t'], ()) if k not in undone and wb[k]['d'] <= w['d'] and close(wb[k]['a'], -w['a'])]
         if cand:
             r, k = max(cand, key=lambda t: wb[t[1]]['d'])
             r['wb'].append(i)
-            returned.add(k)
+            undone.add(k)
             used.add(i)
+    # returned in CRM, but the waybill still stands: smaller return waybills of the same buyer belong to it too (as in Oris)
+    for r in rows:
+        for k in [k for k in r['wb'] if wb[k]['a'] > 0 and k not in undone] if returned(r['c']) else ():
+            left = wb[k]['a'] * 1.01 + 2
+            for i, w in enumerate(wb):
+                if i not in used and w['a'] < 0 and w['t'] == wb[k]['t'] and w['d'] >= wb[k]['d'] and -w['a'] <= left:
+                    r['wb'].append(i)
+                    left += w['a']
+                    used.add(i)
     for i, w in enumerate(wb):
         if i in used or w['d'] < '2026-01-01':
             continue
@@ -243,13 +272,26 @@ def reconcile(cases, others, con, today, wb=()):
             used_returns.add(i)
 
     cases = sorted(cases, key=lambda c: (c['day'], str(c['key'])))
-    taken_case, taken_doc = {}, {}
-    pair(cases, docs, by_pid, taken_case, taken_doc)
-    pair_split(cases, docs, by_pid, taken_case, taken_doc)
-    pair_late(cases, docs, by_pid, taken_case, taken_doc)
+    pending_from = dn(asof) - 3
+    taken_case, taken_doc = link(cases, docs, by_pid, fresh=pending_from)
+    # returned in CRM, but the document still stands: a free return document of the same buyer that is a little smaller
+    # (delivery not refunded, a part returned) belongs to it too
+    for c in cases:
+        hit = taken_case.get(c['key']) if returned(c) else None
+        for k in hit['docs'] if hit else ():
+            x = docs[k]
+            for i, back in enumerate(alld):
+                if (i not in used_returns and not x['reversed'] and back['pid'] == c['pid'] and back['pos'] <= 0.005 and back['neg'] > 0.005
+                        and back['d'] >= x['d'] and x['neg'] + back['neg'] <= x['pos'] * 1.01 + 2):
+                    add(x['cost'], back['cost'])
+                    add_rev(x['rev'], back['rev'])
+                    x['neg'] += back['neg']
+                    x['net'] = sum(x['cost'].values())
+                    x['reversed'] = x['neg'] >= 0.99 * x['pos']
+                    x.setdefault('ret_docs', []).append(back['doc'])
+                    used_returns.add(i)
 
     rows = []
-    pending_from = dn(asof) - 3
     for c in cases:
         hit = taken_case.get(c['key'])
         crm = c['crm']
