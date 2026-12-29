@@ -19,11 +19,13 @@ CONFIGS = [os.environ.get('VOLTA_CONFIG_PHP'), os.path.join(os.path.dirname(VF_D
 
 
 def secret():
-    path = next((p for p in CONFIGS if p and os.path.isfile(p)), None) or sys.exit('config.php not found')
+    path = next((p for p in CONFIGS if p and os.path.isfile(p)), None)
+    if not path:
+        raise RuntimeError('config.php not found')   # not sys.exit: sync_and_publish.py --watch must survive it
     m = re.search(r"'voltastoredb'\s*=>\s*\[.*?'password'\s*=>\s*'((?:[^'\\]|\\.)*)'", open(path, encoding='utf-8').read(), re.S)
     pw = re.sub(r"\\(['\\])", r'\1', m.group(1)) if m else ''
     if len(pw) < 16 or pw == 'CHANGE_ME':
-        sys.exit("no usable 'voltastoredb' password in " + path)
+        raise RuntimeError("no usable 'voltastoredb' password in " + path)
     return pw.encode()
 
 

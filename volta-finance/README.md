@@ -20,8 +20,7 @@ Artifact (იგივე გვერდი claude.ai-ზე): https://claude.a
    (თვიური აგრეგატები, `dash_data.json`) → `tools/build_dashboard.py` (`dashboard_template.html` + JSON → `Volta_Finance.html`).
    წყაროს თარიღი ფაილის სახელიდან იწერება `source.json`-ში.
 3. `git add volta-finance && git commit && git push` (main; მიდის `Volta_Finance.enc`, `.html`-ს `.gitignore` ტოვებს) და Artifact-ის განახლება იმავე ბმულზე (Claude-ს უთხარი „განაახლე“).
-4. reporting.volta.ge/finance/ commit-ის შემდეგ თავისით განახლდება. GitHub Pages-ის ასლი 2026-12-29-დან გაუქმებულია
-   (`docs/finance.html` მხოლოდ ახალ მისამართზე გადაამისამართებს).
+4. reporting.volta.ge/finance/ commit-ის შემდეგ თავისით განახლდება. GitHub Pages-ის ასლი 2026-12-29-დან აღარ არსებობს.
 
 სხვა მონაცემთა საქაღალდე: `set VOLTA_FIN_DATA=...` გარემოს ცვლადით.
 
