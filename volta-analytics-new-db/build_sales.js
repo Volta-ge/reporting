@@ -324,10 +324,7 @@ for (const dt of ['all', 'installment', 'single']) categoryBrandBreakdown[dt] = 
 // იყოს მხოლოს სექტემბრის, თან ახალი ბაზაა"). All three figures come from the SAME order_item row's own
 // order_id/product_id, so there is no cross-database or cross-month matching anywhere in this tab any more:
 //   Site Price       = order_items.base_total (the line's own price on that September sale) -- 100% of lines.
-//   Installment Price = the order's real crm_installment_schedules total (+ advance where not already
-//                       inside the schedule) allocated to each line by its share of the order's site-price
-//                       total, same technique as before -- 442/479 September installment orders (92%) have
-//                       posted schedule data; the rest are very recent orders still processing.
+//   Installment Price = the price the CRM stored on the sale (line_prices.js), the same as Sales in Sales Monthly.
 //   Purchase Price    = the line's fixed purchase cost (line_prices.js), the same as Cogs in Sales Monthly. Until 2026-12-29
 //                       it was the product's current `cost` in the catalog, so past sales moved with every catalog change.
 const sepInstallmentLines = fs.existsSync(path.join(__dirname, 'new_sales_lines.tsv'))
@@ -348,41 +345,27 @@ for (const r of sepInstallmentLines) {
 }
 const margin1 = Object.values(margin1ByBucket).map(e => ({ bucket: e.bucket, site: r2(e.site), cost: r2(e.cost), qty: e.qty }));
 
-// Installment vs Site -- order-level (a whole order's real schedule total can only be allocated once every
-// line in it is known), same allocation technique as before.
+// Installment vs Site -- the price the CRM stored on the sale (line_prices.js), the same as Sales in Sales Monthly. Until 2026-12-29
+// it was the payment schedule plus the advance only when the two fit into the site price; the advance is never inside the schedule
+// of these loans, so it was mostly missing (43,491 GEL in September).
 const margin2ByBucket = {};
-let margin2OrdersTotal = 0, margin2OrdersMatched = 0;
-if (fs.existsSync(path.join(__dirname, 'new_sept_installment_totals.tsv'))) {
-  const totByOrder = {};
-  for (const r of parseTsv('new_sept_installment_totals.tsv')) {
-    totByOrder[r.order_id] = { schedule: +r.schedule_sum, advance: +r.advance, price: +r.base_grand_total };
-  }
-  const byOrder = {};
-  for (const r of sepInstallmentLines) (byOrder[r.order_id] ||= []).push(r);
-  for (const [orderId, orderLines] of Object.entries(byOrder)) {
-    margin2OrdersTotal++;
-    const t = totByOrder[orderId];
-    const siteTotal = orderLines.reduce((s, r) => s + (+r.sales), 0);
-    if (!t || siteTotal <= 0) continue;
-    // same "advance already inside the schedule vs posted separately" rule as ForSalesReport/Daily Mail
-    const instTotal = t.schedule + (t.schedule + t.advance <= t.price ? t.advance : 0);
-    margin2OrdersMatched++;
-    orderLines.forEach(r => {
-      const bucket = classifyProduct(newProductRawCategory(r.product_id)) || 'Uncategorized';
-      const site = +r.sales;
-      const e = (margin2ByBucket[bucket] ||= { bucket, site: 0, installmentTotal: 0, qty: 0 });
-      e.site += site;
-      e.installmentTotal += instTotal * (site / siteTotal);
-      e.qty += +r.qty;
-    });
-  }
+const margin2Orders = new Set(), margin2OrdersPriced = new Set();
+for (const r of sepInstallmentLines) {
+  margin2Orders.add(r.order_id);
+  const sale = linePrices.settle(r).sale;
+  if (!(sale > 0)) continue;
+  margin2OrdersPriced.add(r.order_id);
+  const bucket = classifyProduct(newProductRawCategory(r.product_id)) || 'Uncategorized';
+  const e = (margin2ByBucket[bucket] ||= { bucket, site: 0, installmentTotal: 0, qty: 0 });
+  e.site += +r.sales; e.installmentTotal += sale * (+r.qty || 1); e.qty += +r.qty;
 }
+const margin2OrdersTotal = margin2Orders.size, margin2OrdersMatched = margin2OrdersPriced.size;
 const margin2 = Object.values(margin2ByBucket).map(e => ({ bucket: e.bucket, site: r2(e.site), installmentTotal: r2(e.installmentTotal), qty: e.qty }));
 const marginCoverage = {
   part1LinesTotal: margin1LinesTotal, part1LinesMatched: margin1LinesMatched,
   part2OrdersTotal: margin2OrdersTotal, part2OrdersMatched: margin2OrdersMatched,
 };
-console.log('Profit Margins (September, VoltaStoreDB only): Site-vs-Purchase', margin1LinesMatched + '/' + margin1LinesTotal, 'lines have a cost value | Installment-vs-Site', margin2OrdersMatched + '/' + margin2OrdersTotal, 'orders have posted schedule data');
+console.log('Profit Margins (September, VoltaStoreDB only): Site-vs-Purchase', margin1LinesMatched + '/' + margin1LinesTotal, 'lines have a cost value | Installment-vs-Site', margin2OrdersMatched + '/' + margin2OrdersTotal, 'orders have a stored price');
 
 const payload = { salesMonthlyStats, salesMonthlyStatsNR, drill, brandStats, subcategoryStats, categoryBrandBreakdown, productStats, margin1, margin2, marginCoverage, cutover: CUTOVER, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC' };
 fs.writeFileSync(path.join(__dirname, 'sales_data.json'), JSON.stringify(payload));

@@ -53,7 +53,8 @@ def db_orders():
     for oid, old, cpid, apid, status, day, total, inst in rows:
         pid = cpid or frozen.get(str(old or oid)) or apid
         out[int(oid)] = dict(pid=str(pid).strip() if pid else None, status=int(status or 0), day=str(day),
-                             amounts=[float(a) for a in (total, inst) if a and float(a) > 0])
+                             amounts=[float(a) for a in (inst, total) if a and float(a) > 0],
+                             site=float(total) if total and inst and abs(float(total) - float(inst)) > 0.01 else None)
     return today, out
 
 
@@ -84,6 +85,7 @@ def build_data(drill):
         day = o["day"] if o and o["day"][:7] == month else month + "-15"
         c["day"] = match.dn(day)
         c["date"] = day
+        c["site"] = o["site"] if o and o["site"] and abs(o["site"] - c["sales"]) > 0.01 else None      # the catalogue price: second choice
         c["amounts"] = [a for a in [c["sales"]] + (o["amounts"] if o else []) if a > 0]
     others, early = [], []
     for oid, o in orders.items():

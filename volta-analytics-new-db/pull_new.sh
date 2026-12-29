@@ -117,6 +117,8 @@ Q "SELECT DATE(p.payment_date) d, $SEG seg, ROUND(SUM(p.amount),2) dp
 # tab drops them in build_sales.js), a single-payment order cancelled on the site (Bagisto status 'canceled', e.g. a
 # Keepz card payment that never went through) or a line the logistics module marks returned / cancelled (90 / 99);
 # otherwise the cancelled quantity of the line itself (order_items.qty_canceled).
+# A line can have several logistics rows (85999: four units from the vendor, one from own stock): one row is taken, a standing one
+# with a price first, so the line is counted once.
 RET_QTY="CASE WHEN o.crm_order_status=18 OR (o.crm_order_status=99 AND o.status='canceled') OR lf.status IN (90,99) THEN oi.qty_ordered ELSE LEAST(COALESCE(oi.qty_canceled,0),oi.qty_ordered) END"
 Q "SELECT DATE_FORMAT(COALESCE(o.crm_creator_date,o.created_at),'%Y-%m') period, DATE(COALESCE(o.crm_creator_date,o.created_at)) d, o.id order_id, oi.product_id, oi.qty_ordered qty, oi.base_total sales,
    CASE WHEN o.crm_order_status=99 THEN 'single' ELSE 'installment' END deal_type, COALESCE(ao.admin_name,'') brand, pf.sku, pf.name product_name, (EXISTS (SELECT 1 FROM product_attribute_values pk JOIN attribute_options aok ON aok.id=pk.integer_value AND aok.admin_name='KARCHER GEORGIA' WHERE pk.product_id=oi.product_id AND pk.attribute_id=25)) is_karcher_item, REPLACE(REPLACE(oi.name,'\t',' '),'\n',' ') item_name,
@@ -128,7 +130,7 @@ Q "SELECT DATE_FORMAT(COALESCE(o.crm_creator_date,o.created_at),'%Y-%m') period,
    LEFT JOIN product_flat pf ON pf.product_id=oi.product_id AND pf.locale='ka_GE'
    LEFT JOIN product_attribute_values pb ON pb.product_id=oi.product_id AND pb.attribute_id=25
    LEFT JOIN attribute_options ao ON ao.id=pb.integer_value
-   LEFT JOIN crm_line_fulfillment lf ON lf.order_item_id=oi.id
+   LEFT JOIN crm_line_fulfillment lf ON lf.id=(SELECT f.id FROM crm_line_fulfillment f WHERE f.order_item_id=oi.id ORDER BY f.status IN (90,99), f.vendor_price>0 DESC, f.id LIMIT 1)
    WHERE o.crm_order_status IN (5,99,18) AND COALESCE(o.crm_creator_date,o.created_at) >= '$CUTOVER' AND DATE(COALESCE(o.crm_creator_date,o.created_at)) <= '$END'
    ORDER BY d, o.id;" > "$S/new_sales_lines.tsv"
 
@@ -669,8 +671,10 @@ PF_MSTART='2025-01-01'       # month series / structure tables start here (see R
 # cancelled applications (statuses 4, 6, 7, 12, 13, ... and crm_active=-1) are not loans and are left out; single-payment
 # sales (status 99) are not loans either (memo row only).
 #   disb      = crm_creator_date (disbursement / sale date; exact from the cutover, drifts by hours-days on migrated rows)
-#   amount    = the full installment amount the customer pays (schedule total, + advance when the schedule is net of it — the
-#               Daily Mail "Amount Sold" rule); price = product price (base_grand_total)
+#   amount    = the full installment amount the customer pays: schedule total + advance. The advance is never inside the schedule of a loan
+#               made in the new CRM (checked 2026-12-29: 3,318 of 3,319 loans equal the stored installment price) and migrated loans carry none.
+#               Until 2026-12-29 it was added only when both fit into the site price, so it was mostly missing from Sep 2026 on
+#               (the closed days in pf_frozen.json were corrected then); price = product price (base_grand_total)
 #   rem       = remaining balance today = SUM(schedule_amount - paid_amount) (equals orders.grand_total on all but ~100 loans)
 #   term      = number of monthly schedule rows (rows dated more than a week after disbursement — the first row of a migrated
 #               11-row schedule is the advance, posted on the disbursement day)
@@ -682,7 +686,7 @@ PF_BOOK="sched AS (SELECT s.installment_id, SUM(s.schedule_amount) tot, SUM(s.sc
         FROM crm_installment_schedules s JOIN orders o ON o.id = s.installment_id GROUP BY s.installment_id),
  pay AS (SELECT installment_id, MAX(payment_date) last_pay FROM crm_payments WHERE reversed_at IS NULL GROUP BY installment_id),
  book AS (SELECT o.id, o.crm_creator_date disb, o.base_grand_total price, COALESCE(o.crm_advance_amount, 0) adv,
-     CASE WHEN s.tot IS NULL THEN o.base_grand_total WHEN s.tot + COALESCE(o.crm_advance_amount, 0) <= o.base_grand_total + 0.01 THEN s.tot + COALESCE(o.crm_advance_amount, 0) ELSE s.tot END amount,
+     CASE WHEN s.tot IS NULL THEN o.base_grand_total ELSE s.tot + COALESCE(o.crm_advance_amount, 0) END amount,
      COALESCE(s.rem, o.grand_total) rem, COALESCE(s.term, 0) term, o.crm_remaining_months rm, COALESCE(o.crm_risk_status, '') risk,
      CASE WHEN o.crm_active = 1 THEN 'active' WHEN o.crm_close_type = 2 THEN 'wo' WHEN o.crm_close_type = 1 THEN 'paid' ELSE 'norec' END kind,
      CASE WHEN o.crm_active = 1 THEN NULL WHEN o.crm_close_type IN (1, 2) AND o.crm_close_date >= o.crm_creator_date AND YEAR(o.crm_close_date) >= 2019 THEN o.crm_close_date
@@ -741,15 +745,6 @@ Q "WITH $PF_BOOK, a AS (SELECT b.* FROM book b WHERE b.kind = 'active')
 # ---- data-quality memo (whole book): how each kind is recorded, and the loans the rules had to repair
 Q "WITH $PF_BOOK SELECT b.kind, COUNT(*) n, SUM(b.closed_at IS NULL) no_close_at, ROUND(SUM(b.rem), 2) rem, SUM(b.rem <= 1) fully_paid, MIN(DATE(b.disb)) first_disb, MAX(DATE(b.disb)) last_disb, MIN(DATE(b.closed_at)) first_close, MAX(DATE(b.closed_at)) last_close FROM book b GROUP BY b.kind ORDER BY b.kind;" > "$S/pf_quality.tsv"
 Q "SELECT SUM(o.crm_close_type IN (1,2) AND (o.crm_close_date < o.crm_creator_date OR YEAR(o.crm_close_date) < 2019)) bad_close_dates, SUM(o.crm_active = 1 AND o.crm_order_status = 5 AND o.grand_total <= 0) active_zero_balance, SUM(o.crm_order_status = 99) single_all, SUM(o.crm_close_type IN (1,2) AND o.crm_close_date >= '$CUTOVER') closes_since_cutover FROM orders o;" > "$S/pf_quality2.tsv"
-
-# Finance / Profit Margins, Part 2 (Installment Total vs Site Price, September 2026 only -- a fixed
-# reference month like Part 1's August, not a rolling one; re-derive this block if a later month is ever
-# wanted instead). Real per-order numbers, no matching needed: build_sales.js joins this to new_sales_lines.
-# tsv's own site price (order_items.base_total) by order_id. schedule_sum/advance follow the same "advance
-# already inside the schedule vs posted separately" rule as ForSalesReport/Daily Mail's Amount Sold.
-Q "SELECT o.id order_id, COALESCE((SELECT SUM(s.schedule_amount) FROM crm_installment_schedules s WHERE s.installment_id = o.id), 0) schedule_sum,
-   COALESCE(o.crm_advance_amount, 0) advance, o.base_grand_total
-   FROM orders o WHERE o.crm_order_status = 5 AND o.crm_creator_date >= '2026-09-01' AND DATE(o.crm_creator_date) <= '$END';" > "$S/new_sept_installment_totals.tsv"
 
 echo "END=$TODAY"
 wc -l "$S"/pf_*.tsv | sed "s#$S/##"

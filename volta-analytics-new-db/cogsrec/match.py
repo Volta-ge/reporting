@@ -176,8 +176,10 @@ def _passes(cases, docs, by_pid, taken_case, taken_doc, tols, days, too_early):
                 gross = x['pos']
                 rel = min(abs(gross - a) / a for a in c['amounts'])
                 if rel <= tol:
-                    cand.append((bool(x.get('reversed')), gap // 7, rel, gap, c['day'], str(c['key']), c, k))   # a document in force first
-        for *_, c, k in sorted(cand, key=lambda t: t[:6]):
+                    # exact matches: a document of the sale price goes before one that only fits the price without instalments
+                    second = tol <= 0.01 and bool(c.get('site')) and abs(gross - c['site']) / c['site'] <= tol and min(abs(gross - a) / a for a in c['amounts'] if a != c['site']) > tol
+                    cand.append((bool(x.get('reversed')), second, gap // 7, rel, gap, c['day'], str(c['key']), c, k))   # a document in force first
+        for *_, c, k in sorted(cand, key=lambda t: t[:7]):
             if c['key'] not in taken_case and k not in taken_doc:
                 taken_case[c['key']] = dict(docs=[k], weak=tol > 0.01)
                 taken_doc[k] = c['key']

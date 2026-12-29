@@ -1471,7 +1471,7 @@ SQL)->fetch();
             FROM orders o JOIN order_items oi ON oi.order_id=o.id
             LEFT JOIN product_attribute_values pb ON pb.product_id=oi.product_id AND pb.attribute_id=25
             LEFT JOIN attribute_options ao ON ao.id=pb.integer_value
-            LEFT JOIN crm_line_fulfillment lf ON lf.order_item_id=oi.id
+            LEFT JOIN crm_line_fulfillment lf ON lf.id=(SELECT f.id FROM crm_line_fulfillment f WHERE f.order_item_id=oi.id ORDER BY f.status IN (90,99), f.vendor_price>0 DESC, f.id LIMIT 1)
             WHERE o.crm_order_status IN (5,99,18) AND COALESCE(o.crm_creator_date,o.created_at) >= :cutover AND DATE(COALESCE(o.crm_creator_date,o.created_at)) <= :end
             ORDER BY d, o.id, oi.id");
         $stmt->execute(['cutover' => self::CUTOVER, 'end' => $end]);
@@ -3877,7 +3877,7 @@ final class NewDbPf
         FROM crm_installment_schedules s JOIN orders o ON o.id = s.installment_id GROUP BY s.installment_id),
  pay AS (SELECT installment_id, MAX(payment_date) last_pay FROM crm_payments WHERE reversed_at IS NULL GROUP BY installment_id),
  book AS (SELECT o.id, o.crm_creator_date disb, o.base_grand_total price, COALESCE(o.crm_advance_amount, 0) adv,
-     CASE WHEN s.tot IS NULL THEN o.base_grand_total WHEN s.tot + COALESCE(o.crm_advance_amount, 0) <= o.base_grand_total + 0.01 THEN s.tot + COALESCE(o.crm_advance_amount, 0) ELSE s.tot END amount,
+     CASE WHEN s.tot IS NULL THEN o.base_grand_total ELSE s.tot + COALESCE(o.crm_advance_amount, 0) END amount,
      COALESCE(s.rem, o.grand_total) rem, COALESCE(s.term, 0) term, o.crm_remaining_months rm, COALESCE(o.crm_risk_status, '') risk,
      CASE WHEN o.crm_active = 1 THEN 'active' WHEN o.crm_close_type = 2 THEN 'wo' WHEN o.crm_close_type = 1 THEN 'paid' ELSE 'norec' END kind,
      CASE WHEN o.crm_active = 1 THEN NULL WHEN o.crm_close_type IN (1, 2) AND o.crm_close_date >= o.crm_creator_date AND YEAR(o.crm_close_date) >= 2019 THEN o.crm_close_date
