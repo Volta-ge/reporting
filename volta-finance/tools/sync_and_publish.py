@@ -45,7 +45,6 @@ VF_DIR = os.path.dirname(TOOLS)   # .../reporting/volta-finance
 REPO = os.path.dirname(VF_DIR)    # .../reporting (git top level)
 PY = sys.executable
 WORKTREE = r'C:\Users\Lenovo\Desktop\reporting-finance-sync'  # dedicated - do not share with build_docs_waybills.py's reporting-pages worktree (concurrent-run risk)
-BUILD_DOCS = r'C:\Users\Lenovo\Desktop\Volta_Waybills\build_docs_waybills.py'
 PUBLISHED_SNAPSHOT = os.path.join(BASE, 'sheet_overrides.published.json')
 
 env = dict(os.environ, PYTHONIOENCODING='utf-8')
@@ -112,8 +111,8 @@ def check_once(ws):
         git(['commit', '-q', '-m', msg], WORKTREE)
         git(['push', '-q', 'origin', 'HEAD:main'], WORKTREE)
 
-    # republish GitHub Pages (docs/finance.html) now that main has the new Volta_Finance.html
-    subprocess.run([PY, BUILD_DOCS], check=True, cwd=os.path.dirname(BUILD_DOCS), env=env, creationflags=_NO_WINDOW)
+    # No GitHub Pages step: since 2026-12-29 the page is only at reporting.volta.ge/finance/ (own login), which serves
+    # the file pushed above; docs/finance.html is a redirect and must not be rebuilt.
 
     # mark this override-set as published, so the next poll (in 1 second) sees NO_CHANGE
     json.dump(new_overrides, open(PUBLISHED_SNAPSHOT, 'w', encoding='utf-8'), ensure_ascii=False)

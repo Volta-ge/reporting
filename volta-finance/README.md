@@ -1,6 +1,6 @@
 # Volta_Finance — ფინანსური ანგარიშგება ორისის ბაზიდან
 
-**საჯარო ბმული (GitHub Pages):** https://volta-ge.github.io/reporting/finance.html
+**გვერდი (ცალკე შესვლით):** https://reporting.volta.ge/finance/
 Artifact (იგივე გვერდი claude.ai-ზე): https://claude.ai/code/artifact/d96a30f0-dfbf-45d9-9c8e-9c0c8477d56a
 ამ საქაღალდეში `Volta_Finance.html` იგივე გვერდია (ბრაუზერში პირდაპირ იხსნება, ინტერნეტი მხოლოდ შრიფტებისთვის სჭირდება).
 
@@ -19,8 +19,8 @@ Artifact (იგივე გვერდი claude.ai-ზე): https://claude.a
    (თვიური აგრეგატები, `dash_data.json`) → `tools/build_dashboard.py` (`dashboard_template.html` + JSON → `Volta_Finance.html`).
    წყაროს თარიღი ფაილის სახელიდან იწერება `source.json`-ში.
 3. `git add volta-finance && git commit && git push` (perf/stream-dashboard) და Artifact-ის ხელახლა გამოქვეყნება იმავე ბმულზე (Claude-ს უთხარი „განაახლე“).
-4. GitHub Pages-ის ასლი (`docs/finance.html` main ბრენჩზე) ყოველ დილით ავტომატურად განახლდება commit-ის შემდეგ
-   (`C:/Users/Lenovo/Desktop/Volta_Waybills/build_docs_waybills.py`, სქედულერის ტასკი); მაშინვე გინდა — ეს სკრიპტი ხელით გაუშვი.
+4. reporting.volta.ge/finance/ commit-ის შემდეგ თავისით განახლდება. GitHub Pages-ის ასლი 2026-12-29-დან გაუქმებულია
+   (`docs/finance.html` მხოლოდ ახალ მისამართზე გადაამისამართებს).
 
 სხვა მონაცემთა საქაღალდე: `set VOLTA_FIN_DATA=...` გარემოს ცვლადით.
 
