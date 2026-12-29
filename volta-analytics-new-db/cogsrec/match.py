@@ -49,11 +49,21 @@ def oris_docs(con, first):
     docs = {}
     q = ("select TREE_POINT, DOC, DATE, DEBET, KREDIT, MONEY from WIRING where DATE>=? and "
          "(KREDIT like '6 1%' or DEBET like '6 1%' or KREDIT like '3 3 30%' or DEBET like '3 3 30%' or DEBET like '7 2%' or KREDIT like '7 2%')")
+    lines, buyer_of, buyers = [], {}, defaultdict(list)
     for tp, doc, d, deb, kre, money in con.execute(q, (first,)):
         deb, kre, money, doc, d = str(deb or ''), str(kre or ''), float(money or 0), str(doc or '').strip(), str(d)[:10]
         if deb.startswith('5') or kre.startswith('5'):     # period closing
             continue
+        lines.append((tp, doc, d, deb, kre, money))
+        for acc in (deb, kre):
+            if doc and acc.startswith('1 4 10'):
+                buyer_of[tp, doc] = acc.split()[-1]
+                if buyer_of[tp, doc] not in buyers[doc]:
+                    buyers[doc].append(buyer_of[tp, doc])
+    for tp, doc, d, deb, kre, money in lines:
         key = doc or 'tp%s' % tp
+        if len(buyers.get(doc, ())) > 1:                    # operations of different buyers under one number are separate documents
+            key = (doc, buyer_of.get((tp, doc), buyers[doc][0]))
         x = docs.get(key)
         if x is None:
             x = docs[key] = dict(doc=doc, d=d, sale_d=None, pos=0.0, neg=0.0, cost={}, rev={}, pid=None, items=[], reversed=False)
@@ -94,11 +104,11 @@ def returned(c):
     return c['qty'] > 0 and c['ret'] >= c['qty']
 
 
-def link(cases, docs, by_pid, fresh=None):
+def link(cases, docs, by_pid, fresh=None, waiting=()):
     """Every document goes to at most one application. A sale that stands in CRM comes before a returned one: when a sale is
     cancelled and entered again, the document belongs to the new application. A returned sale takes a reversed document first,
     and otherwise only what no standing sale needs. A sale from day `fresh` on is newer than the books: a document dated before it
-    belongs to another sale (`too_early`)."""
+    belongs to another sale (`too_early`). The sales in `waiting` (keys) take no approximate document."""
     def too_early(c, x):
         return fresh is not None and c['day'] >= fresh and dn(x['d']) < c['day']
 
@@ -110,7 +120,7 @@ def link(cases, docs, by_pid, fresh=None):
         _passes(group, docs, by_pid, taken_case, taken_doc, (0.01,), MATCH_DAYS, too_early)
         pair_split(group, docs, by_pid, taken_case, taken_doc, too_early)
         pair_late(group, docs, by_pid, taken_case, taken_doc)
-        _passes(group, docs, by_pid, taken_case, taken_doc, (0.30,), MATCH_DAYS, too_early)      # approximate, after everything exact
+        _passes([c for c in group if c['key'] not in waiting], docs, by_pid, taken_case, taken_doc, (0.30,), MATCH_DAYS, too_early)      # approximate, after everything exact
     return taken_case, taken_doc
 
 
@@ -191,26 +201,50 @@ def cancelled_waybills(wb):
     return out
 
 
-def link_waybills(rows, only, wb, classify, cancelled):
+def exchanged_waybills(wb, cancelled):
+    """[(sale, return, new)]: a part of a sale was exchanged. The return is smaller than the sale waybill and cancels no other one,
+    and a waybill of the same amount as the return was issued to the buyer at that time (up to MATCH_DAYS later)"""
+    undoing, out, taken = set(cancelled.values()), [], set()
+    for j, w in sorted(enumerate(wb), key=lambda t: t[1]['d']):
+        if w['a'] >= 0 or j in undoing or not w['t']:
+            continue
+        own = [(x['d'], i) for i, x in enumerate(wb) if x['t'] == w['t'] and x['a'] > 0 and i not in cancelled]
+        old = [(d, i) for d, i in own if d <= w['d'] and wb[i]['a'] > -w['a'] and set(w['items']) <= set(wb[i]['items'])]
+        new = [(d, i) for d, i in own if d >= w['d'] and dn(d) - dn(w['d']) <= MATCH_DAYS and close(wb[i]['a'], -w['a']) and i not in taken]
+        if old and new:
+            out.append((max(old)[1], j, min(new)[1]))
+            taken.add(min(new)[1])
+    return out
+
+
+def reissued(c, free, gone, amount):
+    """the sale stands in CRM, but its document of `amount` was cancelled on day `gone` and issued again: the first free document
+    (dicts key, day, a) of the same amount from that day on, up to MATCH_DAYS later, or LATE_DAYS if the amount is exact"""
+    fit = [(x['day'], x['key']) for x in free if x['day'] >= gone and x['a'] > 0
+           and (close(x['a'], amount) and x['day'] - gone <= MATCH_DAYS or abs(x['a'] - amount) <= 0.01 and x['day'] - gone <= LATE_DAYS)]
+    return min(fit)[1] if fit and not returned(c) else None
+
+
+def link_waybills(rows, only, wb, classify, cancelled, exchanged):
     """puts every RS.ge sales waybill (wb: dicts n, d, a, t) on exactly one application or on the 'only' list"""
     by_no = defaultdict(list)
     for i, w in enumerate(wb):
         by_no[wb_key(w['n'])].append(i)
     used = set()
 
-    def claim(numbers):
+    undoing = set(cancelled.values())
+
+    def claim(numbers, skip=()):
         got = []
         for n in numbers:
             for i in by_no.get(wb_key(n), ()) if n else ():
-                if i not in used:
+                if i not in used and i not in skip:
                     used.add(i)
                     got.append(i)
         return got
 
-    for r in rows:
-        r['wb'] = claim(r['docs'])
-    for o in only:
-        o['wb'] = claim(o['docs'])
+    for r in rows + only:
+        r['wb'] = claim(r['docs'], undoing)         # a return waybill waits for the sale waybill it cancels (below)
     # applications whose waybill number is unknown: buyer + amount + date, the same passes as for Oris
     free = {i: dict(d=w['d'][:10], pos=w['a'], pid=w['t']) for i, w in enumerate(wb) if i not in used and w['a'] > 0}
     for i, x in free.items():
@@ -226,21 +260,29 @@ def link_waybills(rows, only, wb, classify, cancelled):
         if hit:
             r['wb'] = list(hit['docs'])
             used.update(hit['docs'])
+    # both waybills of an exchange stay with the sale
+    holder = {i: r for r in rows for i in r['wb']}
+    for i, j, k in exchanged:
+        if i in holder and not returned(holder[i]['c']) and j not in used and (k not in used or holder.get(k) is holder[i]):
+            both = [x for x in (j, k) if x not in used]
+            holder[i]['wb'] += both
+            used.update(both)
     # a return waybill stays with the sale waybill it cancels
     for r in rows + only:
         for i in list(r['wb']):
             if i in cancelled and cancelled[i] not in used:
                 r['wb'].append(cancelled[i])
                 used.add(cancelled[i])
+    for r in rows + only:
+        r['wb'] += claim(r['docs'])
     # the sale stands in CRM, but its waybill was cancelled and issued again: the new waybill belongs to the same sale
     for r in rows:
-        if returned(r['c']) or not r['wb'] or abs(sum(wb[i]['a'] for i in r['wb'])) > 0.5:
+        if not r['wb'] or abs(sum(wb[i]['a'] for i in r['wb'])) > 0.5:
             continue
-        gone, amount = max(wb[i]['d'] for i in r['wb']), max(wb[i]['a'] for i in r['wb'])
-        again = [i for i, w in enumerate(wb) if i not in used and i not in cancelled and w['a'] > 0 and w['t'] == r['c']['pid']
-                 and w['d'] >= gone and dn(w['d']) - dn(gone) <= MATCH_DAYS and close(w['a'], amount)]
-        if again:
-            i = min(again, key=lambda i: wb[i]['d'])
+        free_now = [dict(key=i, day=dn(w['d']), a=w['a']) for i, w in enumerate(wb)
+                    if i not in used and i not in cancelled and w['t'] == r['c']['pid']]
+        i = reissued(r['c'], free_now, max(dn(wb[i]['d']) for i in r['wb']), max(wb[i]['a'] for i in r['wb']))
+        if i is not None:
             r['wb'].append(i)
             used.add(i)
     # returned in CRM, but the waybill still stands: smaller return waybills of the same buyer belong to it too (as in Oris)
@@ -286,7 +328,34 @@ def reconcile(cases, others, con, today, wb=()):
         return min(near)[2] if near else None
 
     used_returns = set()
-    for i, r in sorted(((i, x) for i, x in enumerate(alld) if x['pos'] <= 0.005 and x['neg'] > 0.005 and x['pid']),
+    # Oris often books a return in two parts, one of them under the number of the return waybill: that part belongs to the sale
+    # document whose waybill it cancels
+    number_of = defaultdict(list)
+    for k, x in enumerate(alld):
+        if x['doc']:
+            number_of[wb_key(x['doc'])].append(k)
+
+    def numbered(w):
+        """the document with the number of waybill w: the buyer's own one if several share the number"""
+        ks = number_of.get(wb_key(w['n']), ())
+        return ks[0] if len(ks) == 1 else next((k for pid in (w['t'], None) for k in ks if alld[k]['pid'] == pid), None)
+
+    def take_back(k, back):
+        x, b = docs[k], alld[back]
+        add(x['cost'], b['cost'])
+        add_rev(x['rev'], b['rev'])
+        x['neg'] += b['neg']
+        x['net'] = sum(x['cost'].values())
+        x['reversed'] = x['neg'] >= 0.99 * x['pos']
+        x.setdefault('ret_docs', []).append(b['doc'])
+        x.setdefault('ret_days', []).append(b['d'])
+        used_returns.add(back)
+
+    for i, j in cancelled.items():
+        k, back = numbered(wb[i]), numbered(wb[j])
+        if k in docs and back is not None and back not in docs and not docs[k]['reversed']:
+            take_back(k, back)
+    for i, r in sorted(((i, x) for i, x in enumerate(alld) if x['pos'] <= 0.005 and x['neg'] > 0.005 and x['pid'] and i not in used_returns),
                        key=lambda t: t[1]['d']):
         cand = [k for k in by_pid.get(r['pid'], ()) if not docs[k]['reversed'] and docs[k]['d'] <= r['d']
                 and close(docs[k]['pos'], r['neg'])]
@@ -298,11 +367,19 @@ def reconcile(cases, others, con, today, wb=()):
             docs[k]['net'] = sum(docs[k]['cost'].values())
             docs[k]['reversed'] = True
             docs[k].setdefault('ret_docs', []).append(r['doc'])
+            docs[k].setdefault('ret_days', []).append(r['d'])
             used_returns.add(i)
 
     cases = sorted(cases, key=lambda c: (c['day'], str(c['key'])))
     pending_from = dn(asof) - 3
-    taken_case, taken_doc = link(cases, docs, by_pid, fresh=pending_from)
+    # a sale whose exact waybill is on RS.ge and not booked in Oris yet waits for it, and takes no other sale's document meanwhile
+    unbooked = defaultdict(list)
+    for i, w in enumerate(wb):
+        if w['a'] > 0 and i not in cancelled and wb_key(w['n']) not in number_of:
+            unbooked[w['t']].append(w)
+    waiting = {c['key'] for c in cases if c['pid'] and not returned(c) and any(
+        0 <= dn(w['d']) - c['day'] <= MATCH_DAYS and any(close(w['a'], a) for a in c['amounts']) for w in unbooked.get(c['pid'], ()))}
+    taken_case, taken_doc = link(cases, docs, by_pid, fresh=pending_from, waiting=waiting)
     # returned in CRM, but the document still stands: a free return document of the same buyer that is a little smaller
     # (delivery not refunded, a part returned) belongs to it too
     for c in cases:
@@ -320,6 +397,31 @@ def reconcile(cases, others, con, today, wb=()):
                     x.setdefault('ret_docs', []).append(back['doc'])
                     used_returns.add(i)
 
+    # a part of a sale was exchanged: the return and the new document belong to the sale
+    exchanged = exchanged_waybills(wb, cancelled)
+    for i, j, n in exchanged:
+        old, back, new = (numbered(wb[x]) for x in (i, j, n))
+        hit = next((taken_case[c['key']] for c in cases if old is not None and taken_doc.get(old) == c['key'] and not returned(c)), None)
+        # the return: under the number of its waybill, and the amount often without a number (then it may already sit on the new document)
+        parts = [k for k, x in enumerate(alld) if k not in used_returns and x['pos'] <= 0.005 and (k == back or x['pid'] == wb[j]['t']
+                 and close(x['neg'], -wb[j]['a']) and abs(dn(x['d']) - dn(wb[j]['d'])) <= 7)]
+        if hit and new in docs and new not in taken_doc and (docs[new]['reversed'] or close(sum(alld[k]['neg'] for k in parts), -wb[j]['a'])):
+            hit['docs'].append(new)
+            taken_doc[new] = taken_doc[old]
+            for k in parts:
+                take_back(old, k)
+    # the sale stands in CRM, its document was cancelled and issued again
+    ends = {k: max(dn(d) for d in [x['d']] + x.get('ret_days', [])) for k, x in docs.items()}
+    for c in cases:
+        hit = taken_case.get(c['key'])
+        if hit and all(docs[k]['reversed'] for k in hit['docs']):
+            free = [dict(key=k, day=dn(docs[k]['d']), a=docs[k]['pos']) for k in by_pid.get(c['pid'], ())
+                    if k not in taken_doc and not docs[k]['reversed']]
+            k = reissued(c, free, max(ends[k] for k in hit['docs']), max(docs[k]['pos'] for k in hit['docs']))
+            if k is not None:
+                hit['docs'].insert(0, k)            # the document in force first: the page shows its number
+                taken_doc[k] = c['key']
+
     rows = []
     for c in cases:
         hit = taken_case.get(c['key'])
@@ -336,7 +438,7 @@ def reconcile(cases, others, con, today, wb=()):
                 add(row['cost'], x['cost'])
                 add_rev(row['rev'], x['rev'])
             net = sum(row['cost'].values())
-            row.update(doc=ds[0]['doc'], odate=min(x['d'] for x in ds), weak=hit['weak'],
+            row.update(doc=ds[0]['doc'], odate=min([x['d'] for x in ds if not x['reversed']] or [x['d'] for x in ds]), weak=hit['weak'],
                        docs=[n for x in ds for n in [x['doc']] + x.get('ret_docs', [])])
             if c['show'] and not c['crm_missing'] and net > 0.005 and close(crm, net) and not close(crm, net * VAT):
                 row['f'] = 1.0
@@ -380,7 +482,7 @@ def reconcile(cases, others, con, today, wb=()):
             why, oid = classify(x['pid'], x['pos'], x['d'])
         only.append(dict(d=x['d'], doc=x['doc'], gross=x['pos'], net=x['net'], cost=x['cost'], rev=x['rev'], items=x['items'], why=why,
                          oid=oid, docs=[x['doc']] + x.get('ret_docs', [])))
-    link_waybills(rows, only, wb, classify, cancelled)
+    link_waybills(rows, only, wb, classify, cancelled, exchanged)
     only.sort(key=lambda o: (o['d'], o['doc']))
 
     # the ledger itself, read separately: the bridge on the page must end on these figures
