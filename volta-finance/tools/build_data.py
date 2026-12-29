@@ -123,7 +123,8 @@ CF_CAT_CODES = {
     # extends coverage past where the old file stopped).
     'interest_sh': ['3 4 10 12284', '3 4 10 12285'],
     'loan_bog': ['4 1 90 10611'],
-    'loan_sh_draw': ['4 1 90 11998', '4 1 90 12284'],
+    # '4 1 90 14941' = Global Management Service LLC, 90,000 USD loan of 2026-12-24: a partner loan (user, 2026-12-29)
+    'loan_sh_draw': ['4 1 90 11998', '4 1 90 12284', '4 1 90 14941'],
     'loan_zuk_draw': ['4 1 90 8018', '4 1 90 8019'],
     'loan_sh_repay': ['4 1 90 12284'],
     'capex_sysdev': ['3 1 10 10213', '3 1 10 2424', '3 1 10 8376'],
@@ -135,7 +136,7 @@ CF_CAT_CODES = {
 # building the postings drill-down; the finance team's own Excel actuals confirm it - Jul-2026 bank
 # repayment 26,052 not 76,052, Financing in 976,705 not 1,076,705). Finhub is reported once, netted, in
 # the 'Loan to Finhub' line.
-LOAN_4190_ALL = ['4 1 90 10611', '4 1 90 11998', '4 1 90 12284', '4 1 90 1684',
+LOAN_4190_ALL = ['4 1 90 10611', '4 1 90 11998', '4 1 90 12284', '4 1 90 14941', '4 1 90 1684',
                   '4 1 90 2426', '4 1 90 3746', '4 1 90 4693', '4 1 90 5506', '4 1 90 5959',
                   '4 1 90 7426', '4 1 90 8018', '4 1 90 8019']
 CF_CAT_CODES['loan_principal_all'] = LOAN_4190_ALL

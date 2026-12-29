@@ -22,6 +22,7 @@ Two kinds of statement line, exactly mirroring the JS:
 import json
 import os
 import sqlite3
+import sys
 
 import mapping_table as mt
 
@@ -683,6 +684,15 @@ mt._AVBS_128 = [c for c in _children_of('1 6', d['acc']) if c != '1 6 35']
 
 if __name__ == '__main__':
     pl, bs, cf = build()
+    # A lender account that is new in Oris is in none of the loan lists: its money would silently count as operating cash
+    # and the three loan lines would no longer add up to long-term liabilities (happened with the 2026-12-29 copy). Stop.
+    for j, m in enumerate(months):
+        gap = bs[148][j] - bs[149][j] - bs[150][j] - bs[151][j]
+        if abs(gap) > 0.05:
+            known = set(mt.LOAN_SH + mt.LOAN_BANK + mt.LOAN_ZUK)
+            new = [c for c in d['acc'] if c.startswith('4 1 90 ') and c not in known]
+            sys.exit(f'{m}: long-term liabilities differ from the three loan lines by {gap:,.2f} GEL. Lender accounts without a line: '
+                     f'{new}. Add them to LOAN_* in mapping_table.py + dashboard_template.html and to CF_CAT_CODES / LOAN_4190_ALL in build_data.py.')
     ratio_groups = ratios(pl, bs)
     # string keys (JSON requires it) - dashboard_template.html's STMT lookup accesses these the
     # same way PL_ACTUALS[105] etc. already worked (JS coerces the numeric literal key to a string).
