@@ -176,7 +176,22 @@ def wb_key(n):
     return d.lstrip('0') or d
 
 
-def link_waybills(rows, only, wb, classify):
+def cancelled_waybills(wb):
+    """{sale waybill: the return waybill that cancels it}, as indices of wb. RS.ge gives the exact time and the goods, so when a
+    waybill is cancelled and issued again, the return goes to the first one: same buyer and amount, issued before the return,
+    with the same goods if there is a choice, else the latest"""
+    sales, out = defaultdict(list), {}
+    for i, w in enumerate(wb):
+        if w['a'] > 0 and w['t']:
+            sales[w['t']].append(i)
+    for i, w in sorted(enumerate(wb), key=lambda t: t[1]['d']):
+        cand = [k for k in sales.get(w['t'], ()) if k not in out and wb[k]['d'] <= w['d'] and close(wb[k]['a'], -w['a'])] if w['a'] < 0 else ()
+        if cand:
+            out[max(cand, key=lambda k: (wb[k]['items'] == w['items'], wb[k]['d']))] = i
+    return out
+
+
+def link_waybills(rows, only, wb, classify, cancelled):
     """puts every RS.ge sales waybill (wb: dicts n, d, a, t) on exactly one application or on the 'only' list"""
     by_no = defaultdict(list)
     for i, w in enumerate(wb):
@@ -198,9 +213,8 @@ def link_waybills(rows, only, wb, classify):
         o['wb'] = claim(o['docs'])
     # applications whose waybill number is unknown: buyer + amount + date, the same passes as for Oris
     free = {i: dict(d=w['d'][:10], pos=w['a'], pid=w['t']) for i, w in enumerate(wb) if i not in used and w['a'] > 0}
-    undo = [(w['t'], w['d'][:10], -w['a']) for i, w in enumerate(wb) if i not in used and w['a'] < 0]
-    for x in free.values():
-        x['reversed'] = any(t == x['pid'] and d >= x['d'] and close(a, x['pos']) for t, d, a in undo)
+    for i, x in free.items():
+        x['reversed'] = i in cancelled
     by_pid = defaultdict(list)
     for i, x in free.items():
         if x['pid']:
@@ -212,37 +226,40 @@ def link_waybills(rows, only, wb, classify):
         if hit:
             r['wb'] = list(hit['docs'])
             used.update(hit['docs'])
-    # a return waybill goes to the application holding a sale waybill of the same buyer and amount
-    sold = defaultdict(list)
+    # a return waybill stays with the sale waybill it cancels
+    for r in rows + only:
+        for i in list(r['wb']):
+            if i in cancelled and cancelled[i] not in used:
+                r['wb'].append(cancelled[i])
+                used.add(cancelled[i])
+    # the sale stands in CRM, but its waybill was cancelled and issued again: the new waybill belongs to the same sale
     for r in rows:
-        for i in r['wb']:
-            if wb[i]['a'] > 0:
-                sold[wb[i]['t']].append((r, i))
-    undone = set()
-    for i, w in sorted(enumerate(wb), key=lambda t: t[1]['d']):
-        if i in used or w['a'] >= 0:
+        if returned(r['c']) or not r['wb'] or abs(sum(wb[i]['a'] for i in r['wb'])) > 0.5:
             continue
-        cand = [(r, k) for r, k in sold.get(w['t'], ()) if k not in undone and wb[k]['d'] <= w['d'] and close(wb[k]['a'], -w['a'])]
-        if cand:
-            r, k = max(cand, key=lambda t: wb[t[1]]['d'])
+        gone, amount = max(wb[i]['d'] for i in r['wb']), max(wb[i]['a'] for i in r['wb'])
+        again = [i for i, w in enumerate(wb) if i not in used and i not in cancelled and w['a'] > 0 and w['t'] == r['c']['pid']
+                 and w['d'] >= gone and dn(w['d']) - dn(gone) <= MATCH_DAYS and close(w['a'], amount)]
+        if again:
+            i = min(again, key=lambda i: wb[i]['d'])
             r['wb'].append(i)
-            undone.add(k)
             used.add(i)
     # returned in CRM, but the waybill still stands: smaller return waybills of the same buyer belong to it too (as in Oris)
     for r in rows:
-        for k in [k for k in r['wb'] if wb[k]['a'] > 0 and k not in undone] if returned(r['c']) else ():
+        for k in [k for k in r['wb'] if wb[k]['a'] > 0 and k not in cancelled] if returned(r['c']) else ():
             left = wb[k]['a'] * 1.01 + 2
             for i, w in enumerate(wb):
                 if i not in used and w['a'] < 0 and w['t'] == wb[k]['t'] and w['d'] >= wb[k]['d'] and -w['a'] <= left:
                     r['wb'].append(i)
                     left += w['a']
                     used.add(i)
-    for i, w in enumerate(wb):
+    for i, w in sorted(enumerate(wb), key=lambda t: t[1]['a'] <= 0):
         if i in used or w['d'] < '2026-01-01':
             continue
-        why, oid = (R_ADJUSTMENT, 0) if w['a'] <= 0 else classify(w['t'], w['a'], w['d'][:10])
+        both = [i, cancelled[i]] if i in cancelled and cancelled[i] not in used else [i]        # issued and cancelled: one record, nothing left
+        used.update(both)
+        why, oid = (R_ADJUSTMENT, 0) if w['a'] <= 0 or len(both) > 1 else classify(w['t'], w['a'], w['d'][:10])
         only.append(dict(d=w['d'][:10], doc=w['n'], gross=0.0, net=0.0, cost={}, rev={}, items=w['items'], why=why, oid=oid,
-                         docs=[w['n']], wb=[i]))
+                         docs=[w['n']], wb=both))
 
 
 def reconcile(cases, others, con, today, wb=()):
@@ -256,14 +273,26 @@ def reconcile(cases, others, con, today, wb=()):
         if x['pid']:
             by_pid[x['pid']].append(k)
 
-    # a return document (its own number) cancels one same-buyer sale of the same amount: its cost goes back onto that sale
+    # a return document (its own number) cancels one same-buyer sale of the same amount: its cost goes back onto that sale.
+    # With several such sales it is the one whose waybill the return waybill of those days cancels, else the latest
+    cancelled = cancelled_waybills(wb)
+    gone = defaultdict(list)
+    for i, j in cancelled.items():
+        gone[wb[j]['t']].append((wb[j], wb_key(wb[i]['n'])))
+
+    def cancels(r):
+        near = [(wb_key(w['n']) != wb_key(r['doc']), abs(dn(w['d']) - dn(r['d'])), n) for w, n in gone.get(r['pid'], ())
+                if close(-w['a'], r['neg']) and abs(dn(w['d']) - dn(r['d'])) <= 7]
+        return min(near)[2] if near else None
+
     used_returns = set()
     for i, r in sorted(((i, x) for i, x in enumerate(alld) if x['pos'] <= 0.005 and x['neg'] > 0.005 and x['pid']),
                        key=lambda t: t[1]['d']):
         cand = [k for k in by_pid.get(r['pid'], ()) if not docs[k]['reversed'] and docs[k]['d'] <= r['d']
                 and close(docs[k]['pos'], r['neg'])]
         if cand:
-            k = max(cand, key=lambda k: docs[k]['d'])
+            number = cancels(r)
+            k = max(cand, key=lambda k: (number is not None and wb_key(docs[k]['doc']) == number, docs[k]['d']))
             add(docs[k]['cost'], r['cost'])
             add_rev(docs[k]['rev'], r['rev'])
             docs[k]['net'] = sum(docs[k]['cost'].values())
@@ -351,7 +380,7 @@ def reconcile(cases, others, con, today, wb=()):
             why, oid = classify(x['pid'], x['pos'], x['d'])
         only.append(dict(d=x['d'], doc=x['doc'], gross=x['pos'], net=x['net'], cost=x['cost'], rev=x['rev'], items=x['items'], why=why,
                          oid=oid, docs=[x['doc']] + x.get('ret_docs', [])))
-    link_waybills(rows, only, wb, classify)
+    link_waybills(rows, only, wb, classify, cancelled)
     only.sort(key=lambda o: (o['d'], o['doc']))
 
     # the ledger itself, read separately: the bridge on the page must end on these figures
