@@ -1,10 +1,10 @@
-r"""Autonomous Sheet -> statements -> Volta_Finance.html -> git (main) -> GitHub Pages pipeline
+r"""Autonomous Sheet -> statements -> Volta_Finance.enc -> git (main) -> reporting.volta.ge/finance/ pipeline
 (2026-09-25). Meant to be run unattended, close to continuously, by a Windows Scheduled Task (not a
 Claude Code scheduled task - a real git push needs to happen unattended, and Claude Code's own
 auto-mode classifier blocks that even from a scheduled task, since it's still a Claude Code session;
 see run_sync_and_publish.bat for how this is launched). It is a near-total no-op when the Sheet
 hasn't changed since the last successful publish (one Sheets API read + one local dict compare), and
-it only touches git/GitHub Pages when a real change was detected - --watch polls every second.
+it only touches git when a real change was detected - --watch polls every second.
 
 What it does NOT do: publish the claude.ai Artifact (d96a30f0-dfbf-45d9-9c8e-9c0c8477d56a) - that
 requires the Artifact tool, only available to an actual Claude Code session, not a plain script. A
@@ -21,7 +21,7 @@ Each cycle prints exactly one of:
   NO_CHANGE
   NO_CHANGE (Sheet sync failed/unreachable this run - will retry next run)
   PUBLISHED: <code>: <old pl/bs/cf> -> <new pl/bs/cf>, ...
-A rebuild/git/Pages failure raises (CalledProcessError etc.) and, in single-shot mode, exits non-zero
+A rebuild/git failure raises (CalledProcessError etc.) and, in single-shot mode, exits non-zero
 - never publish a broken build. In --watch mode a cycle's exception is logged and the loop continues
 (a transient failure shouldn't permanently kill the watcher); a failure while GIT ITSELF is mid-push
 is the one case this can't fully protect against, but push is the last step of a cycle, so by the
@@ -30,13 +30,13 @@ unchanged tree is a no-op).
 """
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
 import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import encrypt_page
 import sync_mapping_from_sheet as sms
 
 BASE = os.environ.get('VOLTA_FIN_DATA', 'D:/all/volta/Volta_Accounting')
@@ -91,7 +91,7 @@ def check_once(ws):
     run([PY, os.path.join(TOOLS, 'statements_engine.py')])
     run([PY, os.path.join(TOOLS, 'build_dashboard.py')])
 
-    # commit + push volta-finance/Volta_Finance.html to origin/main, on a clean worktree re-pinned to
+    # commit + push the encrypted page (volta-finance/Volta_Finance.enc; the plain one is never committed) to origin/main, on a clean worktree re-pinned to
     # origin/main on every run - mirrors build_docs_waybills.py's own pattern, so this never touches
     # or depends on whatever the shared Desktop\reporting clone's working tree happens to have
     # checked out or left dirty from other sessions.
@@ -102,17 +102,17 @@ def check_once(ws):
     git(['fetch', '-q', 'origin', 'main'], WORKTREE)
     git(['checkout', '-q', '--detach', 'origin/main'], WORKTREE)
 
-    shutil.copy(os.path.join(VF_DIR, 'Volta_Finance.html'),
-                os.path.join(WORKTREE, 'volta-finance', 'Volta_Finance.html'))
-    status = git(['status', '--porcelain', '--', 'volta-finance/Volta_Finance.html'], WORKTREE).stdout.strip()
+    encrypt_page.encrypt_file(os.path.join(VF_DIR, 'Volta_Finance.html'),
+                              os.path.join(WORKTREE, 'volta-finance', 'Volta_Finance.enc'))
+    status = git(['status', '--porcelain', '--', 'volta-finance/Volta_Finance.enc'], WORKTREE).stdout.strip()
     if status:
-        git(['add', 'volta-finance/Volta_Finance.html'], WORKTREE)
+        git(['add', 'volta-finance/Volta_Finance.enc'], WORKTREE)
         msg = 'Volta_Finance: Sheet mapping update - ' + summary[:200]
         git(['commit', '-q', '-m', msg], WORKTREE)
         git(['push', '-q', 'origin', 'HEAD:main'], WORKTREE)
 
     # No GitHub Pages step: since 2026-12-29 the page is only at reporting.volta.ge/finance/ (own login), which serves
-    # the file pushed above; docs/finance.html is a redirect and must not be rebuilt.
+    # the file pushed above.
 
     # mark this override-set as published, so the next poll (in 1 second) sees NO_CHANGE
     json.dump(new_overrides, open(PUBLISHED_SNAPSHOT, 'w', encoding='utf-8'), ensure_ascii=False)

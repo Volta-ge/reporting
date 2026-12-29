@@ -39,4 +39,5 @@ log('computing account mapping classification (Python engine)'); subprocess.run(
 # fetch_rs_waybills.py / build_waybills.py stay in this folder (their Oris-side join logic is
 # reused there) but are no longer run as part of this refresh.
 log('building HTML'); subprocess.run([PY, os.path.join(TOOLS, 'build_dashboard.py')] + sys.argv[2:3], check=True, env=env)
-log('DONE -> Volta_Finance.html in', os.path.dirname(TOOLS), '| now commit+push and republish the Artifact from this file')
+log('encrypting'); subprocess.run([PY, os.path.join(TOOLS, 'encrypt_page.py')], check=True, env=env)
+log('DONE -> in', os.path.dirname(TOOLS), '| commit+push Volta_Finance.enc (never the .html, the repo is public); update the Artifact from Volta_Finance.html')

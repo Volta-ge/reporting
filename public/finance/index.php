@@ -9,8 +9,8 @@ namespace Volta\Funnel;
 // that block is filled in, the page asks for the site-wide login; with neither login set it stays closed.
 //
 // The page itself comes from volta-finance/, which refresh.py / sync_and_publish.py keep up to date. The repo is
-// public, so the committed copy can be encrypted: Volta_Finance.enc (tools/encrypt_page.py), opened here with
-// config 'finance_page_key'. While there is no .enc, the plain Volta_Finance.html is served.
+// public, so it is committed encrypted: Volta_Finance.enc (tools/encrypt_page.py). It needs no key of its own in
+// config.php: the key is derived from the 'voltastoredb' password that is already there.
 
 ini_set('memory_limit', '256M');
 
@@ -33,28 +33,32 @@ if (!$filled($config['basic_auth_finance'] ?? null) && !$filled($config['basic_a
 requireOwnAuth($config, 'basic_auth_finance', 'Volta Finance');
 
 $dir = __DIR__ . '/../../volta-finance/';
+$page = false;
+$why = 'page file not found.';
 if (is_file($dir . 'Volta_Finance.enc')) {
-    // "VFIN1" + 12-byte nonce + 16-byte tag + AES-256-GCM of the gzipped page
-    $key = base64_decode((string) ($config['finance_page_key'] ?? ''), true);
-    if ($key === false || strlen($key) !== 32) {
-        $fail("Volta Finance: 'finance_page_key' is missing in config.php.");
+    // "VFIN2\0" + salt(16) + nonce(12) + tag(16) + AES-256-GCM of the gzipped page
+    $secret = (string) ($config['voltastoredb']['password'] ?? '');
+    if ($secret === '' || $secret === 'CHANGE_ME') {
+        $why = "the 'voltastoredb' block is missing in config.php.";
+    } elseif (!function_exists('openssl_decrypt')) {
+        $why = 'the PHP openssl extension is not installed.';
+    } else {
+        $raw = (string) file_get_contents($dir . 'Volta_Finance.enc');
+        $gz = str_starts_with($raw, "VFIN2\0") && strlen($raw) > 50
+            ? openssl_decrypt(substr($raw, 50), 'aes-256-gcm',
+                hash_pbkdf2('sha256', $secret, 'volta-finance-page' . substr($raw, 6, 16), 300000, 32, true),
+                OPENSSL_RAW_DATA, substr($raw, 22, 12), substr($raw, 34, 16), "VFIN2\0")
+            : false;
+        $page = $gz === false ? false : gzdecode($gz);
+        $why = "the page was encrypted with another 'voltastoredb' password; run volta-finance/tools/encrypt_page.py again.";
     }
-    if (!function_exists('openssl_decrypt')) {
-        $fail('Volta Finance: the PHP openssl extension is not installed.');
-    }
-    $raw = (string) file_get_contents($dir . 'Volta_Finance.enc');
-    $gz = str_starts_with($raw, 'VFIN1')
-        ? openssl_decrypt(substr($raw, 33), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($raw, 5, 12), substr($raw, 17, 16), 'VFIN1')
-        : false;
-    $page = $gz === false ? false : gzdecode($gz);
-    if ($page === false) {
-        $fail("Volta Finance: the page could not be opened with this 'finance_page_key'.");
-    }
-} else {
-    $page = @file_get_contents($dir . 'Volta_Finance.html');
-    if ($page === false) {
-        $fail('Volta Finance: page file not found.');
-    }
+}
+header('X-Volta-Finance: ' . ($page === false ? 'plain' : 'encrypted'));
+if ($page === false) {
+    $page = @file_get_contents($dir . 'Volta_Finance.html');   // the plain copy, only while it is still in the repo
+}
+if ($page === false) {
+    $fail('Volta Finance: ' . $why);
 }
 
 // the built file starts at <title>; same wrapper as the GitHub Pages copy (build_docs_waybills.py)

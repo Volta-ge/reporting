@@ -38,9 +38,8 @@ return [
         'username' => 'CHANGE_ME',
         'password' => 'CHANGE_ME',
     ],
-    // Opens volta-finance/Volta_Finance.enc, the encrypted copy of that page (volta-finance/tools/encrypt_page.py):
-    // the content of finance_page_key.txt. Not a password anyone types.
-    'finance_page_key' => 'CHANGE_ME',
+    // The page file in the repo is encrypted (volta-finance/tools/encrypt_page.py) with a key derived from the
+    // 'voltastoredb' password below; when that password changes, the file has to be encrypted again.
 
     'db' => [
         'host' => 'myvolta.info',

@@ -2,7 +2,8 @@
 
 **გვერდი (ცალკე შესვლით):** https://reporting.volta.ge/finance/
 Artifact (იგივე გვერდი claude.ai-ზე): https://claude.ai/code/artifact/d96a30f0-dfbf-45d9-9c8e-9c0c8477d56a
-ამ საქაღალდეში `Volta_Finance.html` იგივე გვერდია (ბრაუზერში პირდაპირ იხსნება, ინტერნეტი მხოლოდ შრიფტებისთვის სჭირდება).
+ამ საქაღალდეში `Volta_Finance.enc` იგივე გვერდია, დაშიფრული: რეპოზიტორი საჯაროა, ამიტომ ღია `Volta_Finance.html` აქ არასდროს იტვირთება.
+სერვერი მას `config.php`-ში უკვე არსებული `voltastoredb` პაროლით ხსნის; ცალკე გასაღები არ სჭირდება. თუ ეს პაროლი შეიცვალა, გაუშვი `python tools\encrypt_page.py` და ატვირთე ახალი `.enc`.
 
 **ჩანართები:** მიმოხილვა · ბალანსი · მოგება-ზარალი · ბრუნვითი უწყისი · ფულადი ნაკადები · დებიტორები/კრედიტორები · ხარჯების ანალიზი.
 ფილტრი: წელი + თვე (ან მთელი წელი), ენა ქარ/EN.
@@ -18,7 +19,7 @@ Artifact (იგივე გვერდი claude.ai-ზე): https://claude.a
    ავტომატურად იღებს ყველაზე ახალ RAR-ს: unrar → `tools/export_sqlite.py` (TPS → SQLite) → `tools/build_data.py`
    (თვიური აგრეგატები, `dash_data.json`) → `tools/build_dashboard.py` (`dashboard_template.html` + JSON → `Volta_Finance.html`).
    წყაროს თარიღი ფაილის სახელიდან იწერება `source.json`-ში.
-3. `git add volta-finance && git commit && git push` (perf/stream-dashboard) და Artifact-ის ხელახლა გამოქვეყნება იმავე ბმულზე (Claude-ს უთხარი „განაახლე“).
+3. `git add volta-finance && git commit && git push` (main; მიდის `Volta_Finance.enc`, `.html`-ს `.gitignore` ტოვებს) და Artifact-ის განახლება იმავე ბმულზე (Claude-ს უთხარი „განაახლე“).
 4. reporting.volta.ge/finance/ commit-ის შემდეგ თავისით განახლდება. GitHub Pages-ის ასლი 2026-12-29-დან გაუქმებულია
    (`docs/finance.html` მხოლოდ ახალ მისამართზე გადაამისამართებს).
 
