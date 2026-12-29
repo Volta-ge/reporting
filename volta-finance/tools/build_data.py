@@ -126,7 +126,7 @@ CF_CAT_CODES = {
     # '4 1 90 14941' = Global Management Service LLC, 90,000 USD loan of 2026-12-24: a partner loan (user, 2026-12-29)
     'loan_sh_draw': ['4 1 90 11998', '4 1 90 12284', '4 1 90 14941'],
     'loan_zuk_draw': ['4 1 90 8018', '4 1 90 8019'],
-    'loan_sh_repay': ['4 1 90 12284'],
+    'loan_sh_repay': ['4 1 90 12284', '4 1 90 14941'],
     'capex_sysdev': ['3 1 10 10213', '3 1 10 2424', '3 1 10 8376'],
     'capex_truck': ['3 1 10 2020'],
     'other_sales': ['1 4 10 4559'],
@@ -145,6 +145,11 @@ CF_CAT_CODES['loan_principal_all'] = LOAN_4190_ALL
 CF_CAT_CODES['marketing'] += ['3 1 10 12535', '3 1 10 12599', '3 1 10 12719', '3 1 31 12634']
 CF_CAT_CODES['delivery'] += ['3 1 10 12533', '3 1 31 11881']
 CF_CAT_CODES['cogs'] += ['3 1 10 12907']
+# Interest on the 4 1 90 14941 partner loan (user, 2026-12-29: partner line). Its 3 4 10 account does not exist in Oris yet and
+# the two ledgers do not share numbers (loan 11998 = interest 12285), so it is picked up by the lender's name once it appears.
+CF_CAT_CODES['interest_sh'] += [c for c, n in con.execute("SELECT COUNT, NAME FROM ACC_NAME WHERE COUNT LIKE '3 4 10 %'")
+                                if 'global management service' in ' '.join((n or '').lower().split())
+                                and not any(c in codes for codes in CF_CAT_CODES.values())]
 CODE_TO_CAT = {c: cat for cat, codes in CF_CAT_CODES.items() for c in codes}
 CAT_MULTI = {c: [cat for cat, codes in CF_CAT_CODES.items() if c in codes] for c in
              {c for codes in CF_CAT_CODES.values() for c in codes}}
