@@ -38,8 +38,9 @@ window.__registerPage(['provnbg'], function () {
       req: 'საჭირო რეზერვი თვის ბოლოს', reqX: (a, b) => `= ${a} + … + ${b}; ქვემოთ პორტფელის %`, wo: '+ ჩამოწერილი სესხები', woX: 'ჩამოწერა რეზერვს ხარჯავს, ამიტომ თავიდან ივსება', ch: 'ხარჯი P&L-ში', chX: (wo, y, v) => `= ამ თვის საჭირო რეზერვი − წინა თვის საჭირო რეზერვი${wo ? ` + ${wo}` : ''}${y ? ` (${y} წლის ბოლოს იყო ${v})` : ''}; ქვემოთ თვის განვადებით გაყიდვების %`,
       vMain: 'მთავარი', vAll: 'დეტალური ჩაშლა',
       t3: '3. როგორ უარესდებოდა სესხები 2026-ში: ბაქეთიდან ბაქეთში გადასვლა',
-      i3m: 'თვის დასაწყისში ბაქეთში მყოფი თანხიდან რამდენი გადავიდა თვის ბოლოს შემდეგ, უარეს ბაქეთში: ზემოთ თანხა, ქვემოთ წილი. იისფრად გამოყოფილი ბოლო სამი დახურული თვის საშუალო (ბოლო სვეტი) პროგნოზის საფუძველია.',
-      i3a: 'თვის დასაწყისში ბაქეთში მყოფი თანხა სად აღმოჩნდა თვის ბოლოს: ზემოთ თანხა, ქვემოთ წილი. იისფრად გამოყოფილი ბოლო სამი დახურული თვის საშუალო (ბოლო სვეტი) პროგნოზის საფუძველია; დახურული სესხების პროცენტი კი სტრიქონ 1.3-დან მოდის.',
+      i3m: 'თვის დასაწყისში ბაქეთში მყოფი თანხიდან რამდენი გადავიდა თვის ბოლოს შემდეგ, უარეს ბაქეთში: ზემოთ თანხა, ქვემოთ წილი. იისფრად გამოყოფილი ბოლო სამი თვის საშუალო (ბოლო სვეტი) პროგნოზის საფუძველია.',
+      i3a: 'თვის დასაწყისში ბაქეთში მყოფი თანხა სად აღმოჩნდა თვის ბოლოს: ზემოთ თანხა, ქვემოთ წილი. იისფრად გამოყოფილი ბოლო სამი თვის საშუალო (ბოლო სვეტი) პროგნოზის საფუძველია; დახურული სესხების პროცენტი კი სტრიქონ 1.3-დან მოდის.',
+      i3live: d => ` ბოლო თვე ჯერ არ დახურულა: ციფრები ${d}-ის მდგომარეობითაა და ყოველდღე ახლდება.`,
       from: n => `${n} დღის ბაქეთიდან`, atStart: 'თვის დასაწყისში იყო', stay: ' (დარჩა)', cured: ' (გამოსწორდა)', back: ' (უკან დაბრუნდა)', other: '→ სხვა ბაქეთი', paid: '→ დაფარვა / დახურვა', avg: 'ბოლო 3 თვის საშუალო',
       t4: '4. დაშვებები 2027: რისგან ითვლება პროგნოზი',
       i4m: 'ყვითელი უჯრები შეგიძლია შეცვალო და ცხრილები 5 და 6 მაშინვე გადაითვლება. პროცენტებში თავიდან ბოლო 3 თვის საშუალო წერია (ცხრილი 3). „მთელი წელი“ თორმეტივე თვეს ცვლის, თვის უჯრა კი მხოლოდ იმ თვეს. თუ გადასვლის პროცენტს შეამცირებ, სხვაობა 0–30 ბაქეთში რჩება.',
@@ -47,10 +48,10 @@ window.__registerPage(['provnbg'], function () {
       year: 'მთელი წელი', gSale: 'რამდენს გავყიდით', sale: 'განვადებით გაყიდვების გეგმა, ₾', gMv: 'რა ნაწილი გადავა ყოველ თვე შემდეგ ბაქეთში, %', reset: '↺ საწყის მნიშვნელობებზე დაბრუნება',
       t5: '5. პორტფელი 2027: როგორ შეიცვლება და რამდენი იქნება დაგვიანებული',
       i5: (d, live) => `წყობა იგივეა, რაც ცხრილ 1-ში. პირველი სვეტი ${d}-ის ფაქტია${live ? ' და წლის ბოლომდე ყოველდღე ახლდება' : ''}; 2027 წელი იქიდან ითვლება. ჩამოწერა გათვალისწინებული არ არის.`,
-      i5m: ' ბაქეთის ქვემოთ პროცენტი აჩვენებს, წინა ბაქეთის რა ნაწილი გადმოვიდა; „≈“ ნიშნავს, რომ ციფრში მცირე სხვა გადასვლებიც შედის.', i5a: ' ყოველი დაგვიანებული ბაქეთის ქვემოთ ჩანს ყველა წყარო, საიდანაც თანხა მოვიდა; მათი ჯამი ბაქეთის ციფრია. მიმდინარე თვის წყაროები თვის დახურვის შემდეგ ჩაიწერება.',
+      i5m: ' ბაქეთის ქვემოთ პროცენტი აჩვენებს, წინა ბაქეთის რა ნაწილი გადმოვიდა; „≈“ ნიშნავს, რომ ციფრში მცირე სხვა გადასვლებიც შედის.', i5a: ' ყოველი დაგვიანებული ბაქეთის ქვემოთ ჩანს ყველა წყარო, საიდანაც თანხა მოვიდა; მათი ჯამი ბაქეთის ციფრია.',
       nwF: 'გაყიდვების გეგმა (ცხრილი 4)', fxPrev: 'წინა თვის', outF: p => `= 5.1 × ${p}: 2026 წლის სექტემბრის, ოქტომბრისა და ნოემბრის საშუალო (სტრიქონი 1.3)`, cFrom: b => `← ${b}-დან გადმოვიდა`, cStay: b => `${b}-ში დარჩა`, cBack: b => `← ${b}-დან დაბრუნდა`,
       t6: '6. რეზერვი და ხარჯი 2027: რამდენი უნდა გადავდოთ',
-      i6: 'წყობა იგივეა, რაც ცხრილ 2-ში: ცხრილი 5-ის ბაქეთები მრავლდება იმავე განაკვეთებზე (6.1–6.7). მერე ემატება ეროვნული ბანკის სამი წესი (6.9–6.11), რომლითაც ზოგი სესხი უარეს კატეგორიაში ითვლება, ვიდრე მისი დაგვიანება აჩვენებს. მომავალი თვეების დამატება ითვლება პროცენტით: ბოლო სამ დახურულ თვეში საშუალოდ რამდენით გაზარდა თითოეულმა წესმა დაგვიანების გამო საჭირო რეზერვი. წლის ბოლო სვეტში რეზერვი დეკემბრის ბოლოს ნაშთია, ხარჯი კი თორმეტი თვის ჯამი.',
+      i6: 'წყობა იგივეა, რაც ცხრილ 2-ში: ცხრილი 5-ის ბაქეთები მრავლდება იმავე განაკვეთებზე (6.1–6.7). მერე ემატება ეროვნული ბანკის სამი წესი (6.9–6.11), რომლითაც ზოგი სესხი უარეს კატეგორიაში ითვლება, ვიდრე მისი დაგვიანება აჩვენებს. მომავალი თვეების დამატება ითვლება პროცენტით: ბოლო სამ თვეში საშუალოდ რამდენით გაზარდა თითოეულმა წესმა დაგვიანების გამო საჭირო რეზერვი. წლის ბოლო სვეტში რეზერვი დეკემბრის ბოლოს ნაშთია, ხარჯი კი თორმეტი თვის ჯამი.',
       addX: (p, why) => `= 6.8 × ${p}%; ${why}`,
       bt: (s, m, f, a, d) => `<b>რამდენად ზუსტია პროგნოზი?</b> იმავე მეთოდით ${s}-დან ${m}-მდე დავთვალეთ და შედეგი ფაქტს შევადარეთ: პროგნოზი ₾${f}, ფაქტი ₾${a}, სხვაობა ${d}.`,
       sCat: y => `7. რეზერვი ეროვნული ბანკის კატეგორიებით ${y}`, iCat: (d, a, q, v) => `იგივე პორტფელი და რეზერვი, ანგარიშგებისთვის ეროვნული ბანკის ხუთ კატეგორიად დაყოფილი. <b>დიდი ციფრი</b> არის ამ კატეგორიის სესხების ნაშთი, <b>მის ქვემოთ წვრილი ციფრი</b> კი რეზერვი, რომელიც ამ ნაშთზე უნდა გადავდოთ. მაგალითად (${d}): „საეჭვო“ სესხების ნაშთია ₾${a}, მისი ${q}, ანუ ₾${v}, რეზერვია. ჯამები ემთხვევა სტრიქონებს 1.4 და 2.12.`, catRes: q => `↳ რეზერვი: ნაშთის ${q}`, catResTot: '↳ სულ საჭირო რეზერვი', catN: { '0': 'სტანდარტული', '0.1': 'საყურადღებო', '0.3': 'არასტანდარტული', '0.5': 'საეჭვო', '1.0': 'უიმედო' }, catTot: 'სულ პორტფელი',
@@ -66,7 +67,7 @@ window.__registerPage(['provnbg'], function () {
         <li><b>ერთი კლიენტი, ერთი კატეგორია (მუხ. 3.4).</b> ერთი ადამიანის ყველა სესხი მისი ყველაზე ცუდი სესხის კატეგორიას იღებს (პირადი ნომრით).</li>
         <li><b>ჩამოწერა (მუხ. 3.7).</b> „უიმედო“ (100%) სესხი ბალანსიდან უნდა ჩამოიწეროს. Volta-მ 2026 წელს ჩამოწერა მხოლოდ იანვარში გააკეთა (88 სესხი), ამიტომ 180+ ბაქეთი იზრდება. ჩამოწერა ხარჯს არ ცვლის: რეზერვსაც და პორტფელსაც ერთნაირად ამცირებს.</li>
         <li><b>გაუქმებული სესხი</b> (გაიცა, მერე გაუქმდა) პორტფელშია გაცემიდან გაუქმებამდე.</li>
-        <li><b>პროგნოზი 2027.</b> თვის ბოლოს პორტფელი = თვის დასაწყისის პორტფელი + გაყიდვების გეგმა − დახურული სესხები. დახურული სესხები ყოველ თვე თვის დასაწყისის პორტფელის ერთი და იგივე პროცენტია: 2026 წლის სექტემბრის, ოქტომბრისა და ნოემბრის ფაქტის საშუალო (სტრიქონი 1.3), ავანსების ჩათვლით. დაგვიანებული ბაქეთები = წინა თვის ბაქეთები × გადასვლის პროცენტები (ცხრილი 4); დანარჩენი პორტფელი 0–30 ბაქეთშია. სამი დამატებითი წესის (მუხ. 4.9, 4.7, 3.4) რეზერვი = დაგვიანების გამო საჭირო რეზერვი × ბოლო სამი დახურული თვის საშუალო პროცენტი.</li></ul>` },
+        <li><b>პროგნოზი 2027.</b> თვის ბოლოს პორტფელი = თვის დასაწყისის პორტფელი + გაყიდვების გეგმა − დახურული სესხები. დახურული სესხები ყოველ თვე თვის დასაწყისის პორტფელის ერთი და იგივე პროცენტია: 2026 წლის სექტემბრის, ოქტომბრისა და ნოემბრის ფაქტის საშუალო (სტრიქონი 1.3), ავანსების ჩათვლით. დაგვიანებული ბაქეთები = წინა თვის ბაქეთები × გადასვლის პროცენტები (ცხრილი 4); დანარჩენი პორტფელი 0–30 ბაქეთშია. სამი დამატებითი წესის (მუხ. 4.9, 4.7, 3.4) რეზერვი = დაგვიანების გამო საჭირო რეზერვი × ბოლო სამი თვის საშუალო პროცენტი.</li></ul>` },
     en: {
       title: 'How much must be set aside for loans that may not be repaid',
       sub: d => `When a customer falls behind on instalments, the National Bank’s rule requires the company to set money aside for the possible loss. That money is the <b>reserve</b> (provision), and its growth is an expense. The tab covers the <b>2026 actuals</b> by month and the <b>2027 forecast</b>. Data as of ${d}; all amounts are in GEL.`,
@@ -96,8 +97,9 @@ window.__registerPage(['provnbg'], function () {
       req: 'Required reserve at month-end', reqX: (a, b) => `= ${a} + … + ${b}; % of portfolio underneath`, wo: '+ loans written off', woX: 'a write-off uses up reserve, which is then refilled', ch: 'Charge to P&L', chX: (wo, y, v) => `= this month’s required reserve − previous month’s required reserve${wo ? ` + ${wo}` : ''}${y ? ` (at the end of ${y} it was ${v})` : ''}; % of the month’s instalment sales underneath`,
       vMain: 'Main', vAll: 'Detailed breakdown',
       t3: '3. How loans got worse in 2026: movement from bucket to bucket',
-      i3m: 'Of the amount in a bucket at the start of the month, how much was in the next, worse bucket at its end: amount above, share below. The average of the last three closed months (lilac; last column) is the basis of the forecast.',
-      i3a: 'Where the amount that sat in a bucket at the start of the month was at its end: amount above, share below. The average of the last three closed months (lilac; last column) is the basis of the forecast; the percentage of closed loans comes from line 1.3.',
+      i3m: 'Of the amount in a bucket at the start of the month, how much was in the next, worse bucket at its end: amount above, share below. The average of the last three months (lilac; last column) is the basis of the forecast.',
+      i3a: 'Where the amount that sat in a bucket at the start of the month was at its end: amount above, share below. The average of the last three months (lilac; last column) is the basis of the forecast; the percentage of closed loans comes from line 1.3.',
+      i3live: d => ` The last month is not closed yet: its figures are as of ${d} and update daily.`,
       from: n => `From the ${n}-day bucket`, atStart: 'At the start of the month', stay: ' (stayed)', cured: ' (cured)', back: ' (moved back)', other: '→ other bucket', paid: '→ repaid / closed', avg: 'Average of last 3 months',
       t4: '4. Assumptions for 2027: what the forecast is built from',
       i4m: 'Yellow cells can be changed; tables 5 and 6 recalculate at once. The percentages start as the average of the last 3 months (table 3). “Whole year” sets all twelve months, a month cell only that month. If you lower a movement rate, the difference stays in the 0–30 bucket.',
@@ -105,10 +107,10 @@ window.__registerPage(['provnbg'], function () {
       year: 'Whole year', gSale: 'How much we will sell', sale: 'Planned instalment sales, GEL', gMv: 'What part moves to the next bucket every month, %', reset: '↺ Back to the starting values',
       t5: '5. Portfolio 2027: how it will change and how much will be late',
       i5: (d, live) => `Same layout as table 1. The first column is the actual at ${d}${live ? ' and updates daily until the end of the year' : ''}; 2027 is calculated from it. No write-offs are assumed.`,
-      i5m: ' The percentage under a bucket is the part that moved in from the previous bucket; “≈” means the figure also holds small other movements.', i5a: ' Under each late bucket is every source the money came from; together they make the bucket’s figure. The current month’s sources are filled in once it closes.',
+      i5m: ' The percentage under a bucket is the part that moved in from the previous bucket; “≈” means the figure also holds small other movements.', i5a: ' Under each late bucket is every source the money came from; together they make the bucket’s figure.',
       nwF: 'sales plan (table 4)', fxPrev: 'previous month’s', outF: p => `= 5.1 × ${p}: the average of September, October and November 2026 (line 1.3)`, cFrom: b => `← moved from ${b}`, cStay: b => `stayed in ${b}`, cBack: b => `← back from ${b}`,
       t6: '6. Reserve and charge 2027: how much we will have to set aside',
-      i6: 'Same layout as table 2: the buckets of table 5 times the same rates (6.1–6.7). Then come the National Bank’s three rules (6.9–6.11), which put some loans in a worse category than their delay alone would. For the coming months each rule is a percentage: how much it raised the reserve because of the delay on average in the last three closed months. In the last column the reserve is the balance at the end of December, the charge is the sum of the twelve months.',
+      i6: 'Same layout as table 2: the buckets of table 5 times the same rates (6.1–6.7). Then come the National Bank’s three rules (6.9–6.11), which put some loans in a worse category than their delay alone would. For the coming months each rule is a percentage: how much it raised the reserve because of the delay on average in the last three months. In the last column the reserve is the balance at the end of December, the charge is the sum of the twelve months.',
       addX: (p, why) => `= 6.8 × ${p}%; ${why}`,
       bt: (s, m, f, a, d) => `<b>How accurate is the forecast?</b> We ran the same method from ${s} to ${m} and compared it with what happened: forecast ₾${f}, actual ₾${a}, difference ${d}.`,
       sCat: y => `7. Reserve by National Bank category ${y}`, iCat: (d, a, q, v) => `The same portfolio and reserve, split into the National Bank’s five categories for reporting. <b>The large figure</b> is the balance of the loans in the category, <b>the small figure under it</b> is the reserve to set aside for that balance. For example (${d}): the balance of “Doubtful” loans is ₾${a}, and ${q} of it, ₾${v}, is the reserve. The totals equal lines 1.4 and 2.12.`, catRes: q => `↳ reserve: ${q} of the balance`, catResTot: '↳ total required reserve', catN: { '0': 'Standard', '0.1': 'Watch', '0.3': 'Substandard', '0.5': 'Doubtful', '1.0': 'Loss' }, catTot: 'Total portfolio',
@@ -124,7 +126,7 @@ window.__registerPage(['provnbg'], function () {
         <li><b>One customer, one category (Art. 3.4).</b> All loans of one person take their worst loan’s category (by personal number).</li>
         <li><b>Write-offs (Art. 3.7).</b> “Loss” (100%) loans must be written off the balance. In 2026 Volta wrote off only in January (88 loans), so the 180+ bucket keeps growing. A write-off does not change the charge: it lowers the reserve and the portfolio alike.</li>
         <li><b>Cancelled loans</b> (issued, then cancelled) are in the portfolio from disbursement to cancellation.</li>
-        <li><b>Forecast 2027.</b> Month-end portfolio = portfolio at the start of the month + sales plan − closed loans. Closed loans are the same percentage of the portfolio at the start of every month: the average of the actuals of September, October and November 2026 (line 1.3), advances included. Late buckets = the previous month’s buckets × movement rates (table 4); the rest of the portfolio is in the 0–30 bucket. The reserve for the three additional rules (Art. 4.9, 4.7, 3.4) = the reserve because of the delay × the average percentage of the last three closed months.</li></ul>` }
+        <li><b>Forecast 2027.</b> Month-end portfolio = portfolio at the start of the month + sales plan − closed loans. Closed loans are the same percentage of the portfolio at the start of every month: the average of the actuals of September, October and November 2026 (line 1.3), advances included. Late buckets = the previous month’s buckets × movement rates (table 4); the rest of the portfolio is in the 0–30 bucket. The reserve for the three additional rules (Art. 4.9, 4.7, 3.4) = the reserve because of the delay × the average percentage of the last three months.</li></ul>` }
   };
   let L = (() => { try { return localStorage.getItem('voltaLang') === 'en' ? 'en' : 'ka'; } catch (e) { return 'ka'; } })(), COL = 'blank', YEAR = null;
   const B = 0;   // balance = all instalments still to be paid: the instalment amount is the price of the item, there is no interest
@@ -202,8 +204,8 @@ window.__registerPage(['provnbg'], function () {
   }
 
   // ---------------- 2027 forecast ----------------
-  // 3: what actually moved between buckets in each closed month of 2026 (GEL, and % of the bucket a month earlier), with the
-  //    average of the last 3 closed months. 4: the plan's sales and that average for every month of 2027, editable.
+  // 3: what actually moved between buckets in each month of 2026, December to date included (GEL, and % of the bucket a month earlier), with the
+  //    average of the last 3 months. 4: the plan's sales and that average for every month of 2027, editable.
   // 5 and 6: month by month from the actual book of 31 December 2026 (until that day closes, of the current date).
   // Typed values are kept in this browser (localStorage voltaPvFc2): "y|id" = the whole year, "2027-03|id" = one month.
   const PLAN = {                                  // finance team's 2027 plan, GEL, Jan..Dec (given 2026-12-24)
@@ -216,8 +218,9 @@ window.__registerPage(['provnbg'], function () {
   const saveFc = () => { try { localStorage.setItem(FKEY, JSON.stringify(FC)); } catch (e) {} };
   const N7 = [0, 1, 2, 3, 4, 5, 6], NEXT = [0, 1, 2, 3, 4, 5];   // NEXT: buckets that have a next one
   const bn = a => BAND_N[BANDS[a]];
-  const flowPts = () => closedAll.filter(p => p.flow && p.d >= '2026' && p.d < '2027'), winPts = () => flowPts().slice(-3);
-  const monthly = p => {                          // one closed month: amounts by bucket
+  // the months of 2026 with movement figures; December counts before it closes too (user, 2026-12-30)
+  const flowPts = () => all.filter(p => p.flow && p.d >= '2026' && p.d < '2027'), winPts = () => flowPts().slice(-3);
+  const monthly = p => {                          // one month: amounts by bucket
     const start = p.flow.b[B], mv = p.flow.m[B];
     return { start, mv, paid: N7.map(a => start[a] - sum(mv[a])) };
   };
@@ -234,7 +237,7 @@ window.__registerPage(['provnbg'], function () {
     const start = N7.map(a => avg(w => w.start[a])), mv = N7.map(a => N7.map(c => avg(w => w.mv[a][c])));
     return { start, mv, paid: N7.map(a => start[a] - sum(mv[a])), rate: N7.map(a => N7.map(c => start[a] ? mv[a][c] / start[a] : 0)), up: upOf(pts) };
   }
-  let AV = null, SHOW = [], VIEW = 'main';        // average of the last 3 months; the movements listed (0.05% or more, always 0–30); 'main' or 'all'
+  let AV = null, SHOW = [], VIEW = 'main';        // average of the last 3 months (the current one included); the movements listed (0.05% or more, always 0–30); 'main' or 'all'
   const prepare = () => { AV = average(winPts()); SHOW = N7.map(a => N7.filter(c => c === 0 || AV.rate[a][c] >= 0.0005)); };
   const Y27 = [...Array(12)].map((_, i) => `2027-${String(i + 1).padStart(2, '0')}`);
   const startPt = () => [...all].reverse().find(p => p.d <= '2026-12-31');   // 31 December 2026, or the current date while December is open
@@ -265,7 +268,7 @@ window.__registerPage(['provnbg'], function () {
     const pts = flowPts(), W = pts.map(monthly), cols = [...W, AV], inWin = new Set(winPts().map(p => p.d));
     const rows = [], add = (label, cells, cls = '') => rows.push({ label, cls, cells, sl: cells.some(c => c.s !== undefined) ? t('slMv') : '' });
     const share = (w, a, v) => w.start[a] ? v / w.start[a] : 0;
-    const heads = [...pts.map(p => ({ label: monOf(p), cls: inWin.has(p.d) ? 'win' : '' })), { label: t('avg'), cls: 'ytd' }];
+    const live = pts.find(p => p.live), heads = [...pts.map(p => ({ label: p.live ? `${dLabel(p)}<br>${t('fact')}` : monOf(p), cls: inWin.has(p.d) ? 'win' : '' })), { label: t('avg'), cls: 'ytd' }];
     if (view === 'main') NEXT.forEach(a => add(nextName(a), cols.map(w => amt(w.mv[a][a + 1], share(w, a, w.mv[a][a + 1]), 'p'))));
     else N7.forEach(a => {
       rows.push({ grp: t('from')(bn(a)) });
@@ -276,7 +279,7 @@ window.__registerPage(['provnbg'], function () {
       if (cols.some(w => Math.abs(rest(w)) >= 1)) add(t('other'), cols.map(w => amt(rest(w), share(w, a, rest(w)), 'p')));
       add(t('paid'), cols.map(w => amt(w.paid[a], share(w, a, w.paid[a]), 'p')));
     });
-    return { id: 'pvT3', title: t('t3'), intro: t(view === 'main' ? 'i3m' : 'i3a'), heads, rows, tabs: true };
+    return { id: 'pvT3', title: t('t3'), intro: t(view === 'main' ? 'i3m' : 'i3a') + (live ? t('i3live')(dLabel(live)) : ''), heads, rows, tabs: true };
   }
   function table4(view) {
     const cols = ['y', ...Y27], R = cols.map(ratesFor), rows = [];
@@ -294,7 +297,7 @@ window.__registerPage(['provnbg'], function () {
   }
   const fcHeads = o => [{ label: `${dLabel(o)}<br>${t('fact')}`, cls: 'live' }, ...Y27.map(ym => ({ label: mName(ym) })), { label: t('sum')('2027'), cls: 'ytd' }];
   function table5(view, F) {                      // the shape of table 1; one forecast for both views, only the breakdown differs
-    const { o, r } = F, fw = o.flow ? monthly(o) : null, rows = [];     // no movement figures for a day inside a month
+    const { o, r } = F, fw = o.flow ? monthly(o) : null, rows = [];
     const add = (code, label, fx, fact, f, total, x = {}) => rows.push({ code, label, fx, ...x, cells: [fact, ...r.map(f), total === null ? none : total] });
     const was = tot(prevOf(o)), end = r[11].total, RY = ratesFor('y'), share = (v, s0) => s0 ? v / s0 : 0, lateOf = x => x.total - x.end[0];
     rows.push({ grp: t('gMove') });
@@ -310,7 +313,7 @@ window.__registerPage(['provnbg'], function () {
       const from = src.filter(a => view === 'all' || main(a)).filter(a => RY.m[a][c] >= 0.0005).map(a => `${bn(a)} × ${(RY.m[a][c] * 100).toFixed(RY.m[a][c] < 0.01 ? 2 : 1)}%`);
       const fx = c === 0 ? '= 5.4 − (5.6 + … + 5.11)' : `${view === 'main' && src.some(a => !main(a)) ? '≈' : '='} ${from.length ? `${t('fxPrev')} ${from.join(' + ')}` : '0'}`;
       const one = view === 'main' && c > 0;                             // the part of the previous bucket that moved in goes under the figure
-      add('5.' + (c + 5), daysN(BANDS[c]), fx, amt(bal(o, BANDS[c])), x => one ? amt(x.end[c], share(x.mv[c - 1][c], x.start[c - 1]), 'p') : amt(x.end[c]), null, { cls: view === 'all' ? 'key' : '', sl: t('slMv') });
+      add('5.' + (c + 5), daysN(BANDS[c]), fx, one && fw ? amt(bal(o, BANDS[c]), share(fw.mv[c - 1][c], fw.start[c - 1]), 'p') : amt(bal(o, BANDS[c])), x => one ? amt(x.end[c], share(x.mv[c - 1][c], x.start[c - 1]), 'p') : amt(x.end[c]), null, { cls: view === 'all' ? 'key' : '', sl: t('slMv') });
       if (view !== 'all') return;
       src.forEach(a => add('', t(a < c ? 'cFrom' : a === c ? 'cStay' : 'cBack')(bn(a)), '', fw ? amt(fw.mv[a][c], share(fw.mv[a][c], fw.start[a]), 'p') : none, x => amt(x.mv[a][c], share(x.mv[a][c], x.start[a]), 'p'), null, { cls: 'cmp', sl: t('slMv') }));
     });

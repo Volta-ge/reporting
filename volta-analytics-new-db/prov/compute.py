@@ -185,7 +185,7 @@ for i, P in enumerate(POINTS):
     # assumes no write-offs. nw = balance at this month-end of the loans disbursed during the month (later-cancelled ones too:
     # they are on the book now and leave next month as closed). base: 0 gross, 1 principal
     flow = None
-    if i and not (P == TODAY):
+    if i:                                         # today too: the page uses December 2026 before it closes (2026-12-30)
         M = [[[0.0] * len(BANDS) for _ in BANDS] for _ in (0, 1)]; base = [[0.0] * len(BANDS) for _ in (0, 1)]; nw = [0.0, 0.0]
         for L in loans.values():
             if i - 1 in L['pts']:
