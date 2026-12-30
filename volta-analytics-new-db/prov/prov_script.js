@@ -41,7 +41,7 @@ window.__registerPage(['provnbg'], function () {
       i3m: 'თვის დასაწყისში ბაქეთში მყოფი თანხიდან რამდენი გადავიდა თვის ბოლოს შემდეგ, უარეს ბაქეთში: ზემოთ თანხა, ქვემოთ წილი. იისფრად გამოყოფილი ბოლო სამი თვის საშუალო (ბოლო სვეტი) პროგნოზის საფუძველია.',
       i3a: 'თვის დასაწყისში ბაქეთში მყოფი თანხა სად აღმოჩნდა თვის ბოლოს: ზემოთ თანხა, ქვემოთ წილი. იისფრად გამოყოფილი ბოლო სამი თვის საშუალო (ბოლო სვეტი) პროგნოზის საფუძველია; დახურული სესხების პროცენტი კი სტრიქონ 1.3-დან მოდის.',
       i3live: d => ` ბოლო თვე ჯერ არ დახურულა: ციფრები ${d}-ის მდგომარეობითაა და ყოველდღე ახლდება.`,
-      from: n => `${n} დღის ბაქეთიდან`, atStart: 'თვის დასაწყისში იყო', stay: ' (დარჩა)', cured: ' (გამოსწორდა)', back: ' (უკან დაბრუნდა)', other: '→ სხვა ბაქეთი', paid: '→ დაფარვა / დახურვა', avg: 'ბოლო 3 თვის საშუალო',
+      from: n => `${n} დღის ბაქეთიდან`, atStart: 'თვის დასაწყისში იყო', stay: ' (დარჩა)', cured: ' (გამოსწორდა)', back: ' (უკან დაბრუნდა)', other: '→ სხვა ბაქეთი', paid: '→ დაფარვა / დახურვა', avg: 'ბოლო 3 თვის საშუალო', mvTot: 'სულ გადავიდა უარეს ბაქეთში', mvTotX: 'ქვემოთ წილი: თვის დასაწყისის პორტფელიდან, 180+ ბაქეთის გარეშე',
       t4: '4. დაშვებები 2027: რისგან ითვლება პროგნოზი',
       i4m: 'ყვითელი უჯრები შეგიძლია შეცვალო და ცხრილები 5 და 6 მაშინვე გადაითვლება. პროცენტებში თავიდან ბოლო 3 თვის საშუალო წერია (ცხრილი 3). „მთელი წელი“ თორმეტივე თვეს ცვლის, თვის უჯრა კი მხოლოდ იმ თვეს. თუ გადასვლის პროცენტს შეამცირებ, სხვაობა 0–30 ბაქეთში რჩება.',
       i4a: 'ყვითელი უჯრები შეგიძლია შეცვალო და ცხრილები 5 და 6 მაშინვე გადაითვლება. პროცენტებში თავიდან ბოლო 3 თვის საშუალო წერია (ცხრილი 3). „მთელი წელი“ თორმეტივე თვეს ცვლის, თვის უჯრა კი მხოლოდ იმ თვეს. თუ გადასვლის პროცენტს შეამცირებ, სხვაობა 0–30 ბაქეთში რჩება.',
@@ -100,7 +100,7 @@ window.__registerPage(['provnbg'], function () {
       i3m: 'Of the amount in a bucket at the start of the month, how much was in the next, worse bucket at its end: amount above, share below. The average of the last three months (lilac; last column) is the basis of the forecast.',
       i3a: 'Where the amount that sat in a bucket at the start of the month was at its end: amount above, share below. The average of the last three months (lilac; last column) is the basis of the forecast; the percentage of closed loans comes from line 1.3.',
       i3live: d => ` The last month is not closed yet: its figures are as of ${d} and update daily.`,
-      from: n => `From the ${n}-day bucket`, atStart: 'At the start of the month', stay: ' (stayed)', cured: ' (cured)', back: ' (moved back)', other: '→ other bucket', paid: '→ repaid / closed', avg: 'Average of last 3 months',
+      from: n => `From the ${n}-day bucket`, atStart: 'At the start of the month', stay: ' (stayed)', cured: ' (cured)', back: ' (moved back)', other: '→ other bucket', paid: '→ repaid / closed', avg: 'Average of last 3 months', mvTot: 'Total moved to a worse bucket', mvTotX: 'share underneath: of the portfolio at the start of the month, without the 180+ bucket',
       t4: '4. Assumptions for 2027: what the forecast is built from',
       i4m: 'Yellow cells can be changed; tables 5 and 6 recalculate at once. The percentages start as the average of the last 3 months (table 3). “Whole year” sets all twelve months, a month cell only that month. If you lower a movement rate, the difference stays in the 0–30 bucket.',
       i4a: 'Yellow cells can be changed; tables 5 and 6 recalculate at once. The percentages start as the average of the last 3 months (table 3). “Whole year” sets all twelve months, a month cell only that month. If you lower a movement rate, the difference stays in the 0–30 bucket.',
@@ -269,8 +269,12 @@ window.__registerPage(['provnbg'], function () {
     const rows = [], add = (label, cells, cls = '') => rows.push({ label, cls, cells, sl: cells.some(c => c.s !== undefined) ? t('slMv') : '' });
     const share = (w, a, v) => w.start[a] ? v / w.start[a] : 0;
     const live = pts.find(p => p.live), heads = [...pts.map(p => ({ label: p.live ? `${dLabel(p)}<br>${t('fact')}` : monOf(p), cls: inWin.has(p.d) ? 'win' : '' })), { label: t('avg'), cls: 'ytd' }];
-    if (view === 'main') NEXT.forEach(a => add(nextName(a), cols.map(w => amt(w.mv[a][a + 1], share(w, a, w.mv[a][a + 1]), 'p'))));
-    else N7.forEach(a => {
+    if (view === 'main') {
+      NEXT.forEach(a => add(nextName(a), cols.map(w => amt(w.mv[a][a + 1], share(w, a, w.mv[a][a + 1]), 'p'))));
+      // the rows above added up, and their share of the buckets they left (180+ has no next bucket)
+      const moved = w => sum(NEXT.map(a => w.mv[a][a + 1])), from = w => sum(NEXT.map(a => w.start[a]));
+      rows.push({ label: t('mvTot'), fx: t('mvTotX'), cls: 'tot', sl: t('slMv'), cells: cols.map(w => amt(moved(w), from(w) ? moved(w) / from(w) : 0, 'p')) });
+    } else N7.forEach(a => {
       rows.push({ grp: t('from')(bn(a)) });
       add(t('atStart'), cols.map(w => amt(w.start[a])), 'key');
       const main = N7.filter(c => SHOW[a].includes(c) || W.some(w => share(w, a, w.mv[a][c]) >= 0.005));
