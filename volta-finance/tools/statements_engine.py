@@ -264,7 +264,7 @@ int_sh = [0.0] * NM
 int_bank_other = [0.0] * NM
 
 # ---------- System Development / Marketing Salaries vendor-anchor scan (restored 2026-10-20, see
-# mapping_table.py's SYSDEV_VENDOR/MKTSAL_VENDORS/VERA_SALARY_BY_MONTH comments for the source) -----
+# mapping_table.py's SYSDEV_VENDORS/MKTSAL_VENDORS/VERA_SALARY_BY_MONTH comments for the source) -----
 # Claret/Razvan/Guram's invoices land on whatever class-7 expense code the bookkeeper used that month
 # (not always the same one), so - exactly like the salary/interest anchor scans above - this has to be
 # a raw WIRING scan keyed on the VENDOR'S OWN payable account (the credit side of the accrual entry),
@@ -272,12 +272,26 @@ int_bank_other = [0.0] * NM
 # from the normal pl_bucket_sums() result so that money isn't double-counted in its original bucket
 # (System Dev/OPX_SYS or Marketing/OPX_MKT, whichever GL code happened to be used) once it's re-added
 # via sys98/mktsal101 below.
-SYSDEV_MKT_ANCHORS = {mt.SYSDEV_VENDOR: 'claret', mt.MKTSAL_VENDORS[0]: 'razvan', mt.MKTSAL_VENDORS[1]: 'guram'}
+SYSDEV_MKT_ANCHORS = {**{v: 'claret' for v in mt.SYSDEV_VENDORS}, mt.MKTSAL_VENDORS[0]: 'razvan', mt.MKTSAL_VENDORS[1]: 'guram'}
 claret_m = [0.0] * NM
 razvan_m = [0.0] * NM
 guram_m = [0.0] * NM
 _SYSMKT_TARGETS = {'claret': claret_m, 'razvan': razvan_m, 'guram': guram_m}
 sysmkt_excl = {}
+# Claret under yet another supplier account: its invoices would silently stay in Marketing (happened in Sep-Dec 2026).
+claret_unknown = {c for c, v in d['acc'].items() if c.startswith('3 1 ') and c not in mt.SYSDEV_VENDORS + mt.CLARET_OTHER
+                  and ('კლარეტ' in (v[0] or '') or 'claret' in (v[0] or '').lower())}
+claret_unknown_used = set()
+
+
+def loan_fee(month):
+    """(amount, rate, rate date) of the Securing-a-Loan fee - see mapping_table.py. Rate is None for the months from the schedule."""
+    if month < mt.LOAN_FEE_FROM:
+        return mt.SECURING_LOAN_FEE_BY_MONTH.get(month, 0.0), None, None
+    i = bisect.bisect_right(_rate_dates['USD'], month + '-31')
+    dt, rate = _rates['USD'][i - 1]
+    return round(mt.LOAN_FEE_USD * rate * mt.LOAN_FEE_PCT / 12, 2), rate, dt
+
 
 def starts_with(code, prefix):
     """Same as JS's `x===p||x.startsWith(p+' ')` (salary anchor) - and, since every Oris account
@@ -326,6 +340,8 @@ for date, dd_acc, kk_acc, raw_money, mon in con.execute(
         # salary - every posting through it is director payroll, no counterparty check needed.
         sh = (ctr in sh_payroll and anchor == '7 4 10') or (ctr in sh_consult and anchor == '7 4 50') or anchor == '7 4 56'
         (sal_sh if sh else sal_other)[mm] += sg * money
+    if kp in claret_unknown and dp[0] == '7':
+        claret_unknown_used.add(kp)
     sysmkt_anchor = SYSDEV_MKT_ANCHORS.get(kp)
     if sysmkt_anchor and dp[0] == '7':
         _SYSMKT_TARGETS[sysmkt_anchor][mm] += money
@@ -424,14 +440,14 @@ def build():
         row103[_june] += 4027.30
     except ValueError:
         pass
-    # Securing-a-Loan-with-Giorgi's-Property fee (restored 2026-10-20, see mapping_table.py's
-    # SECURING_LOAN_FEE_BY_MONTH comment) - not a real Oris posting, shown as its own non-operating
-    # line, a genuine ADDITIONAL cost that reduces Net Profit (2026-10-20, per the user: "გადააწყე
-    # რომ ამცირებდეს წმინდა მოგებას"). Deliberately NOT also subtracted from Salary of Shareholders
-    # (92) - unlike Provision, netting it out of sal92 while also adding it to nonop108 would cancel
-    # inside net_raw (one term up, one term down, same total), silently keeping it zero-sum again
-    # despite the net_direct subtraction below, which is exactly the bug this fix is for.
-    row114 = [mt.SECURING_LOAN_FEE_BY_MONTH.get(months[j], 0.0) for j in idx]
+    # Securing-a-Loan-with-Giorgi's-Property fee (see mapping_table.py) - its own non-operating line.
+    # Jan-May: an ADDITIONAL cost with no posting in Oris, it reduces Net Profit (user, 2026-10-20).
+    # From June (user, 2026-12-30): the amount is already inside the shareholders' salary Oris has, so it
+    # MOVES from 92 to 114 - Opex goes down, EBITDA goes up, Net Profit does not change because of it.
+    row114 = [loan_fee(months[j])[0] for j in idx]
+    fee_extra = [0.0 if months[j] >= mt.LOAN_FEE_FROM else row114[j] for j in idx]
+    for j in idx:
+        sal92[j] -= row114[j] - fee_extra[j]
     # Opex total = sum of every Opex-member row bucket (91/94/95/96/98/99/100/101/102/103/104) PLUS
     # salary (92+93) - salary is NOT a pl_map bucket at all (the whole 7 4 10/7 4 50 anchor subtrees
     # resolve to the STRING 'sal' via PL_FALLBACK, deliberately excluded from PL_BUCKET_ROWS, since
@@ -445,7 +461,7 @@ def build():
     nonop108 = [ppe110[j] + dep109[j] + int111[j] + int112[j] + int113[j] + fxexp115[j] + fxinc116[j] + row114[j] for j in idx]
     net_raw = [gross82[j] - opex_raw[j] + oth87[j] - nonop108[j] for j in idx]
     # "true" net profit computed directly from the 6/7/8/9 classes (== JS's plLines().net), for the residual safety net.
-    # Provision (102) and the Securing-a-Loan fee (114) are subtracted here too (2026-10-20, per the
+    # Provision (102) and the Jan-May Securing-a-Loan fee (114; from June it is a real posting, see above) are subtracted here too (2026-10-20, per the
     # user: "გადააწყე რომ ამცირებდეს წმინდა მოგებას" - make them actually reduce Net Profit) - neither
     # has a real Oris posting behind it, so without this they'd be fully absorbed back out by `resid`
     # below (a zero-sum re-slice with no bottom-line effect, which is what made row 104's "Unpredictable
@@ -465,7 +481,7 @@ def build():
         noe = expA('8 2', j)
         ext = incA('9 1', j)
         oth = expA('9 2', j)
-        net_direct.append(op + noi - noe + ext - oth - prov102[j] - row114[j])
+        net_direct.append(op + noi - noe + ext - oth - prov102[j] - fee_extra[j])
     resid = [net_raw[j] - net_direct[j] for j in idx]
     opex90 = [opex_raw[j] + resid[j] for j in idx]
     ebitda105 = [gross82[j] - opex90[j] + oth87[j] for j in idx]
@@ -693,11 +709,17 @@ if __name__ == '__main__':
             new = [c for c in d['acc'] if c.startswith('4 1 90 ') and c not in known]
             sys.exit(f'{m}: long-term liabilities differ from the three loan lines by {gap:,.2f} GEL. Lender accounts without a line: '
                      f'{new}. Add them to LOAN_* in mapping_table.py + dashboard_template.html and to CF_CAT_CODES / LOAN_4190_ALL in build_data.py.')
+    if claret_unknown_used:
+        sys.exit(f'New Claret supplier account(s) in Oris: {sorted(claret_unknown_used)}. Add to SYSDEV_VENDORS (mapping_table.py + '
+                 'dashboard_template.html), or to CLARET_OTHER if it is not the system-development invoice.')
     ratio_groups = ratios(pl, bs)
     # string keys (JSON requires it) - dashboard_template.html's STMT lookup accesses these the
     # same way PL_ACTUALS[105] etc. already worked (JS coerces the numeric literal key to a string).
     out = {'months': months, 'pl': {str(k): v for k, v in pl.items()}, 'bs': {str(k): v for k, v in bs.items()},
-           'cf': {str(k): v for k, v in cf.items()}, 'ratios': ratio_groups}
+           'cf': {str(k): v for k, v in cf.items()}, 'ratios': ratio_groups,
+           # how row 114 was calculated, month by month - the page shows it as the comment and in the drill-down
+           'loanFee': {'usd': mt.LOAN_FEE_USD, 'pct': mt.LOAN_FEE_PCT, 'from': mt.LOAN_FEE_FROM,
+                       'm': [dict(zip(('amt', 'rate', 'date'), loan_fee(m))) for m in months]}}
     op = os.path.join(BASE, 'statements_data.json')
     json.dump(out, open(op, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('wrote', op, 'months', NM, 'pl', len(pl), 'bs', len(bs), 'cf', len(cf), 'ratio rows',

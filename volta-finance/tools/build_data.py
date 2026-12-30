@@ -127,7 +127,7 @@ CF_CAT_CODES = {
     'loan_sh_draw': ['4 1 90 11998', '4 1 90 12284', '4 1 90 14941'],
     'loan_zuk_draw': ['4 1 90 8018', '4 1 90 8019'],
     'loan_sh_repay': ['4 1 90 12284', '4 1 90 14941'],
-    'capex_sysdev': ['3 1 10 10213', '3 1 10 2424', '3 1 10 8376'],
+    'capex_sysdev': ['3 1 10 10213', '3 1 10 2424', '3 1 10 8376', '3 1 10 13597'],  # 8376 + 13597 = Claret before and after its September 2026 renaming
     'capex_truck': ['3 1 10 2020'],
     'other_sales': ['1 4 10 4559'],
 }

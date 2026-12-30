@@ -41,19 +41,22 @@ OPX_SAL = ['7 4 10', '7 4 15', '7 4 50', '7 4 56']
 # system-dev and marketing services) MINUS Vera Tokhadze's salary, which is bundled inside that same
 # invoice but belongs on the Marketing Salaries line (101) instead - see the "Marketing Jan-Aug'26"
 # sheet, section E (rows 34-38): "Claret-ის ერთი ინვოისი ორ ნაწილად იყოფა — სისტემა და მარკეტინგი".
-SYSDEV_VENDOR = '3 1 10 8376'
+# Since September 2026 the same company invoices under a new legal name, so Oris has a second supplier
+# account for it: 8376 = 'შპს კლარეტ ჰორიზონ თრეიდინგის ფილიალი' (until Aug), 13597 = 'კლარეტ ჰორიზონ
+# ჰოლდინგ ფილიალი' (from Sep). Keep in step with dashboard_template.html's SYSDEV_VENDORS.
+SYSDEV_VENDORS = ['3 1 10 8376', '3 1 10 13597']
+# Claret account that is NOT the system-development invoice (its management fee has its own line, 94).
+CLARET_OTHER = ['3 1 10 9019']
 # Marketing Salaries (PL row 101) = Vera (above) + Razvan Costa (WEB EXPERT SERVICES S.R.L., Oris
 # vendor code below) + Guram Gurgenidze (SEO) - "Marketing Jan-Aug'26" sheet, section B (rows 12-16).
 MKTSAL_VENDORS = ['3 1 10 8992', '3 1 31 0064']
 # Vera's salary isn't its own Oris posting (it's bundled inside the Claret invoice), so it has to be
 # hand-tracked by month from the same sheet's row 13: 0 in Jan (not yet invoiced this way), 2,946.30
-# flat Feb-Jul, and 0 again in Aug per the sheet's own open question #7 ("ვერას ხელფასი (2,946.30 ₾)
-# აგვისტოში Marketing AvsB-ში არ არის შევსებული") - that month's whole Claret invoice fell into System
-# Development instead. Sep/Oct have no source sheet yet (it only covers Jan-Aug) - continuing the
-# established 2,946.30 flat rate is an ASSUMPTION, not a verified figure; flag to the user if wrong.
+# flat every month from Feb. The sheet left Aug empty (its open question #7); the user confirmed on
+# 2026-12-30 that the salary is deducted every month, so Aug and the months after the sheet have it too.
 VERA_SALARY_BY_MONTH = {
     '2026-01': 0.0, '2026-02': 2946.30, '2026-03': 2946.30, '2026-04': 2946.30,
-    '2026-05': 2946.30, '2026-06': 2946.30, '2026-07': 2946.30, '2026-08': 0.0,
+    '2026-05': 2946.30, '2026-06': 2946.30, '2026-07': 2946.30, '2026-08': 2946.30,
     '2026-09': 2946.30, '2026-10': 2946.30, '2026-11': 2946.30, '2026-12': 2946.30,
 }
 # Provision (PL row 102) = live portfolio balance (account '1 4 10') x RATE, as a CUMULATIVE TARGET,
@@ -64,15 +67,20 @@ VERA_SALARY_BY_MONTH = {
 # Dec'25 opening target, so January's provision = Jan'26 portfolio x RATE - 147,718.
 PROVISION_RATE = 0.07455430801463454
 PROVISION_OFFSET = 147718.0
-# Securing-a-Loan-with-Giorgi's-Property fee (PL row 114, netted out of Salary of Shareholders/row 92
-# every month) = the IPMT (interest portion of the amortized payment) column on the "Loan Guarantee
-# Giorgi's Fee" sheet, Jan-Dec 2026 rows.
+# Securing-a-Loan-with-Giorgi's-Property fee (PL row 114).
+# Jan-May 2026: the IPMT (interest portion of the amortized payment) column on the "Loan Guarantee
+# Giorgi's Fee" sheet, an extra cost on top of what Oris has.
+# From June 2026 (user, 2026-12-30): 800,000 USD x month-end GEL rate x 3.75% / 12, and the same amount
+# is taken out of Salary of Shareholders (92), where Oris has it booked. The rate is the last one in
+# Oris's own Rate table on or before the month end (equal to the National Bank's rate); a month that has
+# not ended yet uses the latest rate available and settles with the next Oris copy.
 SECURING_LOAN_FEE_BY_MONTH = {
     '2026-01': 1281.6645695303014, '2026-02': 1124.8559055823562, '2026-03': 1204.4690443952052,
-    '2026-04': 1140.9050898542466, '2026-05': 1134.8677244252053, '2026-06': 1060.084526989315,
-    '2026-07': 1058.10391857, '2026-08': 1020.5233747619179, '2026-09': 951.0343292884933,
-    '2026-10': 944.4407698107946, '2026-11': 876.649528839452, '2026-12': 866.908731039863,
+    '2026-04': 1140.9050898542466, '2026-05': 1134.8677244252053,
 }
+LOAN_FEE_FROM = '2026-06'
+LOAN_FEE_USD = 800000
+LOAN_FEE_PCT = 0.0375  # a year
 OPX_EXPL7 = [c for c in OPX_DEL if c != '7 3'] + ['7 4 90 49', '7 4 20'] + OPX_SYS + OPX_UTIL + OPX_MKT + ['7 4 90 44', '7 4 55', '7 4 18'] + OPX_SAL
 
 LOAN_BANK = ['4 1 90 10611', '4 1 90 3746', '4 1 90 4693', '4 1 90 5506', '4 1 90 7426']
