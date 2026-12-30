@@ -3378,6 +3378,9 @@ const rec = d => flowRec[d] ||= { d: [0, 0, 0, 0, 0, 0, 0], s: [0, 0], c: { paid
 for (const r of disbRows) { const x = rec(r.d).d; [num(r.n), num(r.amount), num(r.price), num(r.adv_sum), num(r.term_sum), num(r.adv_n), num(r.seg_a)].forEach((v, k) => x[k] += v); }
 for (const r of singleRows) { const x = rec(r.d).s; x[0] += num(r.n); x[1] += num(r.price); }
 for (const r of closeRows) { const x = rec(r.d).c[r.kind]; if (!x) continue; x[0] += num(r.n); x[1] += num(r.amount); if (x.length > 2) x[2] += num(r.rem); }
+// what the CRM holds today of each month's disbursed loans (returned ones are gone from it): always live, taken before the frozen
+// days replace the live ones; Disbursed (frozen) - kept = the loans returned after they were counted
+const keptMonth = months.map(m => disbRows.reduce((t, r) => t + (r.d.slice(0, 7) === m ? num(r.n) : 0), 0));
 for (let d = MSTART + '-01'; d < END; d = addDays(d, 1)) {
   if (isFrozen(d)) { if (FZ.flow[d]) flowRec[d] = FZ.flow[d]; else delete flowRec[d]; continue; }
   if (flowRec[d]) FZ.flow[d] = JSON.parse(JSON.stringify(flowRec[d], (k, v) => typeof v === 'number' ? r2(v) : v));
@@ -3399,7 +3402,7 @@ function flowsFor(keys, keyOf) {
   return f;
 }
 const flowDay = flowsFor(dayDates, d => d);
-const flowMonth = flowsFor(months, d => d.slice(0, 7));
+const flowMonth = Object.assign(flowsFor(months, d => d.slice(0, 7)), { kept: keptMonth });
 
 // ---- structure of the loans disbursed each month: one table per dimension, rows = bands, columns = months (+ totals)
 const structRows = parseTsv('pf_struct.tsv');
@@ -3529,7 +3532,7 @@ cutBetween(PAGE_START, PAGE_END + NL, 'pf page');
 
   <p class="pf-title">Portfolio size &mdash; end-of-day stock</p>
 ${card('pfStockDay')}
-  <p class="note">Stock at the end of each day (last column = today as of the last refresh). Active loans = installment loans disbursed by the end of that day and not closed by then (<code>orders</code> with <code>crm_order_status</code> 5, or 1 on rows migrated from the old CRM; disbursement date = <code>crm_creator_date</code>; closure = <code>crm_close_date</code>, or the last payment date when the close was never recorded or its date is a placeholder). Outstanding balance = what those loans still owe: today it is exactly the schedule balance (<code>crm_installment_schedules</code>: schedule &minus; paid, which equals <code>orders.grand_total</code>); for earlier days it is today's balance plus the principal the loans paid after that day (<code>crm_payments</code>, reversed payments and one 99,999,999.99 placeholder excluded) &mdash; a reconstruction, exact to the extent the payment ledger is. Contract amount = the full installment amount (schedule total + advance, the Daily Mail "Amount Sold" rule); product price = <code>base_grand_total</code>. <b>Closed days are frozen:</b> every figure for a day that has ended (and so every finished month) is written once, by the first refresh after that day, and never recomputed &mdash; later CRM edits, schedule repairs and payments no longer move past columns. Only today (and the current month to date) is live. The figures frozen on 2026-10-16 for all earlier dates are that day&rsquo;s reconstruction. On 2026-12-29 the contract amounts from September 2026 on were corrected once, because the advance had been left out of them.</p>
+  <p class="note">Stock at the end of each day (last column = today as of the last refresh). Active loans = installment loans disbursed by the end of that day and not closed by then (<code>orders</code> with <code>crm_order_status</code> 5, or 1 on rows migrated from the old CRM; disbursement date = <code>crm_creator_date</code>; closure = <code>crm_close_date</code>, or the last payment date when the close was never recorded or its date is a placeholder). Outstanding balance = what those loans still owe: today it is exactly the schedule balance (<code>crm_installment_schedules</code>: schedule &minus; paid, which equals <code>orders.grand_total</code>); for earlier days it is today's balance plus the principal the loans paid after that day (<code>crm_payments</code>, reversed payments and one 99,999,999.99 placeholder excluded) &mdash; a reconstruction, exact to the extent the payment ledger is. Contract amount = the full installment amount (schedule total + advance, the Daily Mail "Amount Sold" rule); product price = <code>base_grand_total</code>. <b>Closed days are frozen:</b> every figure for a day that has ended (and so every finished month) is written once, by the first refresh after that day, and never recomputed &mdash; later CRM edits, schedule repairs and payments no longer move past columns. Only today (and the current month to date) is live. The figures frozen on 2026-10-16 for all earlier dates are that day&rsquo;s reconstruction. On 2026-12-29 the closed days from September 2026 on were corrected once: the advance was added to the contract amounts, and loans activated after their day had been frozen were added to Disbursed.</p>
 
   <p class="pf-title">Portfolio size &mdash; month-end stock</p>
 ${card('pfStockMonth')}
@@ -3537,11 +3540,11 @@ ${card('pfStockMonth')}
 
   <p class="pf-title">Portfolio flows &mdash; by day</p>
 ${card('pfFlowDay')}
-  <p class="note">Flows on each day. Disbursed = loans whose disbursement date (<code>crm_creator_date</code>) is that day &mdash; the same population as Daily Mail's Deals Closed / Amount Sold (active loans by sale date), extended with the loans that were disbursed and have since been closed; contract amount, product price and advance (<code>crm_advance_amount</code>) as in Daily Mail. Average term = schedule rows per loan (the advance row of a migrated 11-row schedule is not a month); average advance % = advance &divide; product price over loans that carry an advance (migrated loans carry none, so before the cutover this reads "&ndash;"). Closed = loans whose closure fell on that day: paid off with a recorded close (<code>crm_close_type</code> 1, keyed to <code>crm_close_date</code>), paid off without a close record (schedule fully paid, keyed to the last payment date), written off (<code>crm_close_type</code> 2; amount = balance written off, the schedule balance still open on those loans). Net change = disbursed &minus; closed, and equals the day-to-day change of the Active loans stock above. Single-payment sales (<code>crm_order_status</code> 99) are a memo line, not part of the book.</p>
+  <p class="note">Flows on each day. Disbursed = loans that became active in the CRM that day (Signed &rarr; Active), as in Daily Mail's Deals Closed, plus those closed or returned since; contract amount, product price and advance (<code>crm_advance_amount</code>) as in Daily Mail. Average term = schedule rows per loan (the advance row of a migrated 11-row schedule is not a month); average advance % = advance &divide; product price over loans that carry an advance (migrated loans carry none, so before the cutover this reads "&ndash;"). Closed = loans whose closure fell on that day: paid off with a recorded close (<code>crm_close_type</code> 1, keyed to <code>crm_close_date</code>), paid off without a close record (schedule fully paid, keyed to the last payment date), written off (<code>crm_close_type</code> 2; amount = balance written off, the schedule balance still open on those loans). Net change = disbursed &minus; closed; the Active loans stock above changes by the same number, less the loans returned that day. Single-payment sales (<code>crm_order_status</code> 99) are a memo line, not part of the book. Until 2026-10-15 the day is the disbursement date (<code>crm_creator_date</code>).</p>
 
   <p class="pf-title">Portfolio flows &mdash; by month</p>
 ${card('pfFlowMonth')}
-  <p class="note">The same flows by calendar month from ${MSTART} (last column = current month to date). Before the cutover the disbursement month comes from migrated <code>crm_creator_date</code> values (month totals reconcile with the old dashboard within a few percent; days do not), closures from recorded close dates (garbage dates such as 1924/1970 or dates before disbursement are replaced by the last payment date) or, where none was recorded, the last payment date. Written-off loans were booked in bulk (Jan 2026), not month by month.</p>
+  <p class="note">The same flows by calendar month from ${MSTART} (last column = current month to date). Before the cutover the disbursement month comes from migrated <code>crm_creator_date</code> values (month totals reconcile with the old dashboard within a few percent; days do not), closures from recorded close dates (garbage dates such as 1924/1970 or dates before disbursement are replaced by the last payment date) or, where none was recorded, the last payment date. Written-off loans were booked in bulk (Jan 2026), not month by month. Returned since = loans of that month returned to the shop after they had been counted as disbursed; Still in place = the month's loans the CRM holds today, open or paid off. Disbursed of a closed month never changes; these two rows are read from the CRM at every refresh, so a new return moves a loan from one to the other. Loans returned before 2026-10-16 are in none of the three rows.</p>
 
   <p class="pf-title">Structure of the loans disbursed each month</p>
   <div class="logi-group">
@@ -3553,7 +3556,7 @@ ${card('pfStructGoods')}
 ${card('pfStructCity')}
 ${card('pfStructRisk')}
   </div>
-  <p class="note">Each table counts the loans disbursed in each month (same population as the Disbursed row above) by one attribute; the trailing columns give each row's share of the current month, the total over the whole window and its share. Term = number of monthly schedule rows. Contract amount = the full installment amount. Segment A = the product name starts with ტელეფონი / ტელევიზორ or the order is over 2,500 GEL (the Daily Mail rule). Goods type = the mapping sheet's top-level category of the loan's highest-value product line (<code>src/product_mapping.json</code>; catalog categories the sheet does not know land in Uncategorized). City = the order's shipping address (<code>addresses</code>, <code>order_shipping</code>). Risk status = <code>crm_risk_status</code> as stored (Georgian and English spellings merged; "0" / empty = not scored).</p>
+  <p class="note">Each table counts the loans disbursed in each month by its disbursement date, by one attribute (loans returned later are left out here but stay in the Disbursed rows above, so those are higher); the trailing columns give each row's share of the current month, the total over the whole window and its share. Term = number of monthly schedule rows. Contract amount = the full installment amount. Segment A = the product name starts with ტელეფონი / ტელევიზორ or the order is over 2,500 GEL (the Daily Mail rule). Goods type = the mapping sheet's top-level category of the loan's highest-value product line (<code>src/product_mapping.json</code>; catalog categories the sheet does not know land in Uncategorized). City = the order's shipping address (<code>addresses</code>, <code>order_shipping</code>). Risk status = <code>crm_risk_status</code> as stored (Georgian and English spellings merged; "0" / empty = not scored).</p>
 
   <p class="pf-title">Vintage &mdash; how the loans of each disbursement month stand today</p>
 ${card('pfVintage')}
@@ -3640,6 +3643,10 @@ window.__registerPage(['portfolio'], function () {
     let h = titleRow(title, n + 1) + headRow(headLabel, heads);
     h += row('logi-sub', 'Disbursed', heads.map(() => ''));
     h += row('logi-total', 'Disbursed loans (count)', d.n.map(n0));
+    if (F.kept) {   // by month only
+      h += row('logi-plain', 'of which returned since', d.n.map((v, i) => v === F.kept[i] ? DASH : fmt(v - F.kept[i])));
+      h += row('logi-plain', 'Still in place (as in the CRM)', F.kept.map(n0));
+    }
     h += row(alt(0), 'Disbursed amount &ndash; contract (GEL)', d.amount.map(n0));
     h += row(alt(1), 'Product price (GEL)', d.price.map(n0));
     h += row(alt(0), 'Advance collected (GEL)', d.adv.map((v, i) => d.advN[i] ? n0(v) : DASH));

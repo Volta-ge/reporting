@@ -3931,13 +3931,16 @@ final class NewDbPf
  act AS (SELECT cal.s, cal.d, b.id, b.rem, b.amount, b.price FROM cal JOIN book b ON b.disb < cal.d + INTERVAL 1 DAY AND (b.closed_at IS NULL OR b.closed_at >= cal.d + INTERVAL 1 DAY)),
  pa AS (SELECT a.s, a.d, SUM(p.principal_part) paid_after FROM act a JOIN crm_payments p ON p.installment_id = a.id AND p.reversed_at IS NULL AND p.amount < 1000000 AND p.payment_date > a.d AND p.payment_date <= DATE(:endPa) GROUP BY a.s, a.d),
  m AS (SELECT b.*, DATE_FORMAT(b.disb, '%Y-%m') mo FROM book b WHERE b.disb >= :mstartM AND DATE(b.disb) <= :endM),
- a AS (SELECT b.* FROM book b WHERE b.kind = 'active')
+ a AS (SELECT b.* FROM book b WHERE b.kind = 'active'),
+ al AS (SELECT entity_id, MIN(created_at) t FROM crm_activity_log WHERE action = 'installment.status_change' AND JSON_EXTRACT(metadata, '\$.to') = 1 GROUP BY entity_id),
+ dis AS (SELECT DATE(CASE WHEN al.t >= '2026-10-16 13:00:00' THEN al.t ELSE b.disb END) act_d, b.* FROM book b LEFT JOIN al ON al.entity_id = b.id)
  -- stocks at the end of each day (cutover .. END) and each month-end (MSTART .. END, last point = END = MTD)
  SELECT CONCAT('stock_', a.s) q, a.d d, ''$K k, COUNT(*) n, ROUND(SUM(a.amount), 2) amount, ROUND(SUM(a.price), 2) price, ROUND(SUM(a.rem), 2) rem, NULL act, CAST(ROUND(COALESCE(MAX(pa.paid_after), 0), 2) AS CHAR) c1, NULL c2, NULL c3, NULL c4, NULL c5
    FROM act a LEFT JOIN pa ON pa.s = a.s AND pa.d = a.d GROUP BY a.s, a.d
- -- flows by day (MSTART .. END): disbursed loans keyed to the disbursement date
- UNION ALL SELECT 'disb', DATE(b.disb), ''$K, COUNT(*), ROUND(SUM(b.amount), 2), ROUND(SUM(b.price), 2), NULL, NULL, CAST(SUM(b.term) AS CHAR), CAST(SUM(b.adv > 0) AS CHAR), CAST(ROUND(SUM(b.adv), 2) AS CHAR), CAST(SUM(b.seg = 'A') AS CHAR), NULL
-   FROM book b WHERE b.disb >= :mstartD AND DATE(b.disb) <= :endD GROUP BY DATE(b.disb)
+ -- flows by day (MSTART .. END): disbursed loans keyed to the day they became active in the CRM (since the first freeze,
+ -- 2026-10-16; earlier ones to the disbursement date), so a late activation cannot miss an already frozen day
+ UNION ALL SELECT 'disb', b.act_d, ''$K, COUNT(*), ROUND(SUM(b.amount), 2), ROUND(SUM(b.price), 2), NULL, NULL, CAST(SUM(b.term) AS CHAR), CAST(SUM(b.adv > 0) AS CHAR), CAST(ROUND(SUM(b.adv), 2) AS CHAR), CAST(SUM(b.seg = 'A') AS CHAR), NULL
+   FROM dis b WHERE b.act_d >= :mstartD AND b.act_d <= :endD GROUP BY b.act_d
  -- closed loans keyed to closed_at, by kind
  UNION ALL SELECT 'close', DATE(b.closed_at), b.kind$K, COUNT(*), ROUND(SUM(b.amount), 2), ROUND(SUM(b.price), 2), ROUND(SUM(b.rem), 2), NULL, NULL, NULL, NULL, NULL, NULL
    FROM book b WHERE b.kind <> 'active' AND b.closed_at >= :mstartC AND DATE(b.closed_at) <= :endC GROUP BY 2, 3
@@ -4033,6 +4036,10 @@ final class NewDbPf
             $recs[$d]['c'][$kind][0] += (int) $r['n']; $recs[$d]['c'][$kind][1] += (float) $r['amount'];
             if ($kind === 'wo') { $recs[$d]['c'][$kind][2] += (float) $r['rem']; }
         }
+        // what the CRM holds today of each month's disbursed loans (returned ones are gone from it): always live, taken before
+        // the frozen days replace the live ones; Disbursed (frozen) - kept = the loans returned after they were counted
+        $kept = array_fill_keys($months, 0);
+        foreach ($pick('disb') as $r) { $m = substr((string) $r['d'], 0, 7); if (isset($kept[$m])) { $kept[$m] += (int) $r['n']; } }
         if ($fzThrough !== null) {
             foreach (array_keys($recs) as $d) { if ($isFrozen((string) $d)) { unset($recs[$d]); } }
             foreach ($fz['flow'] ?? [] as $d => $x) { if ($isFrozen((string) $d)) { $recs[(string) $d] = $x; } }
@@ -4063,7 +4070,7 @@ final class NewDbPf
             return $f;
         };
         $flowDay = $flowsFor($dayDates, static fn (string $d) => $d);
-        $flowMonth = $flowsFor($months, static fn (string $d) => substr($d, 0, 7));
+        $flowMonth = $flowsFor($months, static fn (string $d) => substr($d, 0, 7)) + ['kept' => array_values($kept)];
 
         // ---- label rules shared by the structure tables and the current-book tables
         $goodsType = $this->goodsTypeClassifier();

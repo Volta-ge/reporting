@@ -708,10 +708,14 @@ PF_STOCK="act AS (SELECT cal.d, b.id, b.rem, b.amount, b.price FROM cal JOIN boo
 Q "WITH RECURSIVE cal AS (SELECT DATE('$CUTOVER') d UNION ALL SELECT d + INTERVAL 1 DAY FROM cal WHERE d < DATE('$TODAY')), $PF_BOOK, $PF_STOCK;" > "$S/pf_stock_day.tsv"
 Q "WITH RECURSIVE cal AS (SELECT LEAST(LAST_DAY(DATE('$PF_MSTART')), DATE('$TODAY')) d UNION ALL SELECT LEAST(LAST_DAY(d + INTERVAL 1 DAY), DATE('$TODAY')) FROM cal WHERE d < DATE('$TODAY')), $PF_BOOK, $PF_STOCK;" > "$S/pf_stock_month.tsv"
 
-# ---- flows by day (MSTART .. END; build_pf.js rolls them up to months): disbursed loans keyed to the disbursement date,
+# ---- flows by day (MSTART .. END; build_pf.js rolls them up to months): disbursed loans keyed to the day they became active in the
+# CRM (Signed -> Active, as Daily Mail's Deals Closed): a loan activated days after its disbursement date used to miss its already
+# frozen day for good (Dec 2026: 140 loans). Loans activated before the first freeze (2026-10-16) stay on their disbursement date;
 # closed loans keyed to closed_at, by kind. term_sum / adv_n / adv_sum feed the averages; rem = balance left on the closed loans
-Q "WITH $PF_BOOK SELECT DATE(b.disb) d, COUNT(*) n, ROUND(SUM(b.amount), 2) amount, ROUND(SUM(b.price), 2) price, SUM(b.term) term_sum, SUM(b.adv > 0) adv_n, ROUND(SUM(b.adv), 2) adv_sum, SUM(b.seg = 'A') seg_a
-   FROM book b WHERE b.disb >= '$PF_MSTART' AND DATE(b.disb) <= '$TODAY' GROUP BY d ORDER BY d;" > "$S/pf_disb_day.tsv"
+Q "WITH $PF_BOOK, al AS (SELECT entity_id, MIN(created_at) t FROM crm_activity_log WHERE action = 'installment.status_change' AND JSON_EXTRACT(metadata, '\$.to') = 1 GROUP BY entity_id),
+ dis AS (SELECT DATE(CASE WHEN al.t >= '2026-10-16 13:00:00' THEN al.t ELSE b.disb END) act_d, b.* FROM book b LEFT JOIN al ON al.entity_id = b.id)
+ SELECT b.act_d d, COUNT(*) n, ROUND(SUM(b.amount), 2) amount, ROUND(SUM(b.price), 2) price, SUM(b.term) term_sum, SUM(b.adv > 0) adv_n, ROUND(SUM(b.adv), 2) adv_sum, SUM(b.seg = 'A') seg_a
+   FROM dis b WHERE b.act_d >= '$PF_MSTART' AND b.act_d <= '$TODAY' GROUP BY d ORDER BY d;" > "$S/pf_disb_day.tsv"
 Q "WITH $PF_BOOK SELECT DATE(b.closed_at) d, b.kind, COUNT(*) n, ROUND(SUM(b.amount), 2) amount, ROUND(SUM(b.price), 2) price, ROUND(SUM(b.rem), 2) rem
    FROM book b WHERE b.kind <> 'active' AND b.closed_at >= '$PF_MSTART' AND DATE(b.closed_at) <= '$TODAY' GROUP BY d, b.kind ORDER BY d, b.kind;" > "$S/pf_close_day.tsv"
 # single-payment sales (crm_order_status 99) — memo row under the disbursement tables, not part of the loan book

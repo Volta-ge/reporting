@@ -93,6 +93,7 @@ for b in book:
     rem_now = sum(a - p for _, a, p, _ in rows) if rows else float(b['gt'] or 0)
     tot = sum(a for _, a, _, _ in rows); adv = float(b['adv']); price = float(b['price'] or 0)
     contract = tot + adv if (rows and tot + adv <= price + 0.01) else (tot if rows else price)
+    full = tot + adv if rows else price          # the whole amount the customer pays, advance included (sales line only; the balance never holds the advance)
     ratio = min(1.0, price / contract) if contract > 0 and price > 0 else 1.0
     ps = pays.get(lid, [])
     pd_ = [p[0] for p in ps]; cov = []; prc = []; c1 = c2 = 0
@@ -123,7 +124,7 @@ for b in book:
         pts[i] = (bal, bal * ratio, dpd, rflag)
     loans[lid] = dict(key=keyOf.get(lid) or (('C' + b['cid']) if b['cid'] not in ('0', 'NULL') else ('L' + str(lid))), pts=pts,
                       wo=(b['ct'] == '2'), closed=closed, rem_close=rem_now + pr_total - (prc[bisect.bisect_right(pd_, closed) - 1] if closed is not None and bisect.bisect_right(pd_, closed) else 0.0) if closed is not None else 0,
-                      ratio=ratio, pd=pd_, prc=prc, disb=disb, contract=contract, price=price, cancelled=(b['ct'] == '18'))
+                      ratio=ratio, pd=pd_, prc=prc, disb=disb, full=full, adv=adv if rows else 0.0, price=price, cancelled=(b['ct'] == '18'))
 
 def lift(c):  # smallest NBG category >= c
     return min(x for x in CATS if x >= c - 1e-9)
@@ -175,9 +176,9 @@ for i, P in enumerate(POINTS):
             a = bisect.bisect_right(L['pd'], max(lo, L['closed'])); b2 = bisect.bisect_right(L['pd'], hi)
             if b2 > a:
                 v = L['prc'][b2 - 1] - (L['prc'][a - 1] if a else 0.0); rec[0] += v; rec[1] += v * L['ratio']
-    dis = [0, 0.0, 0.0]
+    dis = [0, 0.0, 0.0, 0.0]                      # loans sold in the period: n, full amount, product price, advance paid on them
     for L in loans.values():
-        if not L['cancelled'] and lo < L['disb'] <= hi: dis[0] += 1; dis[1] += L['contract']; dis[2] += L['price']
+        if not L['cancelled'] and lo < L['disb'] <= hi: dis[0] += 1; dis[1] += L['full']; dis[2] += L['price']; dis[3] += L['adv']
     # movement between DPD bands from the previous month-end, the input of the 2027 forecast (2026-12-24):
     # m[base][from][to] = balance at this month-end of loans that sat in band `from` a month earlier (repaid / closed loans
     # drop out); a loan written off in between counts as if it had stayed on the book one more month, because the forecast
@@ -205,7 +206,7 @@ for i, P in enumerate(POINTS):
             v = penBy[snap].get(lid, 0.0)
             if v: pen['n'] += 1; pen['total'] += v; pen['bands'][band(L['pts'][i][2])] += v
         pen = dict(n=pen['n'], total=round(pen['total'], 2), bands={k: round(v, 2) for k, v in pen['bands'].items()})
-    res.append(dict(d=P, cur=cur, pen=pen, flow=flow, live=(P == TODAY), disb=[dis[0], round(dis[1], 2), round(dis[2], 2)], bands={k: [v['n'], round(v['bal'], 2), round(v['pri'], 2)] for k, v in agg.items()},
+    res.append(dict(d=P, cur=cur, pen=pen, flow=flow, live=(P == TODAY), disb=[dis[0], round(dis[1], 2), round(dis[2], 2), round(dis[3], 2)], bands={k: [v['n'], round(v['bal'], 2), round(v['pri'], 2)] for k, v in agg.items()},
                     total=[tot['n'], round(tot['bal'], 2), round(tot['pri'], 2)], cols=byCol,
                     wo=[wo['n'], round(wo['bal'], 2), round(wo['pri'], 2)], rec=[round(rec[0], 2), round(rec[1], 2)]))
 

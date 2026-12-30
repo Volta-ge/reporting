@@ -29,7 +29,7 @@ window.__registerPage(['provnbg'], function () {
       t1: y => `1. პორტფელი ${y}: როგორ შეიცვალა და რამდენია დაგვიანებული`,
       i1: wo => `ზედა ნაწილში ჩანს, როგორ მივიდა პორტფელი თვის დასაწყისიდან ბოლომდე. ქვედა ნაწილში იგივე თანხა დაყოფილია ბაქეთებად: <b>ბაქეთი</b> არის სესხების ჯგუფი იმის მიხედვით, რამდენი დღით აგვიანებს კლიენტი. თანხის ქვემოთ სესხების რაოდენობაა.${wo ? ` დახურულში შედის ჩამოწერაც: ${wo}.` : ''}`,
       gMove: 'როგორ შეიცვალა პორტფელი', gBand: 'თვის ბოლოს პორტფელი დაგვიანების დღეების მიხედვით (ქვემოთ სესხების რაოდენობა)', gBandF: 'თვის ბოლოს პორტფელი დაგვიანების დღეების მიხედვით',
-      start: 'პორტფელი თვის დასაწყისში', startX: '= წინა თვის ბოლო', nw: '+ ახალი სესხები', nwX: 'თვის განვადებით გაყიდვები', out: '− დახურული სესხები', outX: 'გადახდილი შენატანები და მთლიანად დახურული სესხები', end: 'პორტფელი თვის ბოლოს', par: '30 დღეზე მეტით დაგვიანებული', parX: (a, b, c) => `= ${a} + … + ${b}; ქვემოთ წილი პორტფელში`,
+      start: 'პორტფელი თვის დასაწყისში', startX: '= წინა თვის ბოლო', nw: '+ ახალი სესხები', nwX: 'თვის განვადებით გაყიდვები, ავანსის ჩათვლით', out: '− დახურული სესხები', outX: 'გადახდილი ავანსები და შენატანები, მთლიანად დახურული სესხები', end: 'პორტფელი თვის ბოლოს', par: '30 დღეზე მეტით დაგვიანებული', parX: (a, b, c) => `= ${a} + … + ${b}; ქვემოთ წილი პორტფელში`,
       slN: 'სესხების რაოდენობა', slPar: 'წილი პორტფელში', slCov: 'რეზერვი პორტფელის %-ად', slCh: 'ხარჯი გაყიდვების %-ად', slMv: 'გადასული წილი', slRes: 'რეზერვი',
       t2: y => `2. რეზერვი და ხარჯი ${y}: რამდენი უნდა გადაგვედო`,
       i2: 'თითო ბაქეთის თანხა მრავლდება ეროვნული ბანკის განაკვეთზე. ამას ემატება ბანკის სამი დამატებითი წესი და გამოდის საჭირო რეზერვი. ხარჯი არის ის, რითაც რეზერვი თვეში გაიზარდა.',
@@ -87,7 +87,7 @@ window.__registerPage(['provnbg'], function () {
       t1: y => `1. Portfolio ${y}: how it changed and how much of it is late`,
       i1: wo => `The upper part shows how the portfolio got from the start of the month to its end. The lower part splits the same amount into buckets: a <b>bucket</b> is a group of loans by how many days the customer is late. Under each amount is the number of loans.${wo ? ` Closed loans include the write-off: ${wo}.` : ''}`,
       gMove: 'How the portfolio changed', gBand: 'Month-end portfolio by days late (number of loans underneath)', gBandF: 'Month-end portfolio by days late',
-      start: 'Portfolio at the start of the month', startX: '= previous month-end', nw: '+ new loans', nwX: 'instalment sales of the month', out: '− closed loans', outX: 'instalments paid and loans closed in full', end: 'Portfolio at month-end', par: 'More than 30 days late', parX: (a, b) => `= ${a} + … + ${b}; share of portfolio underneath`,
+      start: 'Portfolio at the start of the month', startX: '= previous month-end', nw: '+ new loans', nwX: 'instalment sales of the month, advance included', out: '− closed loans', outX: 'advances and instalments paid, loans closed in full', end: 'Portfolio at month-end', par: 'More than 30 days late', parX: (a, b) => `= ${a} + … + ${b}; share of portfolio underneath`,
       slN: 'number of loans', slPar: 'share of portfolio', slCov: 'reserve as % of portfolio', slCh: 'charge as % of sales', slMv: 'share moved', slRes: 'reserve',
       t2: y => `2. Reserve and charge ${y}: how much had to be set aside`,
       i2: 'Each bucket’s amount is multiplied by the National Bank’s rate. The Bank’s three additional rules are added on top, giving the required reserve. The charge is what the reserve grew by in the month.',
@@ -140,7 +140,7 @@ window.__registerPage(['provnbg'], function () {
   const sum = a => a.reduce((s, x) => s + x, 0);
   const monOf = p => t('mon')[+p.d.slice(5, 7) - 1], dLabel = p => `${+p.d.slice(8)} ${monOf(p)}`;
   const liveDay = () => { const p = all.find(x => x.live); return p ? dLabel(p) : ''; };
-  const bal = (p, k) => p.bands[k][1 + B], tot = p => p.total[1 + B], sold = p => p.disb[1];
+  const bal = (p, k) => p.bands[k][1 + B], tot = p => p.total[1 + B], sold = p => p.disb[1], joins = p => p.disb[1] - (p.disb[3] || 0);   // joins: sales less the advance, what enters the balance
   const C = p => p.cols[COL], reqRes = p => C(p).reserve.borrower[B], rate = k => D.rates[COL][k];
   const chargeOf = p => reqRes(p) - reqRes(prevOf(p)) + p.wo[1 + B];
   const late = p => tot(p) - bal(p, 'd0');
@@ -334,7 +334,7 @@ window.__registerPage(['provnbg'], function () {
     if (s < 3 || !closedAll[s - 2].flow) return '';
     const A = average(closedAll.slice(s - 2, s + 1)), R = { m: A.rate, up: A.up };
     let x = { end: N7.map(c => bal(closedAll[s], BANDS[c])) };
-    for (const p of closedAll.slice(s + 1)) x = step(x.end, R, sold(p));
+    for (const p of closedAll.slice(s + 1)) x = step(x.end, R, joins(p));
     const a = reqRes(closedAll[last]);
     return t('bt')(dLabel(closedAll[s]), dLabel(closedAll[last]), kf(x.req), kf(a), `${x.req >= a ? '+' : '−'}${Math.abs((x.req / a - 1) * 100).toFixed(1)}%`);
   }
