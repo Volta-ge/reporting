@@ -1655,6 +1655,7 @@ table.ps-table tr.ps-hidden { display: none; }
     #page-provnbg table.st tr.head td.live{background:#2f6690;color:#fff}
     #page-provnbg table.st tr.head td.win{background:#5d5a9c;color:#fff}
     #page-provnbg table.st tr.grp td{background:#e9e9f1;color:#1a1a34;font-weight:700;text-align:left}
+    #page-provnbg table.st tr.grp td.gl{text-align:right;white-space:normal;font-size:.84em;line-height:1.2;border-left:3px solid #1a1a34}
     #page-provnbg table.st td.live{background:#e3f0fa;color:#1a1a34}
     #page-provnbg table.st td.win{background:#eceafa;color:#1a1a34}
     #page-provnbg table.st tr.key td{background:#f5ffd6;color:#1a1a34;font-weight:700}
@@ -5983,7 +5984,7 @@ window.__registerPage(['provnbg'], function () {
       p3: ['ნაწილი III. დამატებითი ინფორმაცია', 'იგივე რეზერვი ეროვნული ბანკის კატეგორიებით, დარიცხული ჯარიმები და წესი, რომლითაც ყველაფერი ითვლება'],
       t1: y => `1. პორტფელი ${y}: როგორ შეიცვალა და რამდენია დაგვიანებული`,
       i1: wo => `ზედა ნაწილში ჩანს, როგორ მივიდა პორტფელი თვის დასაწყისიდან ბოლომდე. ქვედა ნაწილში იგივე თანხა დაყოფილია ბაქეთებად: <b>ბაქეთი</b> არის სესხების ჯგუფი იმის მიხედვით, რამდენი დღით აგვიანებს კლიენტი. იქ თანხის ქვემოთ სესხების რაოდენობაა.${wo ? ` დახურულში შედის ჩამოწერაც: ${wo}.` : ''}`,
-      gMove: 'როგორ შეიცვალა პორტფელი', gBand: 'თვის ბოლოს პორტფელი დაგვიანების დღეების მიხედვით (ქვემოთ სესხების რაოდენობა)', gBandF: 'თვის ბოლოს პორტფელი დაგვიანების დღეების მიხედვით',
+      gMove: 'როგორ შეიცვალა პორტფელი', gBand: 'თვის ბოლოს პორტფელი დაგვიანების დღეების მიხედვით (ქვემოთ სესხების რაოდენობა)', gBandF: 'თვის ბოლოს პორტფელი დაგვიანების დღეების მიხედვით', shEnd: 'წილი პორტფელში, დეკ',
       start: 'პორტფელი თვის დასაწყისში', startX: '= წინა თვის ბოლო', nw: '+ ახალი სესხები', nwX: 'თვის განვადებით გაყიდვები, ავანსის ჩათვლით', out: '− დახურული სესხები', outX: 'გადახდილი ავანსები და შენატანები, მთლიანად დახურული სესხები; ქვემოთ წილი თვის დასაწყისის პორტფელში', end: 'პორტფელი თვის ბოლოს', par: '30 დღეზე მეტით დაგვიანებული', parX: (a, b, c) => `= ${a} + … + ${b}; ქვემოთ წილი პორტფელში`,
       slN: 'სესხების რაოდენობა', slPar: 'წილი პორტფელში', slCov: 'რეზერვი პორტფელის %-ად', slCh: 'ხარჯი გაყიდვების %-ად', slMv: 'გადასული წილი',
       t2: y => `2. რეზერვი და ხარჯი ${y}: რამდენი უნდა გადაგვედო`,
@@ -6002,7 +6003,7 @@ window.__registerPage(['provnbg'], function () {
       i4a: 'ყვითელი უჯრები შეგიძლია შეცვალო და ცხრილები 5 და 6 მაშინვე გადაითვლება. პროცენტებში თავიდან ბოლო 3 თვის საშუალო წერია (ცხრილი 3). „მთელი წელი“ თორმეტივე თვეს ცვლის, თვის უჯრა კი მხოლოდ იმ თვეს. თუ გადასვლის პროცენტს შეამცირებ, სხვაობა 0–30 ბაქეთში რჩება.',
       year: 'მთელი წელი', gSale: 'რამდენს გავყიდით', sale: 'განვადებით გაყიდვების გეგმა, ₾', gMv: 'რა ნაწილი გადავა ყოველ თვე შემდეგ ბაქეთში, %', reset: '↺ საწყის მნიშვნელობებზე დაბრუნება',
       t5: '5. პორტფელი 2027: როგორ შეიცვლება და რამდენი იქნება დაგვიანებული',
-      i5: (d, live) => `წყობა იგივეა, რაც ცხრილ 1-ში. პირველი სვეტი ${d}-ის ფაქტია${live ? ' და წლის ბოლომდე ყოველდღე ახლდება' : ''}; 2027 წელი იქიდან ითვლება. ჩამოწერა გათვალისწინებული არ არის.`,
+      i5: (d, live) => `წყობა იგივეა, რაც ცხრილ 1-ში. პირველი სვეტი ${d}-ის ფაქტია${live ? ' და წლის ბოლომდე ყოველდღე ახლდება' : ''}; 2027 წელი იქიდან ითვლება. ჩამოწერა გათვალისწინებული არ არის. ბაქეთების გასწვრივ ბოლო სვეტი აჩვენებს, მთლიანი პორტფელის რა წილი იქნება თითოეულ ბაქეთში 2027 წლის დეკემბრის ბოლოს.`,
       i5m: ' ბაქეთის ქვემოთ პროცენტი აჩვენებს, წინა ბაქეთის რა ნაწილი გადმოვიდა; „≈“ ნიშნავს, რომ ციფრში მცირე სხვა გადასვლებიც შედის.', i5a: ' ყოველი დაგვიანებული ბაქეთის ქვემოთ ჩანს ყველა წყარო, საიდანაც თანხა მოვიდა; მათი ჯამი ბაქეთის ციფრია.',
       nwF: 'გაყიდვების გეგმა (ცხრილი 4)', fxPrev: 'წინა თვის', outF: p => `= 5.1 × ${p}: 2026 წლის სექტემბრის, ოქტომბრისა და ნოემბრის საშუალო (სტრიქონი 1.3)`, cFrom: b => `← ${b}-დან გადმოვიდა`, cStay: b => `${b}-ში დარჩა`, cBack: b => `← ${b}-დან დაბრუნდა`,
       t6: '6. რეზერვი და ხარჯი 2027: რამდენი უნდა გადავდოთ',
@@ -6042,7 +6043,7 @@ window.__registerPage(['provnbg'], function () {
       p3: ['Part III. More information', 'The same reserve by National Bank category, accrued penalties, and the rule everything is calculated by'],
       t1: y => `1. Portfolio ${y}: how it changed and how much of it is late`,
       i1: wo => `The upper part shows how the portfolio got from the start of the month to its end. The lower part splits the same amount into buckets: a <b>bucket</b> is a group of loans by how many days the customer is late. Under each amount in it is the number of loans.${wo ? ` Closed loans include the write-off: ${wo}.` : ''}`,
-      gMove: 'How the portfolio changed', gBand: 'Month-end portfolio by days late (number of loans underneath)', gBandF: 'Month-end portfolio by days late',
+      gMove: 'How the portfolio changed', gBand: 'Month-end portfolio by days late (number of loans underneath)', gBandF: 'Month-end portfolio by days late', shEnd: 'share of portfolio, Dec',
       start: 'Portfolio at the start of the month', startX: '= previous month-end', nw: '+ new loans', nwX: 'instalment sales of the month, advance included', out: '− closed loans', outX: 'advances and instalments paid, loans closed in full; share of the portfolio at the start of the month underneath', end: 'Portfolio at month-end', par: 'More than 30 days late', parX: (a, b) => `= ${a} + … + ${b}; share of portfolio underneath`,
       slN: 'number of loans', slPar: 'share of portfolio', slCov: 'reserve as % of portfolio', slCh: 'charge as % of sales', slMv: 'share moved',
       t2: y => `2. Reserve and charge ${y}: how much had to be set aside`,
@@ -6061,7 +6062,7 @@ window.__registerPage(['provnbg'], function () {
       i4a: 'Yellow cells can be changed; tables 5 and 6 recalculate at once. The percentages start as the average of the last 3 months (table 3). “Whole year” sets all twelve months, a month cell only that month. If you lower a movement rate, the difference stays in the 0–30 bucket.',
       year: 'Whole year', gSale: 'How much we will sell', sale: 'Planned instalment sales, GEL', gMv: 'What part moves to the next bucket every month, %', reset: '↺ Back to the starting values',
       t5: '5. Portfolio 2027: how it will change and how much will be late',
-      i5: (d, live) => `Same layout as table 1. The first column is the actual at ${d}${live ? ' and updates daily until the end of the year' : ''}; 2027 is calculated from it. No write-offs are assumed.`,
+      i5: (d, live) => `Same layout as table 1. The first column is the actual at ${d}${live ? ' and updates daily until the end of the year' : ''}; 2027 is calculated from it. No write-offs are assumed. Next to the buckets, the last column shows what part of the whole portfolio each bucket will be at the end of December 2027.`,
       i5m: ' The percentage under a bucket is the part that moved in from the previous bucket; “≈” means the figure also holds small other movements.', i5a: ' Under each late bucket is every source the money came from; together they make the bucket’s figure.',
       nwF: 'sales plan (table 4)', fxPrev: 'previous month’s', outF: p => `= 5.1 × ${p}: the average of September, October and November 2026 (line 1.3)`, cFrom: b => `← moved from ${b}`, cStay: b => `stayed in ${b}`, cBack: b => `← back from ${b}`,
       t6: '6. Reserve and charge 2027: how much we will have to set aside',
@@ -6264,7 +6265,7 @@ window.__registerPage(['provnbg'], function () {
     add('5.2', t('nw'), t('nwF'), amt(sold(o)), x => amt(x.sales), amt(sum(r.map(x => x.sales))));
     add('5.3', t('out'), t('outF')(pf(CLOSED)), amt(was + sold(o) - tot(o), (was + sold(o) - tot(o)) / was, 'p'), x => amt(x.out, x.out / sum(x.start), 'p'), amt(sum(r.map(x => x.out))), { sl: t('slPar') });
     add('5.4', t('end'), '= 5.1 + 5.2 − 5.3', amt(tot(o)), x => amt(x.total), amt(end), { cls: 'tot' });
-    rows.push({ grp: t('gBandF') });
+    rows.push({ grp: t('gBandF'), last: t('shEnd') });      // in these rows the last column is the share of December's portfolio
     N7.forEach(c => {
       const moved = a => r.some(x => x.mv[a][c] >= 0.5) || (fw && fw.mv[a][c] >= 0.5);
       const main = a => a === c - 1 || (a === c && a === 6), src = c ? N7.filter(a => SHOW[a].includes(c) && moved(a)) : [];
@@ -6272,11 +6273,11 @@ window.__registerPage(['provnbg'], function () {
       const from = src.filter(a => view === 'all' || main(a)).filter(a => RY.m[a][c] >= 0.0005).map(a => `${bn(a)} × ${(RY.m[a][c] * 100).toFixed(RY.m[a][c] < 0.01 ? 2 : 1)}%`);
       const fx = c === 0 ? '= 5.4 − (5.6 + … + 5.11)' : `${view === 'main' && src.some(a => !main(a)) ? '≈' : '='} ${from.length ? `${t('fxPrev')} ${from.join(' + ')}` : '0'}`;
       const one = view === 'main' && c > 0;                             // the part of the previous bucket that moved in goes under the figure
-      add('5.' + (c + 5), daysN(BANDS[c]), fx, one && fw ? amt(bal(o, BANDS[c]), share(fw.mv[c - 1][c], fw.start[c - 1]), 'p') : amt(bal(o, BANDS[c])), x => one ? amt(x.end[c], share(x.mv[c - 1][c], x.start[c - 1]), 'p') : amt(x.end[c]), null, { cls: view === 'all' ? 'key' : '', sl: t('slMv') });
+      add('5.' + (c + 5), daysN(BANDS[c]), fx, one && fw ? amt(bal(o, BANDS[c]), share(fw.mv[c - 1][c], fw.start[c - 1]), 'p') : amt(bal(o, BANDS[c])), x => one ? amt(x.end[c], share(x.mv[c - 1][c], x.start[c - 1]), 'p') : amt(x.end[c]), pc(r[11].end[c] / end), { cls: view === 'all' ? 'key' : '', sl: t('slMv') });
       if (view !== 'all') return;
       src.forEach(a => add('', t(a < c ? 'cFrom' : a === c ? 'cStay' : 'cBack')(bn(a)), '', fw ? amt(fw.mv[a][c], share(fw.mv[a][c], fw.start[a]), 'p') : none, x => amt(x.mv[a][c], share(x.mv[a][c], x.start[a]), 'p'), null, { cls: 'cmp', sl: t('slMv') }));
     });
-    add('5.12', t('par'), t('parX')('5.6', '5.11'), amt(late(o), late(o) / tot(o), 'p'), x => amt(lateOf(x), lateOf(x) / x.total, 'p'), null, { cls: 'key', sl: t('slPar') });
+    add('5.12', t('par'), t('parX')('5.6', '5.11'), amt(late(o), late(o) / tot(o), 'p'), x => amt(lateOf(x), lateOf(x) / x.total, 'p'), pc(lateOf(r[11]) / end), { cls: 'key', sl: t('slPar') });
     return { id: 'pvT5', title: t('t5'), intro: t('i5')(dLabel(o), !!o.live) + t(view === 'all' ? 'i5a' : 'i5m'), heads: fcHeads(o), rows, tabs: true };
   }
   function table6(F) {                            // the shape of table 2
@@ -6314,7 +6315,7 @@ window.__registerPage(['provnbg'], function () {
   const tabsHtml = () => `<span class="pv-seg pv-view">${[['main', 'vMain'], ['all', 'vAll']].map(([v, k]) => `<button type="button" data-v="${v}" aria-pressed="${VIEW === v}">${t(k)}</button>`).join('')}</span>`;
   const tableHtml = X => `<div class="pv-th" id="${X.id}">${headHtml(X.title)}${X.tabs ? `<div class="pv-tools">${X.reset ? `<button type="button" class="pv-xbtn" id="pvFcReset">${t('reset')}</button>` : ''}${tabsHtml()}</div>` : ''}</div><p class="pv-ti">${X.intro}</p>` +
     `<div class="pv-scroll"><table class="st"><colgroup><col class="c0">${X.heads.map(() => '<col>').join('')}</colgroup><tbody><tr class="head"><td>${t('unit')}</td>${X.heads.map(h => `<td class="${h.cls || ''}">${h.label}</td>`).join('')}</tr>` +
-    X.rows.map(r => r.grp ? `<tr class="grp"><td colspan="${X.heads.length + 1}">${r.grp}</td></tr>` : `<tr class="${r.cls || ''}"><td>${r.code ? `<span class="code">${r.code}</span>` : ''}${r.label}${r.fx ? `<span class="fx">${r.fx}</span>` : ''}</td>${r.cells.map((c, i) => cellHtml(c, X.heads[i].cls || '')).join('')}</tr>`).join('') + '</tbody></table></div>';
+    X.rows.map(r => r.grp ? `<tr class="grp"><td colspan="${X.heads.length + (r.last ? 0 : 1)}">${r.grp}</td>${r.last ? `<td class="gl">${r.last}</td>` : ''}</tr>` : `<tr class="${r.cls || ''}"><td>${r.code ? `<span class="code">${r.code}</span>` : ''}${r.label}${r.fx ? `<span class="fx">${r.fx}</span>` : ''}</td>${r.cells.map((c, i) => cellHtml(c, X.heads[i].cls || '')).join('')}</tr>`).join('') + '</tbody></table></div>';
   const headHtml = title => `<p class="pv-tt"><span class="pv-tn">${title}</span> <a href="#" class="tab-top" data-tgo="tabToc-provnbg">${t('top')}</a></p>`;
   const partHtml = ([a, b]) => `<div class="pv-part"><span>${a}</span><small>${b}</small></div>`;
   const canFc = () => winPts().length >= 3;
@@ -6417,7 +6418,7 @@ window.__registerPage(['provnbg'], function () {
       const ir = ws.addRow([plain(X.intro)]); ws.mergeCells(ir.number, 1, ir.number, n); ir.getCell(1).alignment = { wrapText: true, vertical: 'top' }; ir.height = 46;
       styleRow(ws.addRow([t('unit'), ...X.heads.map(h => plain(h.label))]), 'head', n);
       for (const r of X.rows) {
-        if (r.grp) { const g = ws.addRow([r.grp]); styleRow(g, 'grp', n); ws.mergeCells(g.number, 1, g.number, n); continue; }
+        if (r.grp) { const g = ws.addRow([r.grp]), m = X.heads.length + 1; styleRow(g, 'grp', n); ws.mergeCells(g.number, 1, g.number, r.last ? m - 1 : n); if (r.last) { const c = g.getCell(m); c.value = r.last; c.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true }; g.height = 28; } continue; }
         line(`${r.code ? r.code + ' ' : r.cls === 'cmp' ? '      ' : ''}${r.label}${r.fx && r.fx !== r.sl ? '\n' + r.fx : ''}`, r.cells, c => c.v, c => numF(c.f === 'p'), r.cls || '');
         if (r.cells.some(c => c.s !== undefined)) line(`      ${r.sl || ''}`, r.cells, c => c.s, c => numF(c.sf === 'p'), 'pc');
       }
