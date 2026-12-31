@@ -3415,6 +3415,17 @@ function drawTrend(svg, buckets, keys){
   // forward or back by the lines in between) and at its start; Oris balance = its postings up to the end of the range;
   // the warehouse count exists only for its own day, so Warehouse / Check / Diff / FIFO stay as of that day.
   const MV_FIELDS = ["purchaseQty","vendorReturnQty","saleQty","customerReturnQty"];
+  // header text on two lines, broken at the space that leaves the lines most even, so the table stays narrow
+  // (user 2026-12-31: "სათაურები ორ ხაზად გადაიტანე")
+  function twoLines(s){
+    const w = s.split(" ");
+    let best = null;
+    for (let i = 1; i < w.length; i++){
+      const a = w.slice(0, i).join(" "), b = w.slice(i).join(" "), len = Math.max(a.length, b.length);
+      if (!best || len < best[2]) best = [a, b, len];
+    }
+    return "<span class='ic-lab'>" + (best && s.length > 9 ? escapeHtml(best[0]) + "<br>" + escapeHtml(best[1]) : escapeHtml(s)) + "</span>";
+  }
   const SNAP_K = {orisBalance:1, warehouseQty:1, check:1, diff:1, fifoDiff:1};
   const MV_SIGN = [1,-1,-1,1];  // purchase+, vendorReturn-, sale-, customerReturn+
   function rangeView(m, from, to){
@@ -3564,6 +3575,7 @@ function drawTrend(svg, buckets, keys){
         #invctrlRoot .ic-topscroll{ overflow-x:auto; overflow-y:hidden; height:16px; margin-bottom:2px; }
         #invctrlRoot .ic-topscroll > div{ height:1px; }
         #invctrlRoot thead th button .ic-arrow{ color:var(--accent); font-size:10px; }
+        #invctrlRoot thead th .ic-lab{ line-height:1.3; }
         /* each column's data source under its name (user 2026-12-02: "სათაურებში მიუთითე წყარო") */
         #invctrlRoot thead th{ vertical-align:bottom; }
         #invctrlRoot thead th .ic-src{ display:block; margin-top:2px; font-size:9.5px; letter-spacing:0; text-transform:none;
@@ -3655,7 +3667,7 @@ function drawTrend(svg, buckets, keys){
                  ["rsOpen","icColRsOpen","icSrcRsOpen"],["rsBalance","icColRsBalance","icSrcRsBalance"],["orisBalance","icColOrisBalance","icSrcOrisBalance"],
                  ["warehouseQty","icColWarehouse","icSrcWarehouse"],["check","icColCheck","icSrcCheck"],
                  ["diff","icColDiff","icSrcDiff"],["fifoDiff","icColFifoDiff","icSrcFifoDiff"]]
-                .map(([k, lab, src], i) => `<th class="${SNAP_K[k] ? "ic-snap" : k === "rsOpen" ? "ic-monthonly" : ""}"><button data-k="${k}">${escapeHtml(t(lab))}</button><span class="ic-src${i >= 8 ? " ic-src-r" : ""}" tabindex="0">${escapeHtml(t(SRC_SHORT[src]))} …<span class="ic-src-full">${escapeHtml(t(src).replace("{date}", INV_CTRL.meta.warehouseAsOf || "—"))}</span></span></th>`).join("")}
+                .map(([k, lab, src], i) => `<th class="${SNAP_K[k] ? "ic-snap" : k === "rsOpen" ? "ic-monthonly" : ""}"><button data-k="${k}">${twoLines(t(lab))}</button><span class="ic-src${i >= 8 ? " ic-src-r" : ""}" tabindex="0">${escapeHtml(t(SRC_SHORT[src]))} …<span class="ic-src-full">${escapeHtml(t(src).replace("{date}", INV_CTRL.meta.warehouseAsOf || "—"))}</span></span></th>`).join("")}
             </tr></thead>
             <tbody id="icFoot"></tbody>
             <tbody id="icBody"></tbody>
@@ -3896,11 +3908,11 @@ function drawTrend(svg, buckets, keys){
   function renderTable(){
     document.getElementById("icTable").classList.toggle("ic-month", rangeActive());
     const rbBtn = document.querySelector('#tab-invctrl thead button[data-k="rsBalance"]');
-    if (rbBtn) rbBtn.textContent = t(rangeActive() ? "icKpiRsEnd" : "icColRsBalance");
+    if (rbBtn) rbBtn.innerHTML = twoLines(t(rangeActive() ? "icKpiRsEnd" : "icColRsBalance"));
     // with a period selected the headers say which day each figure belongs to
     [["orisBalance","icColOrisBalance"],["warehouseQty","icColWarehouse"],["check","icColCheck"],["diff","icColDiff"],["fifoDiff","icColFifoDiff"]].forEach(([k, lab])=>{
       const b = document.querySelector('#tab-invctrl thead button[data-k="'+k+'"]');
-      if (b) b.textContent = !rangeActive() ? t(lab) : k === "orisBalance" ? t("icColOrisEnd") : k === "warehouseQty" ? t("icColWarehouseOn").replace("{date}", CUT_LABEL.slice(0,5)) : t(lab) + " (" + CUT_LABEL.slice(0,5) + ")";
+      if (b) b.innerHTML = twoLines(!rangeActive() ? t(lab) : k === "orisBalance" ? t("icColOrisEnd") : k === "warehouseQty" ? t("icColWarehouseOn").replace("{date}", CUT_LABEL.slice(0,5)) : t(lab) + " (" + CUT_LABEL.slice(0,5) + ")");
     });
     const derived = {diff: diffOf, fifoDiff: fifoDiffOf, check: m => isOk(m) ? 0 : 1};
     // signed values (a shortage and a surplus sort apart); empty cells always last, in either direction
