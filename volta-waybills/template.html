@@ -1268,7 +1268,7 @@ const T = {
   // Inventory Control tab
   tabInvCtrl: {ka:"Inventory Control", en:"Inventory Control"},
   icTitle: {ka:"Inventory Control — მოდელების ნაშთები", en:"Inventory Control — stock by model"},
-  icSub: {ka:"RS.ge-ის მონაცემებით მოძრაობა 2025-09-01-დან, ორისის ნაშთი სრული ისტორიით, საწყობის რეალური აღნუსხვა ბოლო ატვირთული ფაილიდან", en:"RS.ge movement since 2025-09-01, Oris balance from its full history, real warehouse count from the last uploaded file"},
+  icSub: {ka:"RS.ge-ს შესყიდვები და გაყიდვები, ორისის ნაშთი და საწყობის ბოლო აღწერა, თითოეული მოდელისთვის", en:"RS.ge purchases and sales, the Oris balance and the latest warehouse count, for each model"},
   icWarehouseAsOf: {ka:"საწყობის აღნუსხვა", en:"Warehouse count"},
   icCaveatTitle: {ka:"ℹ️ RS ნაშთის შესახებ", en:"ℹ️ About RS balance"},
   icCaveat: {ka:"„RS ნაშთი&quot; ითვლება RS.ge-ზე დაფიქსირებული სრული ისტორიით (2019 წლის სექტემბრიდან — რაც კი არსებობს RS.ge-ზე ამ კომპანიაზე), არა მხოლოდ დეშბორდის ძირითადი 2025-09-01 ფანჯრით — ანუ პრაქტიკულად აბსოლუტური რიცხვია, თუმცა თეორიულად მაინც არ იძლევა გარანტიას (RS.ge-ზე ყველაზე ადრეულ ზედნადებებსაც რომ ჰქონოდა მანამდელი, RS.ge-ზე აღურიცხავი ნაშთი, ეს აქ არ აისახება). „ორისის ნაშთი&quot; (სრული ისტორია, 2019 წლიდან) და „საწყობი&quot; (რეალური აღნუსხვა) ნამდვილად აბსოლუტური რიცხვებია — დანაკლისის/ზედმეტობის ანალიზისთვის ძირითადად ეს ორი შეადარეთ ერთმანეთს, RS ნაშთი მესამე, დამხმარე შემოწმებად გამოიყენეთ.", en:"\"RS balance\" is computed from RS.ge's FULL history (from September 2019 — everything RS.ge has for this company), not just the dashboard's main 2025-09-01 window — so it is practically an absolute count, though it still can't fully guarantee it (if even RS.ge's earliest waybills had unrecorded stock behind them, that wouldn't show up here). \"Oris balance\" (full history since 2019) and \"Warehouse\" (the real count) ARE definitely absolute — compare those two for shortage/excess analysis primarily; use RS balance as a third, supporting check."},
@@ -1294,7 +1294,7 @@ const T = {
   icSrcFifoDiff: {ka:"სხვაობა × FIFO ერთეულის ფასი (RS.ge შესყიდვები)", en:"Diff × FIFO unit cost (RS.ge purchases)"},
   icOnlyBoth: {ka:"მხოლოდ შედარებადი (ორისი და საწყობი)", en:"Only comparable (Oris & Warehouse)"},
   icOnlyDiff: {ka:"მხოლოდ სხვაობით", en:"Only with a difference"},
-  icAsOf: {ka:"ყველა მონაცემი {date}-ის ჩათვლითაა, საწყობის ინვენტარიზაციის თარიღით: RS.ge-ს შესყიდვები, გაყიდვები, დაბრუნებები და ორისის ნაშთი ამ დღის შემდეგ აღარ ითვლება.", en:"All figures are as of {date} inclusive, the warehouse stock-count date: RS.ge purchases, sales, returns and the Oris balance after that day are not counted."},
+  icAsOf: {ka:"თუ თარიღს არ აირჩევ, ყველა ციფრი {date}-ის მდგომარეობითაა, საწყობის ბოლო აღწერის დღით. უფრო გვიანდელი მოძრაობის სანახავად ქვემოთ აირჩიე პერიოდი: მონაცემები {to}-მდეა.", en:"With no dates selected, all figures are as of {date}, the day of the last warehouse count. To see later movement, pick a period below: the data runs to {to}."},
   icOnlyCheck: {ka:"მხოლოდ Check", en:"Only Check"}, icKind: {ka:"ჩვენება", en:"Show"},
   icKindGoods: {ka:"საქონელი", en:"Goods"}, icKindCons: {ka:"სახარჯი მასალები", en:"Consumables"}, icKindConsTag: {ka:"სახარჯი", en:"consumable"}, icKpiCheck: {ka:"შემოწმება", en:"Check"}, icKpiCheckTip: {ka:"RS = ორისი = საწყობი", en:"RS = Oris = warehouse"},
   icSearchPh: {ka:"ძებნა: მოდელი, კატეგორია…", en:"Search: model, category…"},
@@ -1319,7 +1319,10 @@ const T = {
   icSrcRsOpen: {ka:"RS.ge · პერიოდის ბოლოს ნაშთი − პერიოდის მოძრაობა", en:"RS.ge · period-end balance − the period's movement"},
   icKpiRsEnd: {ka:"RS ნაშთი პერიოდის ბოლოს", en:"RS balance, period end"},
   icRangeMoving: {ka:"მოძრაობით ამ პერიოდში", en:"with movement in this period"},
-  icRangeNote: {ka:"არჩეულია {from} – {to}: შესყიდვა, დაბრუნებები და გაყიდვა — მხოლოდ ამ პერიოდის ზედნადებებით, RS ნაშთი — პერიოდის დასაწყისში და ბოლოს. ჩანს მხოლოდ ის მოდელები, რომლებსაც ამ პერიოდში მოძრაობა ჰქონდა. ორისის და საწყობის ნაშთი, სხვაობა და FIFO კი საწყობის აღნუსხვის დღის ({date}) მნიშვნელობებს აჩვენებს — ეს მონაცემები პერიოდს არ მისდევს, რადგან პერიოდების ისტორია მათთვის არ გვაქვს.", en:"{from} – {to} selected: purchases, returns and sales come from that period's waybills only; RS balance is shown at the period's start and end. Only models with movement in that period are listed. Oris and warehouse balances, Diff and FIFO show the stock-count date's ({date}) values — they don't follow the period, since there's no period-by-period history for them."},
+  icRangeNote: {ka:"არჩეულია {from} – {to}. შესყიდვა, გაყიდვა და დაბრუნებები მხოლოდ ამ პერიოდისაა, RS-ისა და ორისის ნაშთი კი პერიოდის ბოლო დღისთვისაა დათვლილი. საწყობი, Check, სხვაობა და FIFO {date}-ის აღწერას ეყრდნობა და პერიოდს არ მიჰყვება. ჩანს მხოლოდ ის მოდელები, რომლებსაც ამ პერიოდში მოძრაობა ჰქონდა.", en:"{from} – {to} selected. Purchases, sales and returns are from this period only; the RS and Oris balances are as of its last day. Warehouse, Check, Diff and FIFO rest on the {date} count and do not follow the period. Only models with movement in the period are listed."},
+  icRangeOris: {ka:"ორისის მონაცემები {date}-მდე გვაქვს.", en:"Oris data runs to {date}."},
+  icColOrisEnd: {ka:"ორისის ნაშთი პერიოდის ბოლოს", en:"Oris balance, period end"},
+  icColWarehouseOn: {ka:"საწყობი (აღწერა {date})", en:"Warehouse (count {date})"},
   cogsTitle: {ka:"შესყიდვები: RS.ge ↔ ორისი", en:"Purchases: RS.ge ↔ Oris"},
   cogsSub: {ka:"კატეგორია → მოდელი × თვე, 2026 წლის 1 იანვრიდან, ₾ დღგ-ს ჩათვლით", en:"Category → model × month, from 1 January 2026, GEL incl. VAT"},
   cogsKpiRs: {ka:"RS.ge-ის შესყიდვები", en:"RS.ge purchases"}, cogsKpiOris: {ka:"ორისის შესყიდვები", en:"Oris purchases"},
@@ -3379,7 +3382,19 @@ function drawTrend(svg, buckets, keys){
     document.getElementById("tabBtnInvCtrl").hidden = true;
     return;
   }
-  const MODELS = INV_CTRL.models;
+  // Two views of the same models (user 2026-12-31: "დაამატე დეკემბერი"): RAW carries every RS.ge line up to the last
+  // refresh plus Oris's daily movements; MODELS is the count-date view shown while no period is selected - the lines
+  // after the warehouse count are left out, and so are models that first appeared after it.
+  const RAW = INV_CTRL.models, CUT = (INV_CTRL.meta.asOf || "9999-99-99").slice(0,10);
+  const DATA_TO = INV_CTRL.meta.dataTo || CUT;
+  const dayOf = ln => (ln[0] || "").slice(0,10);   // lines carry a time as well ("2026-12-20T10:15:00")
+  const ALL_LINES = ["purchaseLines","vendorReturnLines","saleLines","customerReturnLines"];
+  const MODELS = RAW.map(m=>{
+    m.rsCount = m.rsBalance; m.orisCount = m.orisBalance;   // balances on the count date: Check / Diff / FIFO always use these
+    const v = Object.assign({}, m);
+    ALL_LINES.forEach(k=>{ const a = m[k] || []; v[k] = a.some(ln=>dayOf(ln) > CUT) ? a.filter(ln=>dayOf(ln) <= CUT) : a; });
+    return v;
+  }).filter(v=> ALL_LINES.some(k=>v[k].length) || v.orisBalance !== null || v.warehouseQty !== null);
   let catSel = "", vendSel = "", onlyBoth = false, onlyDiff = false, onlyCheck = false, q = "", kindSel = "goods", fromSel = "", toSel = "";
   const rangeActive = () => !!(fromSel || toSel);
   // default: FIFO difference in GEL, largest first (user 2026-12-02: "დეფოლტად დააყენე DIFF FIFO თანხის კლებადობის მიხედვით")
@@ -3387,7 +3402,7 @@ function drawTrend(svg, buckets, keys){
   const PAGE_SIZE = 50;
   let filtered = MODELS;
 
-  const diffOf = m => (m.orisBalance !== null && m.warehouseQty !== null) ? round1(m.orisBalance - m.warehouseQty) : null;
+  const diffOf = m => (m.orisCount !== null && m.warehouseQty !== null) ? round1(m.orisCount - m.warehouseQty) : null;
   const fifoDiffOf = m => { const d = diffOf(m); return (d === null || !m.fifoUnitCost) ? null : round1(d * m.fifoUnitCost); };
   function round1(x){ return Math.round(x*100)/100; }
   const num = (x, cls) => x === null || x === undefined ? "<td class='num pivot-zero"+(cls?" "+cls:"")+"'>—</td>" : "<td class='num"+(cls?" "+cls:"")+(x<0?" owb-neg":"")+"'>"+fmtInt(x)+"</td>";
@@ -3396,27 +3411,31 @@ function drawTrend(svg, buckets, keys){
   const LINES_TITLE_KEY = {purchaseQty:"icColPurchase", vendorReturnQty:"icColVendorReturn", saleQty:"icColSale", customerReturnQty:"icColCustReturn"};
   // date-range filter (user 2026-12-16: "დაამატე თარიღის პერიოდის არჩევის ფილტრი"; generalizes the single-month
   // filter from 2026-12-04 into an arbitrary From/To range): movement columns = waybill lines dated inside the
-  // range; RS balance = balance at the end of the range (current balance minus every later transaction's net
-  // movement) and at the start of the range; Oris / warehouse exist only on the count date, so they are hidden.
+  // range (whole days, both ends included); RS balance = balance at the end of the range (the count-date balance moved
+  // forward or back by the lines in between) and at its start; Oris balance = its postings up to the end of the range;
+  // the warehouse count exists only for its own day, so Warehouse / Check / Diff / FIFO stay as of that day.
   const MV_FIELDS = ["purchaseQty","vendorReturnQty","saleQty","customerReturnQty"];
   const SNAP_K = {orisBalance:1, warehouseQty:1, check:1, diff:1, fifoDiff:1};
   const MV_SIGN = [1,-1,-1,1];  // purchase+, vendorReturn-, sale-, customerReturn+
   function rangeView(m, from, to){
-    const F = from || "0000-00-00", T = to || "9999-99-99";
-    let later = 0;
+    const F = from || "0000-00-00", T = to || "9999-99-99", Tn = +T.replace(/-/g, "");
+    let shift = 0;
     const a = [0,0,0,0,0,0,0,0];
     MV_FIELDS.forEach((f, fi)=>{
       (m[LINES_FIELD[f]] || []).forEach(ln=>{
-        const d = ln[0] || "", q = +ln[2] || 0;
-        if (d > T) later += MV_SIGN[fi] * q;
-        else if (d >= F) { a[fi] += q; a[fi+4] += +ln[3] || 0; }
+        const d = dayOf(ln), q = +ln[2] || 0;
+        if (d > T && d <= CUT) shift -= MV_SIGN[fi] * q;
+        else if (d <= T && d > CUT) shift += MV_SIGN[fi] * q;
+        if (d <= T && d >= F) { a[fi] += q; a[fi+4] += +ln[3] || 0; }
       });
     });
-    const end = (m.rsBalance === null || m.rsBalance === undefined) ? null : Math.round((m.rsBalance - later)*100)/100;
+    const end = (m.rsBalance === null || m.rsBalance === undefined) ? null : Math.round((m.rsBalance + shift)*100)/100;
     const net = a[0] - a[1] - a[2] + a[3];
+    let oris = null;
+    for (const mv of (m.orisMoves || [])){ if (mv[0] > Tn) break; oris = (oris || 0) + mv[1]; }
     const v = Object.assign({}, m, {_src:m, purchaseQty:a[0], vendorReturnQty:a[1], saleQty:a[2], customerReturnQty:a[3],
-      _amt:[a[4],a[5],a[6],a[7]], rsBalance:end, rsOpen: end === null ? null : Math.round((end - net)*100)/100});
-    MV_FIELDS.forEach(f=>{ v[LINES_FIELD[f]] = (m[LINES_FIELD[f]] || []).filter(ln => (ln[0]||"") >= F && (ln[0]||"") <= T); });
+      _amt:[a[4],a[5],a[6],a[7]], orisBalance: oris === null ? null : Math.round(oris*100)/100, rsBalance:end, rsOpen: end === null ? null : Math.round((end - net)*100)/100});
+    MV_FIELDS.forEach(f=>{ v[LINES_FIELD[f]] = (m[LINES_FIELD[f]] || []).filter(ln => dayOf(ln) >= F && dayOf(ln) <= T); });
     return v;
   }
   let pageRows = [];
@@ -3438,15 +3457,20 @@ function drawTrend(svg, buckets, keys){
   // behaves like one: bought on RS.ge but never sold, no Oris stock, not in the warehouse count, not a catalogue model.
   // (b) alone also caught real goods sold under another name (washing machines, ACs), so the word list is required too.
   const CONSUMABLE_RX = /შურუპ|თვითმჭრელ|ჭანჭიკ|ქანჩ|დიუბელ|ლურსმან|სამაგრ|სკოჩ|ლენტ|პარკ|პაკეტ|პოლიეთილენ|პოლიეყილენ|სტრე[ტ]?ჩ|ყუთ|კოლოფ|მუყაო|შესაფუთ|ცელოფან|ჭიქა|ჭიქ |კოვზ|ჩანგალ|თეფშ|ხელსახოც|სალფეთქ|პირსახოც|ტუალეტის|ქაღალდ|კონვერტ|ტალონ|ბლანკ|ქვითარ|კალამ|კალმისტარ|პასტა|ფანქარ|მარკერ|სტეპლერ|სკრეპ|ფაილ|საქაღალდ|ბლოკნოტ|სტიკერ|ეტიკეტ|საწმენდ|საპონ|ნაგვის|ხელთათმან|პირბადე|ელემენტი|წებო|სანთელ|ბეჭედ|შტამპ|კარტრიჯ|ტონერ|ბუშტ|ფლაერ|ბანერ|სავიზიტო|სერთიფიკატ|ყავა|ჩაი |შაქარ|წყალი|ტარა|ბიდონ|ცოცხ|აქანდაზ|ტილო|მოპ|ღრუბელ|ჩხირ|კაბელ|სადენ|პროფილ|კუთხოვან|პლინთუს|საჭრელი დისკ|ზეთ|zeti|ანტიფრიზ|antifreeze|adblue/i;
-  const isConsumable = m0 => { const m = m0._src || m0; return !m.saleQty && !m.customerReturnQty && !m.orisBalance && !m.warehouseQty && m.purchaseQty > 0 && !m.pid
+  // with a period selected, sales and stock after the count date rule a consumable out too
+  const isConsumable = m0 => { const m = m0._src || m0, all = !!m0._src;
+    if (all ? (m.saleLines.length || m.customerReturnLines.length || !m.purchaseLines.length || (m.orisMoves || []).some(x=>x[0] > +CUT.replace(/-/g, "")))
+            : (m.saleQty || m.customerReturnQty || !(m.purchaseQty > 0))) return false;
+    return !m.orisCount && !m.warehouseQty && !m.pid
     && (m.cat === "Non-merchandise" || CONSUMABLE_RX.test(m.name)) && !APPLIANCE_RX.test(m.name); };
   // appliance words always mean goods, even when a consumable word also matches (e.g. "ზეთის რადიატორი" = oil heater)
   const APPLIANCE_RX = /რადიატორ|გამათბობ|კონდიციონ|მაცივარ|საყინულე|ტელევიზორ|ტელეფონ|ნოუთბუქ|ლეპტოპ|notebook|მტვერსასრუტ|სარეცხი მანქან|ღუმელ|გაზქურ/i;
-  const THREE = m => [m.rsBalance, m.orisBalance, m.warehouseQty].map(v => Math.round((v || 0) * 100) / 100);
+  const THREE = m => [m.rsCount, m.orisCount, m.warehouseQty].map(v => Math.round((v || 0) * 100) / 100);
+  const CUT_LABEL = INV_CTRL.meta.asOf ? fmtDateOnly(INV_CTRL.meta.asOf) : "";
   const isOk = m => { const v = THREE(m); return v[0] === v[1] && v[1] === v[2]; };
   function checkCell(m){
     const v = THREE(m);
-    const tip = "RS " + fmtInt(v[0]) + " · " + t("icColOrisBalance") + " " + fmtInt(v[1]) + " · " + t("icColWarehouse") + " " + fmtInt(v[2]);
+    const tip = (rangeActive() ? CUT_LABEL + ": " : "") + "RS " + fmtInt(v[0]) + " · " + t("icColOrisBalance") + " " + fmtInt(v[1]) + " · " + t("icColWarehouse") + " " + fmtInt(v[2]);
     return isOk(m)
       ? "<td class='ic-check ic-snap' title='"+escapeHtml(tip)+"'><svg viewBox='0 0 16 16' width='15' height='15' aria-label='OK'><path d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='var(--success)' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg></td>"
       : "<td class='ic-check ic-check-bad ic-snap' title='"+escapeHtml(tip)+"'>Check</td>";
@@ -3486,23 +3510,25 @@ function drawTrend(svg, buckets, keys){
   }
 
   function categories(){
-    return [...new Set(MODELS.map(m=>m.cat))].sort((a,b)=> a===UNCAT_LABEL()?1:b===UNCAT_LABEL()?-1:a.localeCompare(b));
+    return [...new Set(RAW.map(m=>m.cat))].sort((a,b)=> a===UNCAT_LABEL()?1:b===UNCAT_LABEL()?-1:a.localeCompare(b));
   }
   function UNCAT_LABEL(){ return "Uncategorized"; }
   // vendor filter (user 2026-12-16: "ვენდორების ფილტრი ... ყველაზე მსხვილი ვენდორი ზემოთ") -- net purchase
   // amount (purchases minus vendor returns) across every model, largest first; a model matches if any of its
   // purchase/return lines names that vendor (vendor is per purchase line, not a single field on the model).
-  let VENDOR_LIST = null;
+  // the list follows the view: vendors that first appear after the count date are offered only with a period selected
+  const VENDOR_LISTS = {};
   function vendors(){
-    if (VENDOR_LIST) return VENDOR_LIST;
+    const key = rangeActive() ? "all" : "count";
+    if (VENDOR_LISTS[key]) return VENDOR_LISTS[key];
     const tot = {};
-    for (const m of MODELS){
+    for (const m of (rangeActive() ? RAW : MODELS)){
       for (const ln of (m.purchaseLines||[])) if (ln[4]) tot[ln[4]] = (tot[ln[4]]||0) + (ln[3]||0);
       for (const ln of (m.vendorReturnLines||[])) if (ln[4]) tot[ln[4]] = (tot[ln[4]]||0) - (ln[3]||0);
     }
-    VENDOR_LIST = Object.keys(tot).sort((a,b)=> tot[b]-tot[a]);
-    return VENDOR_LIST;
+    return VENDOR_LISTS[key] = Object.keys(tot).sort((a,b)=> tot[b]-tot[a]);
   }
+  function vendorOptions(){ return vendors().map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join(""); }
   function modelHasVendor(m, v){
     return (m.purchaseLines||[]).some(ln=>ln[4]===v) || (m.vendorReturnLines||[]).some(ln=>ln[4]===v);
   }
@@ -3590,7 +3616,7 @@ function drawTrend(svg, buckets, keys){
         <h2 style="margin:0;font-size:20px;">${escapeHtml(t("icTitle"))}</h2>
         <span class="panel-note">${escapeHtml(t("icSub"))}</span>
       </div></div>
-      ${INV_CTRL.meta.asOf ? `<div class="ic-asof">📅 ${escapeHtml(t("icAsOf").replace("{date}", fmtDateOnly(INV_CTRL.meta.asOf)))}</div>` : ""}
+      ${INV_CTRL.meta.asOf ? `<div class="ic-asof">📅 ${escapeHtml(t("icAsOf").replace("{date}", CUT_LABEL).replace("{to}", fmtDateOnly(DATA_TO)))}</div>` : ""}
       <div class="ic-banner"><b>${escapeHtml(t("icCaveatTitle"))}</b><br>${t("icCaveat")}</div>
       <div class="kpis ic-kpis-6">
         <div class="kpi"><span class="kpi-label" id="icKpiL1">${escapeHtml(t("icKpiModels"))}</span><span class="kpi-value num" id="icKpiModels">—</span><span class="kpi-sub" id="icKpiModelsSub">&nbsp;</span></div>
@@ -3602,14 +3628,14 @@ function drawTrend(svg, buckets, keys){
       </div>
       <div class="panel">
         <div class="filters">
-          <div class="field"><label for="icFrom">${escapeHtml(t("orisFrom"))}</label><input type="date" id="icFrom" value="${fromSel}"${INV_CTRL.meta.asOf ? ` max="${INV_CTRL.meta.asOf.slice(0,10)}"` : ""}></div>
-          <div class="field"><label for="icTo">${escapeHtml(t("orisTo"))}</label><input type="date" id="icTo" value="${toSel}"${INV_CTRL.meta.asOf ? ` max="${INV_CTRL.meta.asOf.slice(0,10)}"` : ""}></div>
+          <div class="field"><label for="icFrom">${escapeHtml(t("orisFrom"))}</label><input type="date" id="icFrom" value="${fromSel}" max="${DATA_TO}"></div>
+          <div class="field"><label for="icTo">${escapeHtml(t("orisTo"))}</label><input type="date" id="icTo" value="${toSel}" max="${DATA_TO}"></div>
           <div class="field"><label for="icKind">${escapeHtml(t("icKind"))}</label><select id="icKind">
             <option value="goods">${escapeHtml(t("icKindGoods"))}</option><option value="cons">${escapeHtml(t("icKindCons"))}</option><option value="all">${escapeHtml(t("cogsAll"))}</option></select></div>
           <div class="field"><label for="icCat">${escapeHtml(t("cogsCategory"))}</label><select id="icCat"><option value="">${escapeHtml(t("cogsAll"))}</option>
             ${categories().map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}</select></div>
           <div class="field"><label for="icVend">${escapeHtml(t("vendorLabel"))}</label><select id="icVend"><option value="">${escapeHtml(t("cogsAll"))}</option>
-            ${vendors().map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("")}</select></div>
+            ${vendorOptions()}</select></div>
           <div class="field"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;height:32px;font-size:12.5px;color:var(--ink);cursor:pointer"><input type="checkbox" id="icOnlyBoth"> ${escapeHtml(t("icOnlyBoth"))}</label></div>
           <div class="field"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;height:32px;font-size:12.5px;color:var(--ink);cursor:pointer"><input type="checkbox" id="icOnlyDiff"> ${escapeHtml(t("icOnlyDiff"))}</label></div>
           <div class="field"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;height:32px;font-size:12.5px;color:var(--ink);cursor:pointer"><input type="checkbox" id="icOnlyCheck"> ${escapeHtml(t("icOnlyCheck"))}</label></div>
@@ -3744,14 +3770,23 @@ function drawTrend(svg, buckets, keys){
       const note = document.getElementById("icRangeNote");
       if (active){
         note.hidden = false;
-        note.textContent = t("icRangeNote").replace("{from}", fromSel ? fmtDateOnly(fromSel) : "…").replace("{to}", toSel ? fmtDateOnly(toSel) : "…")
-          .replace("{date}", INV_CTRL.meta.warehouseAsOf || (INV_CTRL.meta.asOf ? fmtDateOnly(INV_CTRL.meta.asOf) : "—"));
+        note.textContent = t("icRangeNote").replace("{from}", fromSel ? fmtDateOnly(fromSel) : "…").replace("{to}", fmtDateOnly(toSel || DATA_TO))
+          .replaceAll("{date}", CUT_LABEL || "—");
+        // Oris comes from a backup file, so it can end earlier than RS.ge: say so when the period runs past it
+        const thr = INV_CTRL.meta.orisThrough;
+        if (thr && (toSel || DATA_TO) > thr) note.textContent += " " + t("icRangeOris").replace("{date}", fmtDateOnly(thr));
       } else note.hidden = true;
     }
     const fromRangeEl = document.getElementById("icFrom"), toRangeEl = document.getElementById("icTo");
     function onRangeChange(){
       if (!rangeActive() && sortKey === "rsOpen"){ sortKey = "fifoDiff"; sortDir = "desc"; }
-      setRangeUi(); applyFilters();
+      refreshVendors(); setRangeUi(); applyFilters();
+    }
+    function refreshVendors(){
+      const sel = document.getElementById("icVend");
+      if (vendSel && !vendors().includes(vendSel)) vendSel = "";
+      sel.innerHTML = `<option value="">${escapeHtml(t("cogsAll"))}</option>` + vendorOptions();
+      sel.value = vendSel;
     }
     fromRangeEl.addEventListener("change", e=>{ fromSel = e.target.value; onRangeChange(); });
     toRangeEl.addEventListener("change", e=>{ toSel = e.target.value; onRangeChange(); });
@@ -3760,7 +3795,7 @@ function drawTrend(svg, buckets, keys){
     document.getElementById("icReset").addEventListener("click", ()=>{
       catSel = ""; vendSel = ""; onlyBoth = false; onlyDiff = false; onlyCheck = false; q = ""; kindSel = "goods";
       if (rangeActive()){ fromSel = ""; toSel = ""; sortKey = "fifoDiff"; sortDir = "desc"; }
-      document.getElementById("icFrom").value = ""; document.getElementById("icTo").value = ""; setRangeUi();
+      document.getElementById("icFrom").value = ""; document.getElementById("icTo").value = ""; refreshVendors(); setRangeUi();
       document.getElementById("icKind").value = "goods";
       document.getElementById("icCat").value = ""; document.getElementById("icVend").value = "";
       document.getElementById("icOnlyBoth").checked = false;
@@ -3789,12 +3824,12 @@ function drawTrend(svg, buckets, keys){
 
   function applyFilters(){
     const base = rangeActive()
-      ? MODELS.map(m=>rangeView(m, fromSel, toSel)).filter(v=> v.purchaseQty || v.vendorReturnQty || v.saleQty || v.customerReturnQty)
+      ? RAW.map(m=>rangeView(m, fromSel, toSel)).filter(v=> v.purchaseQty || v.vendorReturnQty || v.saleQty || v.customerReturnQty)
       : MODELS;
     filtered = base.filter(m=>{
       if (catSel && m.cat !== catSel) return false;
       if (vendSel && !modelHasVendor(m, vendSel)) return false;
-      if (onlyBoth && (m.orisBalance === null || m.warehouseQty === null)) return false;
+      if (onlyBoth && (m.orisCount === null || m.warehouseQty === null)) return false;
       const d = diffOf(m);
       if (onlyDiff && (d === null || Math.abs(d) < 1)) return false;
       if (onlyCheck && isOk(m)) return false;
@@ -3862,6 +3897,11 @@ function drawTrend(svg, buckets, keys){
     document.getElementById("icTable").classList.toggle("ic-month", rangeActive());
     const rbBtn = document.querySelector('#tab-invctrl thead button[data-k="rsBalance"]');
     if (rbBtn) rbBtn.textContent = t(rangeActive() ? "icKpiRsEnd" : "icColRsBalance");
+    // with a period selected the headers say which day each figure belongs to
+    [["orisBalance","icColOrisBalance"],["warehouseQty","icColWarehouse"],["check","icColCheck"],["diff","icColDiff"],["fifoDiff","icColFifoDiff"]].forEach(([k, lab])=>{
+      const b = document.querySelector('#tab-invctrl thead button[data-k="'+k+'"]');
+      if (b) b.textContent = !rangeActive() ? t(lab) : k === "orisBalance" ? t("icColOrisEnd") : k === "warehouseQty" ? t("icColWarehouseOn").replace("{date}", CUT_LABEL.slice(0,5)) : t(lab) + " (" + CUT_LABEL.slice(0,5) + ")";
+    });
     const derived = {diff: diffOf, fifoDiff: fifoDiffOf, check: m => isOk(m) ? 0 : 1};
     // signed values (a shortage and a surplus sort apart); empty cells always last, in either direction
     const val = m => { const v = derived[sortKey] ? derived[sortKey](m) : m[sortKey]; return v === undefined ? null : v; };

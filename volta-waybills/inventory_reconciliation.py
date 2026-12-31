@@ -104,6 +104,22 @@ def oris_quantity_balances(con, through=None):
     return [(code, names[code], round(q, 3)) for code, q in bal.items()]
 
 
+def oris_quantity_moves(con):
+    """-> ([(stock_code, name, date, net_qty)], last_date): the same '1 6%' stock postings as
+    oris_quantity_balances(), netted per stock card per day, whole ledger. Their running sum up to any day is
+    that day's Oris balance (user 2026-12-31: December in the period filter). last_date: the last day Oris has
+    any stock posting for."""
+    names = dict(con.execute("SELECT POINT, NAME FROM STOCK WHERE POINT<>''"))
+    net = {}
+    for col, sign in (("DEBET", 1), ("KREDIT", -1)):
+        for acc, date, qty in con.execute(f"SELECT {col}, DATE, SUM(QTY) FROM WIRING WHERE {col} LIKE '1 6%' GROUP BY {col}, DATE"):
+            m = _STOCK_CODE_RE.search(acc or "")
+            if m and names.get(m.group(1)) and date:
+                k = (m.group(1), date[:10])
+                net[k] = net.get(k, 0.0) + sign * (qty or 0.0)
+    return [(c, names[c], d, q) for (c, d), q in net.items()], max((d for _c, d in net), default=None)
+
+
 _COUNT_DATE_RE = re.compile(r"(\d{1,2})[.\-](\d{1,2})")
 
 
@@ -221,9 +237,11 @@ def build(vend_items, vend_rows, sale_items, db_conf, cat=None, xlsx_path=DEFAUL
         key = "t" + re.sub(r"[^a-z0-9ა-ჰ]+", "", name.lower())
         return key, name, _keyword_category(name) or _content_category("", name), None
 
-    # Everything is cut at the warehouse count date (user 2026-12-02: "რადგან warehouse ციფრები 30 ნოემბრით არის, შესყიდვებიც
+    # The balances and quantity totals are cut at the warehouse count date (user 2026-12-02: "რადგან warehouse ციფრები 30 ნოემბრით არის, შესყიდვებიც
     # და გაყიდვებიც 30 ნოემბრის ჩათვლით ციფრებს უნდა აჩვენებდეს"): RS.ge lines and Oris postings dated after the count
-    # are left out, so RS / Oris / warehouse all describe the same day.
+    # are left out of them, so RS / Oris / warehouse all describe the same day. Since 2026-12-31 (user: "დაამატე დეკემბერი")
+    # the later lines are still kept in the *Lines lists, and Oris's daily movements in orisMoves, so the tab's period
+    # filter can go past the count date; with no period selected the page filters them out again (atCount in template.html).
     warehouse_as_of, wh_rows = warehouse_counts(xlsx_path)
     cut = warehouse_as_of or None
     after_cut = lambda d: bool(cut) and (d or "")[:10] > cut
@@ -235,7 +253,7 @@ def build(vend_items, vend_rows, sale_items, db_conf, cat=None, xlsx_path=DEFAUL
         if m is None:
             m = models[key] = {"name": name, "pid": pid, "cat": c or UNCAT, "purchaseQty": 0.0,
                                 "vendorReturnQty": 0.0, "saleQty": 0.0, "customerReturnQty": 0.0,
-                                "rsBalance": 0.0, "orisBalance": None, "warehouseQty": None,
+                                "rsBalance": 0.0, "orisBalance": None, "warehouseQty": None, "orisMoves": [],
                                 "purchaseLines": [], "vendorReturnLines": [],
                                 "saleLines": [], "customerReturnLines": []}
         return m
@@ -243,29 +261,29 @@ def build(vend_items, vend_rows, sale_items, db_conf, cat=None, xlsx_path=DEFAUL
     vend_by_wb = {r["n"]: r for r in vend_rows}
     for wb, name, qty, amt in vend_items:
         r = vend_by_wb.get(wb)
-        if not r or after_cut(r["d"]):
+        if not r:
             continue
+        counted = 0 if after_cut(r["d"]) else 1
         key, nm, c, pid = classify(name)
         m = row(key, nm, c, pid)
         line = [r["d"], wb, round(qty, 2), round(amt, 2), r["v"]]
         if r["y"] == "5":
-            m["vendorReturnQty"] += qty
+            m["vendorReturnQty"] += qty * counted
             m["vendorReturnLines"].append(line)
         else:
-            m["purchaseQty"] += qty
+            m["purchaseQty"] += qty * counted
             m["purchaseLines"].append(line)
 
     for wb, date, name, qty, amount, typ in sale_items:
-        if after_cut(date):
-            continue
+        counted = 0 if after_cut(date) else 1
         key, nm, c, pid = classify(name)
         m = row(key, nm, c, pid)
         line = [date, wb, round(qty, 2), round(amount, 2), None, None, None]  # [4]: case id, [5]: buyer name, [6]: buyer ID -- filled in by the caller
         if typ == "5":
-            m["customerReturnQty"] += qty
+            m["customerReturnQty"] += qty * counted
             m["customerReturnLines"].append(line)
         else:
-            m["saleQty"] += qty
+            m["saleQty"] += qty * counted
             m["saleLines"].append(line)
 
     for m in models.values():
@@ -276,7 +294,9 @@ def build(vend_items, vend_rows, sale_items, db_conf, cat=None, xlsx_path=DEFAUL
         m["customerReturnQty"] = round(m["customerReturnQty"], 2)
         for k in ("purchaseLines", "vendorReturnLines", "saleLines", "customerReturnLines"):
             m[k].sort(key=lambda ln: ln[0] or "")
-        m["fifoUnitCost"] = _fifo_unit_cost(m)
+        # the FIFO price belongs to the count-date difference, so it replays the lines up to that day only
+        m["fifoUnitCost"] = _fifo_unit_cost({k: [ln for ln in m[k] if not after_cut(ln[0])] for k in
+                                             ("purchaseLines", "vendorReturnLines", "saleLines", "customerReturnLines")})
 
     con = sqlite3.connect(os.path.join(ORIS_DATA, "oris.sqlite"))
     try:
@@ -284,6 +304,17 @@ def build(vend_items, vend_rows, sale_items, db_conf, cat=None, xlsx_path=DEFAUL
             key, nm, c, pid = classify(name)
             m = row(key, nm, c, pid)
             m["orisBalance"] = (m["orisBalance"] or 0.0) + qty
+        moves, oris_through = oris_quantity_moves(con)
+        by_model = {}
+        seen = {}
+        for code, name, date, qty in moves:
+            if code not in seen:
+                seen[code] = classify(name)
+                row(*seen[code])
+            d = by_model.setdefault(seen[code][0], {})
+            d[date] = d.get(date, 0.0) + qty
+        for key, d in by_model.items():  # [yyyymmdd as a number, net pieces that day], oldest first
+            models[key]["orisMoves"] = [[int(k.replace("-", "")), round(q, 3)] for k, q in sorted(d.items())]
     finally:
         con.close()
 
@@ -302,4 +333,5 @@ def build(vend_items, vend_rows, sale_items, db_conf, cat=None, xlsx_path=DEFAUL
         return abs(m["purchaseQty"]) + abs(m["saleQty"]) + abs(m["orisBalance"] or 0) + abs(m["warehouseQty"] or 0)
 
     out = sorted(models.values(), key=lambda m: -size(m))
-    return {"meta": {"warehouseAsOf": warehouse_as_of, "asOf": cut}, "models": out}
+    return {"meta": {"warehouseAsOf": warehouse_as_of, "asOf": cut, "dataTo": time.strftime("%Y-%m-%d"),
+                     "orisThrough": oris_through}, "models": out}
